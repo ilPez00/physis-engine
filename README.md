@@ -21,7 +21,7 @@ possible runtime call. Context receipts explain selection under a hard heuristic
 content budget; that budget is not a count of complete model requests or a
 guarantee of lower API bills.
 
-Release version: **1.9.1** (`physis --version`). [Build, verify and install](RELEASE.md). Usage manual and sample workflows: [the manual](docs/MANUAL.md).
+Release version: **1.10.0** (`physis --version`). [Build, verify and install](RELEASE.md). Usage manual and sample workflows: [the manual](docs/MANUAL.md).
 
 ## Current scope and verification
 
