@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Docs</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2338BDF8%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{--bg:#020617;--surface:#0F172A;--border:#334155;--fg:#F8FAFC;--muted:#94A3B8;--accent:#38BDF8;--ok:#22D3EE;--urgent:#F43F5E;--font-sans:"Fira Sans",system-ui;--font-mono:"Fira Code",monospace;--radius:6px}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);padding:14px}
+  h1{font-family:var(--font-mono);font-size:1rem;color:var(--accent);margin:0 0 4px}
+  h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:16px 0 6px}
+  table{border-collapse:collapse;width:100%;font-family:var(--font-mono);font-size:.7rem}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500}
+  input,textarea,button{font-family:var(--font-mono);background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;min-height:34px;font-size:.76rem}
+  textarea{width:100%;min-height:90px;resize:vertical}
+  button{background:var(--accent);color:var(--bg);border:none;font-weight:600;cursor:pointer}
+  button.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:.72rem}.mono{font-family:var(--font-mono)}
+  #status{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);min-height:1.2em}#status.err{color:var(--urgent)}
+  .doc{border-bottom:1px dashed var(--border);padding:5px 0;font-family:var(--font-mono);font-size:.72rem}
+  .doc b{color:var(--fg)}
+  code{font-family:var(--font-mono);background:#0B1220;padding:1px 4px;border-radius:3px;font-size:.72rem}
+</style>
+</head>
+<body>
+<label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label><button onclick="load()">Reconnect</button>
+<h1>PHYSIS // DOCS</h1>
+<div class="muted">Document ingestion console. Text goes in through the button; spreadsheets, CSVs and database extracts go through the CLI pipelines shown below — the same log, one provenance trail.</div>
+<div id="status" role="status">not connected</div>
+
+<h2>Ingest text</h2>
+<div class="row">
+  <input id="docName" placeholder="filename (e.g. supplier-2026-11.txt)" style="width:280px" data-tip="Becomes doc:<name> in the log">
+  <input id="docTag" placeholder="tag (optional)" style="width:140px" data-tip="Free tag for grouping">
+  <button id="btnIngest" onclick="busy('btnIngest', ingest)" data-tip="Append the document as an observation (16k char cap)">Ingest</button>
+</div>
+<textarea id="docText" placeholder="paste text, email body, meeting notes…" style="margin-top:6px"></textarea>
+
+<h2>Documents in the log</h2>
+<div class="row" style="margin-bottom:6px">
+  <input id="docSearch" placeholder="filter by name or text" style="width:260px" oninput="renderDocs()" data-tip="Client-side filter over the loaded rows">
+  <span class="muted" id="docCount"></span>
+</div>
+<div id="docs"></div>
+
+<h2>Pipelines</h2>
+<table id="pipes"><thead><tr><th>source</th><th>obs</th><th>last</th></tr></thead><tbody></tbody></table>
+
+<h2>Spreadsheets, CSV and databases</h2>
+<div class="muted" style="line-height:1.7">
+  <b>XLSX / ODS / docs / PDF</b> — put the files in a directory and let discovery read them:
+  <code>physis observe /path/to/exports --path /srv/world</code><br>
+  <b>CSV with a column map</b> — <code>physis-distribution --csv export.csv --map columns.json --path /srv/world --strict</code><br>
+  <b>Databases</b> — export a table to CSV (or JSON fixture) and use the two commands above; the
+  log stores the extract, its columns and every gap. No live DB credentials enter the UI.
+</div>
+
+<script>
+const base = () => (location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911') + '/mcp';
+let DOCS = [];
+async function rpc(name, args) {
+  const headers = { 'Content-Type': 'application/json' }, token = document.getElementById('token').value.trim(), id = Math.random();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let r;
+  try { r = await fetch(base(), { method:'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc:'2.0', id, method:'tools/call', params:{ name, arguments:args } }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  if (!j.result?.structuredContent) throw new Error('Engine returned no structured receipt.');
+  return j.result.structuredContent;
+}
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+async function busy(id, fn){ const b=document.getElementById(id); const o=b.textContent; b.disabled=true; b.textContent='…';
+  try{ await fn(); } finally { b.disabled=false; b.textContent=o; } }
+async function changes(extra){ const sc = await rpc('physis.changes', Object.assign({ since_seq:0, limit:5000, include_bodies:true, body_cap:4096, include_props:true, clearance:'internal' }, extra));
+  if (sc.error) throw new Error(sc.error); return sc; }
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function setStatus(t,err){const el=document.getElementById('status');el.textContent=t;el.className=err?'err':'';}
+async function load(){
+  try{
+    const m = await changes({ source:'mcp' });
+    DOCS = (m.changes||[]).filter(r => r.subject.startsWith('doc:')).reverse();
+    renderDocs();
+    const p = await rpc('physis.pipelines', {});
+    document.getElementById('pipes').querySelector('tbody').innerHTML = (p.pipelines||[]).map(r =>
+      `<tr><td>${esc(r.source)}</td><td>${esc(r.observations)}</td><td>${esc(String(r.last_at).slice(0,19))}</td></tr>`).join('') || '<tr><td colspan="3">No recorded pipelines. No document service is started here.</td></tr>';
+    setStatus('connected · '+DOCS.length+' documents · revision '+(m.revision||'—'));
+  }catch(e){ setStatus('error: '+e.message,true); }
+}
+function renderDocs(){
+  const q = (document.getElementById('docSearch').value||'').toLowerCase();
+  const list = q ? DOCS.filter(d => (d.subject+' '+(d.body||'')).toLowerCase().includes(q)) : DOCS;
+  document.getElementById('docCount').textContent = list.length + ' shown';
+  document.getElementById('docs').innerHTML = list.slice(0,60).map(d =>
+    `<div class="doc"><b>${esc(d.subject.slice(4))}</b> <span class="muted">seq ${esc(d.seq)} · ${esc(String(d.at).slice(0,19))}</span><br>${esc(String(d.body||'').slice(0,140))}${(d.body||'').length>140?'…':''}</div>`
+  ).join('') || '<div class="muted">no documents match</div>';
+}
+async function ingest(){
+  const name = document.getElementById('docName').value.trim();
+  const text = document.getElementById('docText').value.trim();
+  const tag = document.getElementById('docTag').value.trim();
+  if (!name || !text) { setStatus('name and text are required', true); return; }
+  const sc = await rpc('physis.document.ingest', { name, text, ...(tag?{tag}:{}) });
+  if (sc.error) throw new Error(sc.error);
+  document.getElementById('docText').value=''; document.getElementById('docName').value='';
+  setStatus('document '+name+' ingested at #'+sc.seq); load();
+}
+load();
+</script>
+</body>
+</html>

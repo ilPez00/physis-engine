@@ -1,0 +1,17 @@
+[package]
+name = "physis-argumentation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Defeasible deliberation: a Physis-shaped adapter over the pickaxe-rs ASPIC+ engine"
+
+[dependencies]
+pickaxe-rs = "0.1"
+physis-kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+# The real-slice test drives the real casefile producer rather than a
+# hand-written relation list; that producer lives in physis-query.
+physis-query = { workspace = true }

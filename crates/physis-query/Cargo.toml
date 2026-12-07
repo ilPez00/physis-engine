@@ -1,0 +1,21 @@
+[package]
+name = "physis-query"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Deterministic query over observations: lookup, traversal, provenance, bounded context packets."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-geo = { workspace = true }
+physis-language = { workspace = true }
+physis-ontology = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+
+[features]
+# OWL 2 RL closure inside the fold (transitive/declared entailments become
+# derived edges; engine diagnostics become contradictions). Off by default.
+owl = ["physis-ontology/owl"]

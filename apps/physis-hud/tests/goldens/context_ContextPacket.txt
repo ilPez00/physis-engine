@@ -1,0 +1,18 @@
+◈ physis-next — context · token economy
+
+QUERY: ContextPacket
+BUDGET 800 tok (hard) · selected 237 / 800 tok · 29.6% used
+candidates 22 obj / 237 tok · dropped 0 tok (0.0% removed) · strategies exact + bm25 + graph
+truncated: false
+
+SELECTED
+  [symbol] symbol:ContextPacket — exact match
+  [symbol] symbol:crates/physis-query/src/engine.rs::ContextPacket — rank 1 (fused 0.016)
+  [symbol] symbol:physis_query::ContextPacket — rank 2 (fused 0.016)
+  [file] file:docs/DEMO.md — rank 3 (fused 0.016)
+  [file] file:crates/physis-query/src/lib.rs — rank 4 (fused 0.015)
+  [file] file:packets/P09-bounded-context.md — rank 5 (fused 0.015)
+  [file] file:docs/quarry/physis-pro/WORK_LOG.md — rank 6 (fused 0.015)
+  [file] file:crates/physis-task/src/lib.rs — rank 7 (fused 0.015)
+  [file] file:apps/physis-hud/tests/goldens/README.md — rank 8 (fused 0.014)
+  [file] file:docs/plans/2026-09-24-hud-perfectioning.md — rank 9 (fused 0.014)

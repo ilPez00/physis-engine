@@ -1,0 +1,19 @@
+[package]
+name = "physis-editor"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "File-granular editing for physis: staged edits, two-step confirm, stale-write refusal, character- and line-aware cursor. Writes go through the canonical runtime path."
+
+[dependencies]
+# The canonical write path. Every save funnels through `Runtime::write_object`,
+# so the editor never writes a file itself — one implementation, every surface.
+physis-runtime = { workspace = true }
+physis-discover = { workspace = true }
+physis-hud-module = { workspace = true }
+anyhow = { workspace = true }
+crossterm = { workspace = true }
+ratatui = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

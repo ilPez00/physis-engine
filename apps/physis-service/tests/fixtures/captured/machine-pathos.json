@@ -1,0 +1,18 @@
+{
+  "input": {
+    "episodes": [
+      {
+        "arousal": 0.6,
+        "trigger": "incident",
+        "valence": -0.8
+      }
+    ],
+    "flat": 0.1,
+    "min_count": 2
+  },
+  "output": {
+    "affects": [],
+    "amplifiers": [],
+    "soothers": []
+  }
+}

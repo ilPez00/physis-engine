@@ -1,0 +1,18 @@
+◈ physis-next — operation index (generated from real --help)
+
+verbs: 142 · families: 12
+
+OBSERVE / SENSE (12): activity fleet-scan host host-scan ingest ingest-sources … +6
+MODEL / NAVIGATE (30): as-of biography bitemporal changed contradictions cypher … +24
+CONTEXT / RETRIEVE (19): analyze bind cache-report cache-usage compile compose … +13
+DECIDE / VERIFY (14): accuracy act-verify attest calibration canary claim … +8
+MUTATE / WRITE (9): act declare invariant procedure release remember … +3
+EXECUTE / RUN (10): agent computer demo exec llm mcp … +4
+TIME / DERIVE (13): attribute changes cost forecast history lineage … +7
+LEARN / CRYSTALLIZE (15): arch ask chat cheat cognition federate … +9
+PLAN / REPAIR (2): fixture solve
+REPORT / AUDIT (11): architecture capabilities control diff health help … +5
+HOST / FLEET (2): jarvis manage
+UNCLASSIFIED / REVIEW (5): import repair retract revoke session
+
+Full index: docs/OPERATIONS.md · HUD: :ops index · CLI: physis --help

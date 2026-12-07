@@ -1,0 +1,164 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "crates/physis-kernel",
+    "crates/physis-store",
+    "crates/physis-discover",
+    "crates/physis-query",
+    "crates/physis-runtime",
+    "crates/physis-search",
+    "crates/physis-agent",
+    "crates/physis-task",
+    "crates/physis-projection",
+    "crates/physis-machines",
+    "crates/physis-classify",
+    "crates/physis-coherence",
+    "crates/physis-goals",
+    "crates/physis-steer",
+    "crates/physis-dream",
+    "crates/physis-reasoning",
+    "crates/physis-cognition",
+    "crates/physis-argumentation",
+    "crates/physis-delta",
+    "crates/physis-geo",
+    "crates/physis-connectors",
+    "crates/physis-control",
+    "crates/physis-registry",
+    "crates/physis-world",
+    "crates/physis-mcp",
+    "crates/physis-config",
+    "crates/physis-platform",
+    "crates/physis-platform-connectors",
+    "crates/physis-language",
+    "crates/physis-editor",
+    "crates/physis-hud-module",
+    "crates/physis-notebook",
+    "crates/physis-fleet",
+    "crates/physis-ontology",
+    "crates/physis-interface",
+    "crates/physis-interview",
+    "crates/physis-exec",
+    "crates/physis-act",
+    "crates/physis-license",
+    "crates/physis-field",
+    "crates/physis-paper",
+    "apps/physis-cli",
+    "apps/physis-hud",
+    "apps/physis-setup",
+    "apps/physis-gui",
+    "apps/physis-overlay",
+    "apps/physis-platform-server",
+    "apps/physis-field",
+    "apps/physis-paper",
+    "apps/physis-service",
+    "tests",
+]
+exclude = ["../physis_pro", "../physis-core", "../physis-global", "../physis-skill", "commercial/physis-context-mcp"]
+
+[workspace.package]
+version = "1.10.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/ilPez00/physis-next"
+
+[workspace.dependencies]
+ratatui = "0.26"
+crossterm = "0.27"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+native-tls = "0.2"
+chrono = { version = "0.4", features = ["serde"] }
+tempfile = "3"
+flate2 = "1"
+relate = "1.0.1"
+sha2 = "0.10"
+walkdir = "2"
+clap = { version = "4", features = ["derive"] }
+anyhow = "1"
+thiserror = "2"
+regex = "1"
+physis-kernel = { path = "crates/physis-kernel" }
+physis-store = { path = "crates/physis-store" }
+physis-discover = { path = "crates/physis-discover" }
+physis-query = { path = "crates/physis-query" }
+physis-runtime = { path = "crates/physis-runtime" }
+physis-agent = { path = "crates/physis-agent" }
+physis-task = { path = "crates/physis-task" }
+physis-projection = { path = "crates/physis-projection" }
+physis-machines = { path = "crates/physis-machines" }
+physis-classify = { path = "crates/physis-classify" }
+physis-coherence = { path = "crates/physis-coherence" }
+physis-goals = { path = "crates/physis-goals" }
+physis-steer = { path = "crates/physis-steer" }
+physis-dream = { path = "crates/physis-dream" }
+# Native GUI surface (apps/physis-gui): egui immediate-mode + eframe desktop.
+egui = "0.37"
+eframe = "0.37"
+physis-search = { path = "crates/physis-search" }
+uuid = { version = "1.0", features = ["v4"] }
+physis-reasoning = { path = "crates/physis-reasoning" }
+physis-cognition = { path = "crates/physis-cognition" }
+physis-delta = { path = "crates/physis-delta" }
+physis-geo = { path = "crates/physis-geo" }
+physis-connectors = { path = "crates/physis-connectors" }
+physis-registry = { path = "crates/physis-registry" }
+physis-world = { path = "crates/physis-world" }
+physis-mcp = { path = "crates/physis-mcp" }
+physis-config = { path = "crates/physis-config" }
+physis-editor = { path = "crates/physis-editor" }
+physis-hud-module = { path = "crates/physis-hud-module" }
+physis-notebook = { path = "crates/physis-notebook" }
+physis-fleet = { path = "crates/physis-fleet" }
+physis-control = { path = "crates/physis-control" }
+physis-ontology = { path = "crates/physis-ontology" }
+physis-platform = { path = "crates/physis-platform" }
+physis-platform-connectors = { path = "crates/physis-platform-connectors" }
+physis-language = { path = "crates/physis-language" }
+physis-interface = { path = "crates/physis-interface" }
+physis-interview = { path = "crates/physis-interview" }
+physis-exec = { path = "crates/physis-exec" }
+physis-act = { path = "crates/physis-act" }
+physis-license = { path = "crates/physis-license" }
+physis-field = { path = "crates/physis-field" }
+physis-paper = { path = "crates/physis-paper" }
+# Tier-1 / Tier-2 local model backends (WO-3 / WO-4). Declared here so the
+# two cognition backends share one version; each crate pulls them only behind
+# its own optional feature so the default build stays model-free (Law 19).
+candle-core = { version = "0.8" }
+candle-nn = { version = "0.8" }
+candle-transformers = { version = "0.8" }
+tokenizers = { version = "0.21" }
+notify = "6"
+# X11/Wayland/X11-global hotkeys for the overlay shell (apps/physis-gui --overlay).
+global-hotkey = "0.9"
+libc = "0.2"
+
+# Local compatibility patch until upstream Candle depends on a fixed zip release.
+[patch.crates-io]
+candle-core = { path = "vendor/candle-core-0.8.4" }
+# Local soundness patch: ratatui 0.26 pins unsound `lru` 0.12; bump to 0.18
+# until a ratatui release drops the dependency (see vendor/ratatui-0.26.3).
+ratatui = { path = "vendor/ratatui-0.26.3" }
+
+# ── dev-profile hot path ─────────────────────────────────────────────────────
+# One `physis-hud --snapshot` on this repo's own 478 MB observation log takes
+# 262 s in a default dev build (opt-level 0) versus 9 s in release, because the
+# world loader parses every line and derives the snapshot unoptimised. That
+# made the T3 gates (`just snapshot-smoke`, `cargo test --workspace`) look like
+# hangs. Optimize only the store/query data path; the rest of the workspace
+# keeps full debug info and opt-level 0.
+[profile.dev.package.physis-query]
+opt-level = 3
+
+[profile.dev.package.physis-store]
+opt-level = 3
+
+[profile.dev.package.physis-kernel]
+opt-level = 2
+
+[profile.dev.package.serde_json]
+opt-level = 3
+
+[profile.dev.package.serde]
+opt-level = 3

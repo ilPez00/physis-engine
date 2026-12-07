@@ -1,0 +1,29 @@
+[package]
+name = "physis-platform-server"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Experimental standalone HTTP API over the physis-platform catalog."
+
+[[bin]]
+name = "physis-platform-server"
+path = "src/main.rs"
+
+[lib]
+name = "physis_platform_server"
+path = "src/lib.rs"
+
+[features]
+default = []
+sqlite = ["physis-platform-connectors/sqlite"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+physis-kernel = { workspace = true }
+physis-platform = { workspace = true }
+physis-platform-connectors = { workspace = true }
+physis-config = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

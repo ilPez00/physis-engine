@@ -1,0 +1,19 @@
+[package]
+name = "physis-act"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Typed filesystem/computer action primitives: DISCOVER -> INSPECT -> PREVIEW -> EXECUTE -> VERIFY -> COMMIT/UNDO. The write half of the Physis computer."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+sha2 = { workspace = true }
+anyhow = { workspace = true }
+physis-config = { workspace = true }
+physis-discover = { workspace = true }
+rustix = { version = "1.1.5", features = ["fs"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }

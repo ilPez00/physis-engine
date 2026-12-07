@@ -1,0 +1,56 @@
+[package]
+name = "physis-mcp"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Canonical Physis MCP server: thin JSON-RPC projection over Runtime/services (MCP 2025-06-18, NDJSON stdio)."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-runtime = { workspace = true }
+physis-act = { workspace = true }
+# `physis.observe` needs the discovery config the runtime's observe takes; it
+# was a dev-dependency only, which is why this surface could not make a world.
+physis-discover = { workspace = true }
+physis-interface = { workspace = true }
+physis-query = { workspace = true }
+physis-projection = { workspace = true }
+physis-search = { workspace = true }
+physis-store = { workspace = true }
+physis-registry = { workspace = true }
+physis-config = { workspace = true }
+physis-agent = { workspace = true }
+physis-steer = { workspace = true }
+physis-reasoning = { workspace = true }
+physis-delta = { workspace = true }
+physis-ontology = { workspace = true }
+physis-interview = { workspace = true }
+physis-notebook = { workspace = true }
+physis-fleet = { workspace = true }
+physis-exec = { workspace = true }
+physis-task = { workspace = true }
+physis-cognition = { workspace = true }
+physis-control = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+relate = { workspace = true }
+
+[features]
+default = ["llm"]
+# LLM-backed interview verbs (semantic leg + semantic grading).
+llm = ["physis-interview/llm", "physis-runtime/llm"]
+# Default-off System-One neural tiers (WO-3 / WO-4). Off by default so a plain
+# build never downloads a model or opens a socket (law 4, offline-first).
+# These exist so `physis.intelligence` can report a real compiled/not-compiled
+# signal instead of guessing from the config file.
+cognition-embed-local = ["physis-cognition/embed-local"]
+cognition-causal-local = ["physis-cognition/causal-local"]
+# Tier-3 language-surface scorer (impossibLLM L2). Forwarding feature so
+# `physis.intelligence` reports the real compiled state of the runtime's
+# `llm` arm (see crates/physis-runtime/Cargo.toml for the contract).
+cognition-llm = ["physis-runtime/llm"]
+
+[dev-dependencies]
+tempfile.workspace = true

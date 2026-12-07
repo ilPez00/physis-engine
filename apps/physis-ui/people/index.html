@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — People</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%23A78BFA%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{--bg:#020617;--surface:#0F172A;--border:#334155;--fg:#F8FAFC;--muted:#94A3B8;--accent:#A78BFA;--ok:#22D3EE;--urgent:#F43F5E;--font-sans:"Fira Sans",system-ui;--font-mono:"Fira Code",monospace;--radius:6px}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);padding:14px}
+  h1{font-family:var(--font-mono);font-size:1rem;color:var(--accent);margin:0 0 4px}
+  h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:16px 0 6px}
+  table{border-collapse:collapse;width:100%;font-family:var(--font-mono);font-size:.72rem}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px}
+  .kpi b{display:block;font-family:var(--font-mono);font-size:1.05rem}.kpi span{font-size:.6rem;color:var(--muted);text-transform:uppercase}
+  input,select,button,textarea{font-family:var(--font-mono);background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;min-height:34px;font-size:.76rem}
+  button{background:var(--accent);color:var(--bg);border:none;font-weight:600;cursor:pointer}
+  button.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+  .muted{color:var(--muted);font-size:.72rem}.mono{font-family:var(--font-mono)}
+  .chip{border:1px solid var(--border);border-radius:999px;padding:1px 7px;font-size:.62rem;font-family:var(--font-mono)}
+  .chip.bad{color:var(--urgent);border-color:var(--urgent)}
+  .task{display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--border);font-family:var(--font-mono);font-size:.72rem}
+  .task.done{opacity:.45;text-decoration:line-through}
+  #status{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);min-height:1.2em}
+  #status.err{color:var(--urgent)}
+</style>
+</head>
+<body>
+<label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label><button onclick="load()">Reconnect</button>
+<h1>PHYSIS // PEOPLE</h1>
+<div class="muted">Reps, store staff, workload and delegation — derived from the append-only log.</div>
+<div id="status" role="status">not connected</div>
+<div class="kpis" style="margin-top:10px">
+  <div class="kpi"><b id="kReps">–</b><span>reps</span></div>
+  <div class="kpi"><b id="kStores">–</b><span>assigned stores</span></div>
+  <div class="kpi"><b id="kStaff">–</b><span>staff rows</span></div>
+  <div class="kpi"><b id="kTasks">–</b><span>open tasks</span></div>
+</div>
+<h2>Reps — coverage & workload</h2>
+<table id="reps"><thead><tr><th>rep</th><th>territory</th><th>stores</th><th>urgent</th><th>open gap</th></tr></thead><tbody></tbody></table>
+<h2>Staff on the ground</h2>
+<table id="staff"><thead><tr><th>store</th><th>name</th><th>role</th><th>skills</th><th>h/week</th><th></th></tr></thead><tbody></tbody></table>
+<h2>Tasks — delegation is append-only</h2>
+<div id="tasks"></div>
+<div class="row" style="margin-top:6px">
+  <input id="taskText" placeholder="task (call, visit, stock…)" style="width:220px">
+  <input id="taskAssignee" placeholder="assignee" style="width:150px">
+  <input id="taskStore" placeholder="store id (optional)" style="width:150px">
+  <button class="ghost" onclick="createTask()" data-tip="Append a task row; nothing is edited later">Add task</button>
+</div>
+<script>
+const base = () => (location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911') + '/mcp';
+async function rpc(method, params) {
+  const headers = { 'Content-Type': 'application/json' }, token = document.getElementById('token').value.trim(), id = Math.random();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let r;
+  try { r = await fetch(base(), { method: 'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  return j;
+}
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+const num = v => (v === undefined || v === 'none' || v === null || v === '') ? null : Number(v);
+const esc = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const tok = b => { const o={}; for (const t of String(b||'').split(/\s+/)) { const i=t.indexOf('='); if(i>0)o[t.slice(0,i)]=t.slice(i+1);} return o; };
+function setStatus(t, err) { const el=document.getElementById('status'); el.textContent=t; el.className=err?'err':''; }
+async function changes(extra) {
+  const r = await rpc('tools/call', { name: 'physis.changes', arguments: Object.assign({ since_seq:0, limit:5000, include_bodies:true, body_cap:4096, include_props:true, clearance:'internal' }, extra) });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error); return sc;
+}
+async function load() {
+  try {
+    const d = await changes({ source:'distribution' });
+    const m = await changes({ source:'mcp' });
+    const rows = d.changes || [], mcp = m.changes || [];
+    const reps = rows.filter(r => r.subject.startsWith('rep:')).map(r => ({ id:r.subject.slice(4), name:(tok(r.body).name||'').replace(/_/g,' '), territory:(tok(r.body).territory||'—').replace(/_/g,' ') }));
+    const stores = rows.filter(r => r.subject.startsWith('store:')).map(r => { const p=Object.assign(tok(r.body), r.props||{});
+      const sales=num(p.sales_90d), pot=num(p.potential_90d), visit=num(p.last_visit_days);
+      const opp=(sales!==null&&pot!==null)?Math.max(0,pot-sales):null;
+      const status = !p.rep||p.rep==='none' ? 'uncovered' : (visit!==null&&visit>=90&&opp!==null&&opp>=3000)?'urgent':(visit!==null&&visit>=60)?'due':'covered';
+      return { id:r.subject, rep:p.rep&&p.rep!=='none'?p.rep:null, city:(p.city||'').replace(/_/g,' '), opp, status }; });
+    const staff = rows.filter(r => r.subject.startsWith('employee:')).map(r => { const p=Object.assign(tok(r.body), r.props||{});
+      return { id:r.subject, store:(p.store||'').replace(/_/g,' '), name:(p.name||'').replace(/_/g,' '), role:p.role||'—', skills:(p.skills||'').replace(/,/g,', '), hours:num(p.hours_week) }; });
+    document.getElementById('reps').querySelector('tbody').innerHTML = reps.map(rep => {
+      const mine = stores.filter(s => s.rep === rep.id);
+      const gap = mine.reduce((a,s)=>a+(s.opp||0),0);
+      return `<tr><td>${esc(rep.name)} (${esc(rep.id)})</td><td>${esc(rep.territory)}</td><td>${mine.length}</td>
+        <td>${mine.filter(s=>s.status==='urgent').length}</td><td>€${Math.round(gap).toLocaleString('it-IT')}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="muted">no reps</td></tr>';
+    // typed corrections change displayed values, not rows
+    for (const c of mcp.filter(r => r.props?.kind === 'correction')) {
+      const p = staff.find(x => x.id === c.props.ref); if (!p) continue;
+      for (const [k, v] of Object.entries(c.props)) {
+        if (!k.startsWith('set:')) continue;
+        const f = k.slice(4);
+        if (f === 'role') p.role = v;
+        else if (f === 'skills') p.skills = v.replace(/,/g, ', ');
+        else if (f === 'hours_week') p.hours = Number(v);
+        else if (f === 'name') p.name = v.replace(/_/g, ' ');
+      }
+    }
+    document.getElementById('staff').querySelector('tbody').innerHTML = staff.slice(0, 40).map((p, i) =>
+      `<tr><td>${esc(p.store)}</td><td>${esc(p.name)}</td>
+       <td><input id="r_${i}" value="${esc(p.role)}" style="width:110px"></td>
+       <td><input id="s_${i}" value="${esc(p.skills)}" style="width:170px"></td>
+       <td><input id="h_${i}" type="number" value="${p.hours ?? ''}" style="width:60px"></td>
+       <td><button class="ghost" data-staff="${esc(p.id)}" data-index="${i}" data-tip="Append role/skills/hours correction">Save</button></td></tr>`
+    ).join('') || '<tr><td colspan="6" class="muted">no staff rows</td></tr>';
+    document.querySelectorAll('[data-staff]').forEach(el => el.onclick = () => saveStaff(el.dataset.staff, Number(el.dataset.index)));
+    const tasks = {};
+    for (const r of mcp.filter(r => r.subject.startsWith('task:'))) { const p=Object.assign(tok(r.body), r.props||{});
+      tasks[r.subject.slice(5)] = { id:r.subject.slice(5), seq:r.seq, text:(p.text||'').replace(/_/g,' '), assignee:p.assignee||'', store:p.store||'', status:p.status||'open' }; }
+    const list = Object.values(tasks).sort((a,b)=>(a.status==='open'?-1:1)-(b.status==='open'?-1:1)||b.seq-a.seq);
+    document.getElementById('tasks').innerHTML = list.length ? list.map(t =>
+      `<div class="task ${t.status==='done'?'done':''}"><span style="flex:1">${esc(t.text||t.id)} <span class="muted">${esc(t.assignee||'')}${t.store?' @ '+esc(t.store):''}</span></span>
+        <span class="chip">${esc(t.status)}</span>${t.status!=='done'?`<button class="ghost" data-task="${esc(t.id)}">done</button>`:''}</div>`).join('')
+      : '<div class="muted">no tasks</div>';
+    document.querySelectorAll('[data-task]').forEach(el => el.onclick = () => closeTask(el.dataset.task));
+    document.getElementById('kReps').textContent = reps.length;
+    document.getElementById('kStores').textContent = stores.filter(s=>s.rep).length;
+    document.getElementById('kStaff').textContent = staff.length;
+    document.getElementById('kTasks').textContent = list.filter(t=>t.status!=='done').length;
+    setStatus('connected · ' + reps.length + ' reps · ' + stores.length + ' stores · ' + staff.length + ' staff');
+  } catch (e) { setStatus('error: ' + e.message, true); }
+}
+async function saveStaff(id, i) {
+  const fields = {
+    role: document.getElementById('r_' + i).value.trim().replace(/ /g, '_'),
+    skills: document.getElementById('s_' + i).value.trim().replace(/ /g, ''),
+    hours_week: document.getElementById('h_' + i).value
+  };
+  for (const k of Object.keys(fields)) if (fields[k] === '') delete fields[k];
+  if (!Object.keys(fields).length) return;
+  const r = await rpc('tools/call', { name: 'physis.remember', arguments: {
+    text: 'staff edit from people console', actor: 'hr', outcome: 'success', subject: id, fields } });
+  const sc = r.result?.structuredContent || {};
+  if (sc.error) throw new Error(sc.error);
+  setStatus('staff ' + id + ' amended at #' + (sc.seq ?? '?')); load();
+}
+async function createTask() {
+  const text = document.getElementById('taskText').value.trim(); if (!text) return;
+  const args = { text, status: 'open' };
+  const a = document.getElementById('taskAssignee').value.trim(); if (a) args.assignee = a;
+  const s = document.getElementById('taskStore').value.trim(); if (s) args.store = s;
+  await rpc('tools/call', { name: 'physis.task.plan', arguments: args });
+  document.getElementById('taskText').value = ''; load();
+}
+async function closeTask(id) { await rpc('tools/call', { name: 'physis.task.plan', arguments: { id, status: 'done' } }); load(); }
+load();
+</script>
+</body>
+</html>

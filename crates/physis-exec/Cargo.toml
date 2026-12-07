@@ -1,0 +1,21 @@
+[package]
+name = "physis-exec"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Executor adapter layer: capability-routed execution plans, safe mirrord config generation, bounded process execution."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+physis-config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+subtle = "2.6.1"
+anyhow = { workspace = true }
+uuid = { workspace = true }
+tempfile = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

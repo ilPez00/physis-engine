@@ -1,0 +1,20 @@
+[package]
+name = "physis-platform-connectors"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Source adapters for the experimental platform catalog; SQLite is opt-in."
+
+[features]
+default = []
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+physis-kernel = { workspace = true }
+physis-platform = { workspace = true }
+rusqlite = { version = "0.41.1", default-features = false, features = ["bundled"], optional = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

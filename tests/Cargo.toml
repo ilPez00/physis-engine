@@ -1,0 +1,63 @@
+[package]
+name = "physis-tests"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Workspace test suite: invariants, integration, bootstrap."
+
+[[test]]
+name = "invariants"
+path = "invariants/mod.rs"
+
+[[test]]
+name = "integration"
+path = "integration/mod.rs"
+
+[[test]]
+name = "bootstrap"
+path = "bootstrap/mod.rs"
+
+[[test]]
+name = "relation_admission"
+path = "relation_admission.rs"
+
+[[test]]
+name = "cross_domain_join"
+path = "cross_domain_join.rs"
+
+[features]
+# LLM-backed invariants (prompt contract, rubric validation). Off by default:
+# the suite must run with no model server, like every other gate here.
+llm = ["physis-interview/llm"]
+# OWL-gated invariants in this crate (e.g. relation_admission's entailment
+# test). Forwards to the query engine's owl feature so the cfg is a real
+# feature rather than an undeclared one.
+owl = ["physis-query/owl"]
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+physis-discover = { workspace = true }
+physis-query = { workspace = true }
+physis-runtime = { workspace = true }
+physis-agent = { workspace = true }
+physis-task = { workspace = true }
+physis-projection = { workspace = true }
+physis-search = { workspace = true }
+physis-reasoning = { workspace = true }
+physis-delta = { workspace = true }
+physis-registry = { workspace = true }
+physis-ontology = { workspace = true }
+physis-interview = { workspace = true }
+physis-cognition = { workspace = true }
+physis-notebook = { workspace = true }
+physis-config = { workspace = true }
+physis-mcp = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+flate2 = { workspace = true }
+physis-cli = { path = "../apps/physis-cli" }
+chrono = { workspace = true }
+tempfile = { workspace = true }
+anyhow = { workspace = true }

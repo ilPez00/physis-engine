@@ -1,0 +1,54 @@
+◈ scale — file:crates/physis-search/src/context.rs
+
+CANONICAL   file:crates/physis-search/src/context.rs  [file] crates/physis-search/src/context.rs
+PROJECTION  crate:crates/physis-search   (view identity — never world state)
+SCALE       file/symbol → crate
+
+CHILDREN    93 lower-scale entities in crates/physis-search
+  - dep:physis-search
+  - file:crates/physis-search/Cargo.toml
+  - file:crates/physis-search/src/context.rs
+  - file:crates/physis-search/src/lib.rs
+  - file:crates/physis-search/src/notebook.rs
+  - file:crates/physis-search/src/router_bench.rs
+  - package:physis-search
+  - symbol:crates/physis-search/src/context.rs::Broken;
+  - symbol:crates/physis-search/src/context.rs::CompileConfig
+  - symbol:crates/physis-search/src/context.rs::CompiledContext
+  - symbol:crates/physis-search/src/context.rs::ContextCandidate
+  - symbol:crates/physis-search/src/context.rs::ContextStats
+  - symbol:crates/physis-search/src/context.rs::Reason
+  - symbol:crates/physis-search/src/context.rs::Strategy
+  - symbol:crates/physis-search/src/context.rs::adversarial
+  - symbol:crates/physis-search/src/context.rs::bench
+  - symbol:crates/physis-search/src/context.rs::bench_token_economy
+  - symbol:crates/physis-search/src/context.rs::best_fused_score
+  - symbol:crates/physis-search/src/context.rs::budget_never_exceeded_and_truncation_reported
+  - symbol:crates/physis-search/src/context.rs::compile_context
+  … 73 more
+
+LIFTED IMPORTS (incident)  6 crate-level relations
+  apps/physis-cli IMPORTS crates/physis-search   support: 1
+      support: file:apps/physis-cli/src/main.rs|IMPORTS|package:physis-search
+  apps/physis-hud IMPORTS crates/physis-search   support: 2
+      support: file:apps/physis-hud/src/app.rs|IMPORTS|package:physis-search
+      support: file:apps/physis-hud/src/main.rs|IMPORTS|package:physis-search
+  crates/physis-runtime IMPORTS crates/physis-search   support: 1
+      support: file:crates/physis-runtime/src/lib.rs|IMPORTS|package:physis-search
+  crates/physis-search IMPORTS crates/physis-kernel   support: 1
+      support: file:crates/physis-search/src/context.rs|IMPORTS|package:physis-kernel
+  crates/physis-search IMPORTS crates/physis-projection   support: 3
+      support: file:crates/physis-search/src/context.rs|IMPORTS|package:physis-projection
+      support: file:crates/physis-search/src/lib.rs|IMPORTS|package:physis-projection
+      support: file:crates/physis-search/src/router_bench.rs|IMPORTS|package:physis-projection
+  crates/physis-search IMPORTS crates/physis-query   support: 3
+      support: file:crates/physis-search/src/context.rs|IMPORTS|package:physis-query
+      support: file:crates/physis-search/src/lib.rs|IMPORTS|package:physis-query
+      support: file:crates/physis-search/src/router_bench.rs|IMPORTS|package:physis-query
+
+SIGNATURE   relation IMPORTS · transition file/symbol → crate
+  precision 0.84 · recall 0.36 · compression 3.19
+  lower edges 840 · resolvable 639 · liftable 99 · lifted 31 · observed comparable 73 · external 72 · overlap 26
+  unsupported observed 47 · false lifted 5 · excluded lower edges 540
+  breakpoint beyond crate (not measured)
+EXCLUSIONS  741 lower-scale facts not liftable (no crate resolution or intra-crate) — reported by absence at file/symbol → crate scale

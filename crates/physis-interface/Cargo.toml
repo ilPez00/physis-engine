@@ -1,0 +1,16 @@
+[package]
+name = "physis-interface"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Offline-first Jarvis input, typed claims, bounded epistemic verification and sorting preview"
+[dependencies]
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+physis-act = { workspace = true }
+tempfile = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+[dev-dependencies]
+tempfile = { workspace = true }

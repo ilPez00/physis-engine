@@ -1,0 +1,3 @@
+◈ notebook cells — default (0 cells, max 64)
+
+(empty — focus an object and press n in the Notebook tab)

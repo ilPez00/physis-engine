@@ -1,0 +1,24 @@
+[package]
+name = "physis-task"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Physis task tracking over the observation fold."
+repository = "https://github.com/ilPez00/physis-next"
+
+[dependencies]
+physis-kernel = { path = "../physis-kernel" }
+physis-query = { path = "../physis-query" }
+# For the canonical append path: an outcome recorded only in a file beside the
+# worktree is not in the world, and NAT-03 asks for a recorded outcome.
+physis-discover = { path = "../physis-discover" }
+physis-runtime = { path = "../physis-runtime" }
+physis-store = { path = "../physis-store" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# The trace layer's record types: a solve test reads back what the run wrote.
+physis-cognition = { path = "../physis-cognition" }

@@ -1,0 +1,58 @@
+[package]
+name = "physis-runtime"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Runtime wiring store + discover + query for CLI, HUD and agents."
+
+[dependencies]
+walkdir = { workspace = true }
+physis-kernel = { workspace = true }
+physis-delta = { workspace = true }
+physis-store = { version = "1.8.8", path = "../physis-store" }
+physis-discover = { workspace = true }
+physis-query = { workspace = true }
+physis-projection = { workspace = true }
+physis-search = { workspace = true }
+physis-reasoning = { workspace = true }
+physis-cognition = { workspace = true }
+physis-language = { workspace = true }
+physis-ontology = { workspace = true }
+physis-config = { workspace = true }
+physis-registry = { workspace = true }
+# Tier-3 language-surface scorer (impossibLLM L2): the provider-resolution
+# table lives in `physis-interview::llm`, so the scorer wraps it instead of
+# re-implementing it. Optional because the default build must never open a
+# socket or link a chat backend (Law 19).
+physis-interview = { workspace = true, optional = true }
+physis-act = { workspace = true }
+physis-exec = { workspace = true }
+physis-interface = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+sha2 = { workspace = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[features]
+# Tier-1 local embedding backend (WO-3). Enables `physis-cognition/embed-local`
+# so `physis_runtime` can construct `physis_cognition::LocalEmbedder` when
+# `sys1_backend == "embedding"`. Default-OFF — default build never loads a model
+# (Law 19). The registration hook in `Runtime::load`/`reload_config` is gated
+# on this feature so feature-off builds are byte-identical to before.
+embed-local = ["physis-cognition/embed-local"]
+# Tier-2 local causal logit scorer (WO-4). Enables `physis-cognition/causal-local`
+# so `physis_runtime` can construct `physis_cognition::CausalEngine` when
+# `sys1_backend == "causal"`. Default-OFF per Law 19.
+causal-local = ["physis-cognition/causal-local"]
+# Tier-3 language-surface scorer (impossibLLM L2, charter
+# docs/plans/2026-10-20-impossibllm-rescope.md): a `DecisionEngine` that only
+# SELECTS among provided candidates through one strict chat round-trip
+# (`physis llm` provider table). Registered last in `build_cascade` only when
+# `lang_backend == "tiny"`; an unparsable verdict is an abstain, never an
+# answer. Default-OFF per Law 19: the default build opens no socket, and the
+# feature-off build is byte-identical to this before the tier existed.
+llm = ["dep:physis-interview", "physis-interview/llm"]

@@ -1,0 +1,14 @@
+[package]
+name = "physis-config"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Single source of truth for physis-next runtime knobs (PH-024 step 1 transplant)."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

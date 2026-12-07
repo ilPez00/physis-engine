@@ -1,0 +1,18 @@
+[package]
+name = "physis-language"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Bounded, evidence-bearing language normalization and checked Horn inference."
+readme = "README.md"
+repository = "https://github.com/ilPez00/physis-next"
+homepage = "https://github.com/ilPez00/physis-next"
+documentation = "https://docs.rs/physis-language"
+keywords = ["language", "parsing", "inference", "provenance", "knowledge-graph"]
+categories = ["parser-implementations", "text-processing", "science"]
+exclude = ["**/*.bak", "**/*.orig"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

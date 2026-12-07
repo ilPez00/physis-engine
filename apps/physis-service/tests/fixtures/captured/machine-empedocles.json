@@ -1,0 +1,28 @@
+{
+  "input": {
+    "readings": [
+      {
+        "baseline": 60.0,
+        "metric": "temperature_c",
+        "value": 61.0
+      }
+    ],
+    "series": [
+      59.0,
+      60.0,
+      61.0
+    ],
+    "threshold": 5.0
+  },
+  "output": {
+    "readings": [
+      {
+        "deviation": 1.0,
+        "element": "fire",
+        "metric": "temperature_c",
+        "status": "stable"
+      }
+    ],
+    "trend": 0.6666666865348816
+  }
+}

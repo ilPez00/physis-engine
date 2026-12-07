@@ -1,0 +1,13 @@
+[package]
+name = "physis-dream"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Candidate futures from goals: deterministic, seeded, labelled as candidates — never predictions."
+
+[dependencies]
+chrono = { workspace = true }
+serde = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }

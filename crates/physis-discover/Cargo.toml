@@ -1,0 +1,27 @@
+[package]
+name = "physis-discover"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Deterministic repository discovery: filesystem, Cargo, Rust symbols, tests, git."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+walkdir = { workspace = true }
+anyhow = { workspace = true }
+syn = { version = "2", features = ["full", "visit"] }
+sha2 = { workspace = true }
+toml_edit = { version = "0.25.15", default-features = false, features = ["parse"] }
+# Real line numbers for unresolved-call candidates: `Span::start()` is gated
+# behind this feature. Without it a candidate record can say WHICH symbol it is
+# about but not where it was written, and a reviewer chasing an unresolved call
+# needs the line.
+proc-macro2 = { version = "1", features = ["span-locations"] }
+tree-sitter = "0.27"
+tree-sitter-typescript = "0.23.2"
+tree-sitter-python = "0.25.0"
+tree-sitter-go = "0.25.0"

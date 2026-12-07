@@ -1,0 +1,22 @@
+[package]
+name = "physis-kernel"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Physis-next kernel: identity, observation, facts, relations, deltas, events, revisions, invariants. No IO, no models, no UI."
+readme = "README.md"
+repository = "https://github.com/ilPez00/physis-next"
+homepage = "https://github.com/ilPez00/physis-next"
+documentation = "https://docs.rs/physis-kernel"
+keywords = ["observation", "provenance", "graph", "knowledge-graph", "audit"]
+categories = ["data-structures", "algorithms", "science"]
+# Keep the crate to its library surface: the workspace's other files are not
+# part of this crate and must not ride along in the published .crate.
+exclude = ["**/*.bak", "**/*.orig"]
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }

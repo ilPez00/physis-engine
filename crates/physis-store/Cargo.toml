@@ -1,0 +1,19 @@
+[package]
+name = "physis-store"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Append-only JSONL observation/event logs, revisions, deterministic replay. No DB."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+sha2 = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

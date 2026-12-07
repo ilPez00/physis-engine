@@ -1,0 +1,23 @@
+{
+  "input": {
+    "statements": [
+      {
+        "id": "c1",
+        "kind": "claim",
+        "text": "the line output is stable"
+      }
+    ]
+  },
+  "output": {
+    "contested": [],
+    "standings": [
+      {
+        "claim": "c1",
+        "standing": "unsupported"
+      }
+    ],
+    "unsupported": [
+      "c1"
+    ]
+  }
+}

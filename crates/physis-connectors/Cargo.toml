@@ -1,0 +1,17 @@
+[package]
+name = "physis-connectors"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "External data ingestion: bounded fetch, pure parsers, bridge-validated emission."
+
+[dependencies]
+physis-geo = { workspace = true }
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+sha2 = { workspace = true }
+ureq = { version = "2", default-features = false, features = ["json", "tls"] }
+anyhow = { workspace = true }

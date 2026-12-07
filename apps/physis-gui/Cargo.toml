@@ -1,0 +1,52 @@
+[package]
+name = "physis-gui"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Physis-next GUI: a native egui window over the same world as physis-hud. Observes a tree, compiles context packets, navigates the graph."
+
+[[bin]]
+name = "physis-gui"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { workspace = true }
+egui = { workspace = true }
+physis-runtime = { workspace = true }
+physis-query = { workspace = true }
+physis-search = { workspace = true }
+physis-interview = { workspace = true }
+physis-kernel = { workspace = true }
+physis-config = { workspace = true }
+physis-discover = { workspace = true }
+physis-geo = { workspace = true }
+physis-projection = { workspace = true }
+physis-notebook = { workspace = true }
+physis-fleet = { workspace = true }
+physis-editor = { workspace = true }
+physis-act = { workspace = true }
+physis-agent = { workspace = true }
+physis-ontology = { workspace = true }
+physis-cognition = { workspace = true }
+physis-interface = { workspace = true }
+physis-task = { workspace = true }
+physis-field.workspace = true
+physis-paper.workspace = true
+physis-registry = { workspace = true }
+notify = { workspace = true }
+global-hotkey = { workspace = true }
+anyhow = { workspace = true }
+clap = { workspace = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+# The ignored X11 overlay test synthesizes Super+Space with XTEST so the test
+# verifies the hotkey actually fires, not just that registration returned Ok
+# (global-hotkey's X11 backend reports Ok even when its connection thread
+# dies, so `register() == Ok` is not evidence).
+x11rb = { version = "0.13", features = ["xtest"] }
+
+# The terminal's PTY is POSIX: libc comes with it, and only with it.
+[target.'cfg(unix)'.dependencies]
+libc = { workspace = true }

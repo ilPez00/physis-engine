@@ -1,0 +1,16 @@
+[package]
+name = "physis-paper-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CLI for Living Paper: recognize and verify a page fixture."
+
+[[bin]]
+name = "physis-paper"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+physis-config.workspace = true
+serde_json.workspace = true
+physis-paper = { path = "../../crates/physis-paper" }

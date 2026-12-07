@@ -1,0 +1,30 @@
+[package]
+name = "physis-world"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+description = "Physis federation shell — re-exports quarry organs under default-features = false for the shared runtime."
+
+[dependencies]
+# The shared runtime primitives this shell is built on.
+physis-kernel = { workspace = true }
+physis-runtime = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+serde_json = { workspace = true }
+# Quarry organ (off by default). Linked under the `quarry` feature only.
+# From crates.io, not a path, because cargo resolves an optional path
+# dependency even when its feature is off — a path dep therefore made every
+# checkout outside one machine fail to resolve. 0.1.25 is the newest published
+# organ; a local checkout may be newer (0.1.26 is unpublished), and to link
+# that instead add to your own uncommitted workspace Cargo.toml:
+#   [patch.crates-io]
+#   physis-core = { path = "/your/path/to/physis-core" }
+physis-core = { version = "0.1.25", default-features = false, optional = true }
+
+[features]
+default = []
+# Link the quarry organ (physis-core) without copying its code.
+# Off by default so default builds stay clean; enable for federation:
+#   cargo check -p physis-world --features quarry
+quarry = ["dep:physis-core"]

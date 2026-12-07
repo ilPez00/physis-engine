@@ -1,0 +1,15 @@
+[package]
+name = "physis-notebook"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Persistent notebook cells over canonical physis object ids. One store, no second world model."
+
+[dependencies]
+physis-store = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+chrono = { workspace = true }
+physis-config = { workspace = true }
+uuid = { workspace = true }

@@ -1,0 +1,34 @@
+[package]
+name = "physis-service"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "HTTP surface for the praxis Physis contract: one route table, honest 501 for capability that has not landed."
+
+[[bin]]
+name = "physis-service"
+path = "src/main.rs"
+
+[lib]
+name = "physis_service"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+physis-classify = { workspace = true }
+physis-coherence = { workspace = true }
+physis-config = { workspace = true }
+physis-discover = { workspace = true }
+physis-dream = { workspace = true }
+physis-goals = { workspace = true }
+physis-interview = { workspace = true, features = ["llm"] }
+physis-kernel = { workspace = true }
+physis-machines = { workspace = true }
+physis-projection = { workspace = true, features = ["embed-http"] }
+physis-runtime = { workspace = true }
+physis-act = { workspace = true }
+physis-store = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

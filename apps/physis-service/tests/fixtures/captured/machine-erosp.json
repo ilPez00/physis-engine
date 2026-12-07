@@ -1,0 +1,36 @@
+{
+  "input": {
+    "min_ascent": 0.1,
+    "min_intensity": 0.5,
+    "reaches": [
+      {
+        "object": "team-b",
+        "subject": "team-a",
+        "weight": 0.8
+      }
+    ]
+  },
+  "output": {
+    "ascending": [],
+    "hopeless": [
+      {
+        "ascent": 0.0,
+        "intensity": 0.800000011920929,
+        "object": "team-b",
+        "penia": 0.800000011920929,
+        "poros": 0.0,
+        "subject": "team-a"
+      }
+    ],
+    "longings": [
+      {
+        "ascent": 0.0,
+        "intensity": 0.800000011920929,
+        "object": "team-b",
+        "penia": 0.800000011920929,
+        "poros": 0.0,
+        "subject": "team-a"
+      }
+    ]
+  }
+}

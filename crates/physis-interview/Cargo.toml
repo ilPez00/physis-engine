@@ -1,0 +1,29 @@
+[package]
+name = "physis-interview"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Interview primitive library: a cacheable, composable corpus of atomic technical primitives (Kubernetes, Rust, architecture) that Physis retrieves, ranks and composes into answers."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+physis-config = { workspace = true }
+physis-query = { workspace = true }
+physis-projection = { workspace = true }
+physis-search = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+sha2 = { workspace = true }
+walkdir = { workspace = true }
+
+[features]
+# LLM backends: semantic retrieval leg + semantic quiz grading. Forwards to the
+# workspace's existing model adapters. Default-off: an offline checkout builds
+# without ever opening a socket, like every other model backend here.
+llm = ["physis-projection/embed-http", "physis-projection/llm-http"]
+
+[dev-dependencies]
+tempfile = { workspace = true }

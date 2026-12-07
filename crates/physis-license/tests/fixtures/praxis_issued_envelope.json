@@ -1,0 +1,17 @@
+{
+  "license": {
+    "schema": 1,
+    "license_id": "CTX-XTEST0001",
+    "product": "physis-context",
+    "edition": "individual",
+    "holder": "buyer@example.com",
+    "type": "customer",
+    "major_version": 1,
+    "perpetual": true,
+    "issued_at": "2026-10-04T11:27:40.065Z"
+  },
+  "verify_public_keys": [
+    "248acbdbaf9e050196de704bea2d68770e519150d103b587dae2d9cad53dd930"
+  ],
+  "signature": "341f748c89013d8c49a483df74251ee025379839ffbada64ce1207badfe7dac7abaf08d81ba6681be87ebbf881fa6a54b453da9d903e90acbf09697454154d06"
+}

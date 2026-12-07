@@ -1,0 +1,45 @@
+{
+  "input": {
+    "min_visits": 2,
+    "radius_km": 0.5,
+    "stale_days": 30,
+    "waypoints": [
+      {
+        "at": "2026-08-20T09:00:00Z",
+        "label": "plant",
+        "lat": 45.4642,
+        "lng": 9.19
+      },
+      {
+        "lat": 45.4643,
+        "lng": 9.1901
+      },
+      {
+        "lat": 45.47,
+        "lng": 9.21
+      }
+    ]
+  },
+  "output": {
+    "fading": [
+      {
+        "label": "plant",
+        "last": "2026-08-20T09:00:00+00:00",
+        "lat": 45.46425,
+        "lng": 9.19005,
+        "radius_km": 0.5,
+        "visits": 2
+      }
+    ],
+    "places": [
+      {
+        "label": "plant",
+        "last": "2026-08-20T09:00:00+00:00",
+        "lat": 45.46425,
+        "lng": 9.19005,
+        "radius_km": 0.5,
+        "visits": 2
+      }
+    ]
+  }
+}

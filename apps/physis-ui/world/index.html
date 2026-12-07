@@ -1,0 +1,2759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Physis — World</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2338BDF8%27/%3E%3C/svg%3E">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root {
+    --bg: #020617; --surface: #0F172A; --surface2: #1E293B; --border: #334155;
+    --fg: #F8FAFC; --muted: #94A3B8; --accent: #38BDF8; --ok: #22D3EE;
+    --warn: #F59E0B; --urgent: #F43F5E; --violet: #A78BFA; --ring: #38BDF8;
+    --font-sans: system-ui, sans-serif;
+    --font-mono: "Fira Code", ui-monospace, monospace;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: var(--font-sans); background: var(--bg); color: var(--fg);
+    font-size: 14px; display: flex; flex-direction: column; overflow: hidden;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 8px 14px; border-bottom: 1px solid var(--border);
+  }
+  h1 { font-family: var(--font-mono); font-size: .92rem; margin: 0; color: var(--accent); letter-spacing: .05em; }
+  .badge {
+    font-family: var(--font-mono); font-size: .75rem; color: var(--ok);
+    border: 1px solid var(--ok); border-radius: 999px; padding: 2px 7px;
+  }
+  #connPopover {
+    position: fixed; top: 48px; right: 10px;
+    width: min(260px, calc(100vw - 24px));
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 10px; z-index: 60;
+    display: flex; flex-direction: column; gap: 7px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  }
+  #connPopover .row { display: flex; flex-direction: column; gap: 2px; }
+  .spacer { flex: 1; }
+  label { font-size: .75rem; color: var(--muted); display: inline-flex; gap: 5px; align-items: center; }
+  input, select, button, textarea {
+    font-family: var(--font-mono); background: var(--surface); color: var(--fg);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 6px 8px; min-height: 32px; font-size: .74rem;
+  }
+  button { background: var(--accent); color: var(--bg); font-weight: 600; cursor: pointer; border: none; }
+  button.ghost { background: var(--surface2); color: var(--fg); border: 1px solid var(--border); }
+  button:disabled { opacity: .5; cursor: wait; }
+  button:focus-visible, select:focus, input:focus, textarea:focus {
+    outline: 2px solid var(--ring); outline-offset: 2px;
+  }
+  #status {
+    font-family: var(--font-mono); font-size: .75rem; color: var(--muted);
+    padding: 0 14px; min-height: 1.2em;
+  }
+  #status.err { color: var(--urgent); }
+  #metrics {
+    display: flex; flex-wrap: wrap; gap: 5px 14px; padding: 5px 14px 8px;
+    font-family: var(--font-mono); font-size: .75rem; color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  #metrics b { color: var(--fg); font-weight: 500; }
+  main {
+    flex: 1; min-height: 0; display: grid;
+    grid-template-columns: 250px minmax(0, 1fr) 370px;
+    grid-template-rows: minmax(0, 1fr) 245px;
+  }
+  aside, section { min-height: 0; }
+  #nav { grid-row: 1 / 3; border-right: 1px solid var(--border); padding: 8px 10px; overflow: auto; }
+  #canvasWrap { grid-column: 2; grid-row: 1; position: relative; min-height: 0; border-bottom: 1px solid var(--border); }
+  #inspector { grid-column: 3; grid-row: 1 / 3; border-left: 1px solid var(--border); padding: 8px 12px; overflow: auto; }
+  #timeline { grid-column: 2; grid-row: 2; padding: 6px 10px; overflow: hidden; display: flex; flex-direction: column; }
+  h2 {
+    font-size: .75rem; text-transform: uppercase; letter-spacing: .1em;
+    color: var(--muted); margin: 14px 0 6px; font-weight: 600;
+  }
+  h2:first-child { margin-top: 0; }
+  .mono { font-family: var(--font-mono); }
+  .muted { color: var(--muted); font-size: .75rem; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  /* Counterfactual results: a table beats a graph here — the comparison is
+     per-branch, and nothing in it is canonical. */
+  #wiOut table, #wiWhy table { width: 100%; border-collapse: collapse; font-size: .72rem; }
+  #wiOut th, #wiOut td, #wiWhy th, #wiWhy td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--border); }
+  #wiOut th, #wiWhy th { color: var(--muted); font-weight: 600; }
+  #wiOut td.mono, #wiWhy td.mono { font-family: var(--font-mono); }
+  /* Proposals are the world's write queue: an agent asked, a human approves. */
+  #briefing { box-sizing: border-box; width: min(100% - 24px, 940px);
+    max-height: calc(100dvh - 24px); overflow: auto; color: var(--fg);
+    background: var(--bg); border: 1px solid var(--border); padding: clamp(16px, 4vw, 32px); }
+  #briefing::backdrop { background: #020617bb; }
+  .briefHead { display: flex; align-items: center; gap: 10px; }
+  .briefHead h2 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.8rem); color: var(--fg);
+    text-transform: none; letter-spacing: -.02em; }
+  #briefIntro, .briefQuestion { max-width: 68ch; }
+  .briefLenses { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
+  .briefLenses button { padding: 4px 10px; }
+  .briefLenses button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .briefQuestion { font-size: 1rem; margin: 4px 0 12px; }
+  .briefSubject { overflow-wrap: anywhere; margin-bottom: 10px; }
+  .briefGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
+  .briefCard { border-top: 1px solid var(--border); padding: 12px 0; overflow-wrap: anywhere; }
+  .briefCard[data-card="challenge"] { grid-column: 1 / -1; background: var(--surface); padding: 16px; }
+  .briefCard h3 { margin: 0 0 8px; font-size: 1rem; }
+  .briefCard.focus h3 { color: var(--accent); }
+  .briefCard p, .briefCard ul { margin: 6px 0; }
+  #briefObject, #briefPremise, #briefCasefile { display: block; max-width: 100%; margin: 4px 0 8px; }
+  .briefPin { display: flex; align-items: center; gap: 6px; margin: 8px 0 10px; }
+  #briefChallenge { margin-top: 8px; }
+  @media (max-width: 560px) { .briefGrid { grid-template-columns: minmax(0, 1fr); } }
+  #flowOut table { width: 100%; border-collapse: collapse; font-size: .72rem; }
+  #flowOut th, #flowOut td { text-align: left; padding: 2px 4px; border-bottom: 1px solid var(--border); }
+  #flowOut th { color: var(--muted); font-weight: 600; }
+  #flowOut td.mono { font-family: var(--font-mono); }
+  #flowOut button { padding: 0 6px; font-size: .7rem; }
+  .chip {
+    font-family: var(--font-mono); font-size: .75rem; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 999px; padding: 1px 6px;
+  }
+  .when { color: var(--muted); font-family: var(--font-mono); font-size: .7rem; }
+  .sortbtn { width: 100%; text-align: left; background: transparent; color: var(--fg); border: none; padding: 3px 0; }
+  .sortbtn[aria-pressed="true"] { color: var(--accent); }
+  .sortbtn b { font-family: var(--font-mono); font-weight: 500; }
+  .sortbtn span { color: var(--muted); font-family: var(--font-mono); font-size: .75rem; float: right; }
+  #hits { display: flex; flex-direction: column; gap: 3px; }
+  .hit {
+    display: block; width: 100%; text-align: left; background: var(--surface);
+    color: var(--fg); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 5px 7px; font-size: .75rem;
+  }
+  .hit:hover, .hit:focus-visible { border-color: var(--accent); }
+  .hit b { display: block; font-family: var(--font-mono); font-weight: 500; overflow-wrap: anywhere; }
+  .hit span { color: var(--muted); }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+  #cv:active { cursor: grabbing; }
+  #tip {
+    position: absolute; display: none; z-index: 4; max-width: 330px;
+    background: #1E293B; color: var(--fg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 7px; font-family: var(--font-mono);
+    font-size: .65rem; pointer-events: none;
+  }
+  #legend {
+    position: absolute; left: 10px; bottom: 10px; display: flex; flex-wrap: wrap;
+    gap: 8px; max-width: calc(100% - 20px); padding: 5px 9px;
+    background: rgba(2, 6, 23, .84); border: 1px solid var(--border);
+    border-radius: var(--radius); font-family: var(--font-mono);
+    font-size: .75rem; color: var(--muted);
+  }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+  #canvasNote {
+    position: absolute; right: 10px; bottom: 10px; padding: 3px 7px;
+    background: rgba(2, 6, 23, .84); border: 1px solid var(--border);
+    border-radius: var(--radius); font-family: var(--font-mono);
+    font-size: .75rem; color: var(--muted);
+  }
+  #canvasSkel {
+    position: absolute; inset: 0; z-index: 2; background: #020617; display: none;
+    align-items: center; justify-content: center;
+  }
+  .skel {
+    background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+    background-size: 200% 100%; animation: skel 1.4s infinite ease-in-out; border-radius: 999px;
+  }
+  .skel.line { height: 10px; border-radius: 4px; }
+  @keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  #graphNotice {
+    position: absolute; top: 10px; left: 10px; z-index: 3; display: none;
+    max-width: min(430px, calc(100% - 20px)); padding: 7px 9px;
+    background: rgba(15, 23, 42, .94); border: 1px solid var(--warn);
+    border-radius: var(--radius); color: var(--fg); font: .75rem/1.45 var(--font-mono);
+  }
+  #graphNotice.show { display: block; }
+  button.ghost[aria-pressed="true"] { background: var(--ok); color: var(--bg); border-color: var(--ok); }
+  .rowhead {
+    display: grid; grid-template-columns: 46px 70px minmax(0, 1fr); gap: 5px;
+    padding: 3px 0 5px; margin-top: 4px; border-bottom: 1px solid var(--border);
+    color: var(--muted); font-family: var(--font-mono); font-size: .75rem;
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+  .evrow:hover, .evrow:focus-visible { background: var(--surface2); outline: 1px solid var(--accent); outline-offset: -1px; }
+  .evrow[tabindex="0"] { cursor: pointer; }
+  #seqJump { width: 72px; }
+  #timeline .row { row-gap: 5px; }
+  #noteText:disabled, #btnNote:disabled { opacity: .48; }
+  #btnNote:disabled { cursor: not-allowed; }
+  #claimOut { width: 100%; max-height: 180px; overflow: auto; font-size: 11px; white-space: pre-wrap; margin: 4px 0 0; }
+  #retOut { width: 100%; max-height: 180px; overflow: auto; font-size: 11px; white-space: pre-wrap; margin: 4px 0 0; }
+  #sel { border-bottom: 1px dashed var(--border); padding-bottom: 7px; }
+  #sel b { display: block; font-family: var(--font-mono); font-size: .84rem; overflow-wrap: anywhere; }
+  #sel .meta { color: var(--muted); font-family: var(--font-mono); font-size: .75rem; margin-top: 3px; }
+  #inspector details {
+    position: sticky; top: 0; background: var(--surface);
+    margin: 0 0 8px; border: 1px solid var(--border); border-radius: var(--radius);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  #inspector summary {
+    list-style: none; cursor: pointer; padding: 5px 8px;
+    font: 600 .72rem/1.35 var(--font-mono); text-transform: uppercase;
+    letter-spacing: .08em; color: var(--fg); border-bottom: 1px solid var(--border);
+    outline: none; user-select: none;
+  }
+  #inspector summary::-webkit-details-marker { display: none; }
+  #inspector details[open] summary { border-bottom-color: var(--accent); }
+  #inspector details > div { padding: 6px 10px 8px; }
+  .field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+  .field b { font-family: var(--font-mono); font-size: .75rem; font-weight: 500; }
+  .field span { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); }
+  .evrow {
+    display: grid; grid-template-columns: 46px 70px minmax(0, 1fr); gap: 5px;
+    align-items: baseline; padding: 3px 0; border-bottom: 1px dashed var(--border);
+    font-family: var(--font-mono); font-size: .75rem; cursor: pointer;
+  }
+  .evrow:hover { background: var(--surface); }
+  .evrow .seq { color: var(--accent); }
+  .evrow .src { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+  .evrow .sub { overflow-wrap: anywhere; }
+  .evrow .body { grid-column: 2 / 4; color: var(--muted); overflow-wrap: anywhere; }
+  .evrow.focus { outline: 1px solid var(--accent); }
+  #timeline .row { justify-content: space-between; }
+  #timeline input[type=range] { flex: 1; accent-color: var(--accent); }
+  #timelineFilter { width: 190px; }
+  #rows { margin-top: 4px; flex: 1; min-height: 0; overflow: auto; position: relative; }
+  #rowSizer { position: relative; }
+  .vrow {
+    position: absolute; left: 0; right: 0; height: 24px; padding: 0; align-items: center;
+    grid-template-columns: 46px 58px 54px minmax(0, 1fr) 16px;
+  }
+  .vrow .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; grid-column: auto; }
+  .vrow .rd { color: var(--muted); cursor: pointer; font-size: .7rem; user-select: none; }
+  .vrow .rd:hover { color: var(--accent); }
+  .vrow.sel { outline: 1px solid var(--accent); outline-offset: -1px; }
+  .vrow[aria-current="true"] { background: var(--surface2); }
+  #rowDrawer {
+    position: fixed; right: 12px; bottom: 12px; z-index: 70;
+    width: min(440px, calc(100vw - 24px)); max-height: 62vh; overflow: auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  }
+  #rowDrawer pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .72rem; margin: 4px 0; color: var(--fg); }
+  #rowBody .field { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+  #navConnPop {
+    position: fixed; top: 96px; left: 10px; margin: 0; z-index: 60;
+    width: min(240px, calc(100vw - 20px));
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 8px 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .45); flex-direction: column; gap: 2px;
+  }
+  #navConnPop label { display: block; }
+  #graphTools { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; gap: 6px; }
+  #mmWrap { position: absolute; right: 10px; bottom: 34px; z-index: 3; }
+  #mm {
+    display: block; width: 148px; height: 96px; cursor: crosshair;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: rgba(2, 6, 23, .86);
+  }
+  .footer {
+    padding: 5px 14px; border-top: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: .75rem; color: var(--muted);
+  }
+  .sheet-handle {
+    width: 26px; height: 4px; background: #334155; border-radius: 2px;
+    margin: 0 auto 8px; display: none;
+  }
+  #noteText { width: 100%; min-height: 52px; resize: vertical; }
+  #assistant { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; margin-top: 12px; }
+  #assistant label { display: block; margin: 7px 0; }
+  #assistant select, #question { width: 100%; }
+  #question { min-height: 70px; resize: vertical; }
+  #assistantSubject, #assistantAnswer, #assistantMeta { overflow-wrap: anywhere; white-space: pre-wrap; }
+  #assistantAnswer { font-size: .82rem; line-height: 1.5; }
+  #openGlobe { display: inline-block; margin-top: 8px; color: var(--accent); }
+  .sep { height: 1px; background: var(--border); margin: 8px 0; }
+  @media (max-width: 1100px) {
+    main { grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: 46vh 230px auto; }
+    #nav { grid-row: 1 / 3; }
+    #inspector { grid-column: 1 / 3; grid-row: 3; border-left: none; border-top: 3px solid var(--accent); border-radius: 8px 8px 0 0; max-height: 46vh; box-shadow: 0 -4px 20px rgba(0, 0, 0, .35); overflow: auto; }
+    #timeline { grid-column: 2; grid-row: 2; }
+    .sheet-handle { display: block; }
+  }
+  @media (max-width: 720px) {
+    body { overflow: auto; }
+    main { display: block; }
+    #nav, #canvasWrap, #inspector, #timeline { border: none; border-bottom: 1px solid var(--border); }
+    #canvasWrap { height: 48vh; }
+    #cv { touch-action: none; }
+    #nav, #inspector, #timeline { max-height: none; }
+    #rows { max-height: 46vh; }
+    #search { width: 170px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  #assistOut{white-space:pre-wrap;font-family:var(--font-mono);font-size:.72rem;border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-top:6px;max-height:280px;overflow:auto}
+  #assistOut .note{color:var(--muted);font-size:.66rem;margin-top:6px}
+  #assistCites .chip{cursor:pointer}
+  #assistProvider{font-size:.66rem;text-transform:none;letter-spacing:0}
+</style>
+</head>
+<body>
+<header>
+  <h1>PHYSIS // WORLD</h1>
+  <span class="badge">EVIDENCE CONSOLE</span>
+  <div class="spacer"></div>
+  <button id="btnConn" class="ghost" popovertarget="connPopover" data-tip="Engine URL, bearer token and clearance">Connection</button>
+  <div id="connPopover" popover>
+    <div class="row">
+      <label style="display:block;font-size:.7rem;color:var(--muted);margin-bottom:2px">Engine</label>
+      <input id="url" value="http://127.0.0.1:8911" style="width:100%">
+    </div>
+    <div class="row">
+      <label style="display:block;font-size:.7rem;color:var(--muted);margin-bottom:2px">Clearance</label>
+      <select id="clr" style="width:100%"><option>public</option><option selected>internal</option><option>restricted</option><option>secret</option></select>
+    </div>
+    <div class="row">
+      <label style="display:block;font-size:.7rem;color:var(--muted);margin-bottom:2px">Token</label>
+      <input id="token" type="password" placeholder="if required" autocomplete="off" style="width:100%">
+    </div>
+    <button class="ghost" popovertarget="connPopover" style="width:100%;margin-top:4px">Close</button>
+  </div>
+  <input id="search" placeholder="search canonical id / name" style="width:210px" aria-label="Search the world">
+  <button id="btnSearch" data-tip="Resolve a name to a canonical object id">Search</button>
+  <button id="btnBrief" class="ghost" aria-pressed="false"
+          data-tip="Test how much a conclusion depends on one observation">Briefing</button>
+  <button id="btnRefresh" class="ghost" data-tip="Reload the world at the timeline cut">Refresh</button>
+<button id="btnFocusShare" class="ghost"
+        data-tip="Write the selected object as the world's focus, so the workbench, the console and the native GUI read the same one">Share focus</button>
+</header>
+<div id="status" role="status" aria-live="polite">not connected</div>
+<div id="sharedFocus" class="muted">shared focus · not read yet</div>
+<div id="metrics">
+  <span>subjects <b id="mSubjects">–</b></span>
+  <span>links <b id="mEdges">–</b></span>
+  <span>rows <b id="mRows">–</b></span>
+  <span>withheld <b id="mWithheld">0</b></span>
+  <span>revision <b id="mRevision">–</b></span>
+  <span>as of <b id="mAsOf">head</b></span>
+</div>
+<dialog id="briefing" hidden aria-labelledby="briefTitle">
+  <div class="briefHead">
+    <h2 id="briefTitle">What changes if the evidence is wrong?</h2>
+    <div class="spacer"></div>
+    <button id="btnBriefClose" class="ghost">Close</button>
+  </div>
+  <p id="briefIntro">Inspect what supports a decision. Leave one observation out of a test to see what
+    still holds, without changing the record or approving an action.</p>
+  <div id="briefLenses" class="briefLenses" role="group" aria-label="Decision perspective"></div>
+  <p id="briefQuestion" class="briefQuestion" role="status" aria-live="polite"></p>
+  <label for="briefObject">Object to investigate (from this view)</label>
+  <select id="briefObject"></select>
+  <div id="briefSubject" class="briefSubject">no object selected</div>
+  <div class="briefGrid">
+    <article class="briefCard" data-card="challenge"><h3>Test one observation</h3>
+      <label for="briefPremise">Observation to leave out</label>
+      <select id="briefPremise"></select>
+      <label for="briefCasefile">Claims casefile (optional, workspace-relative)</label>
+      <input id="briefCasefile" placeholder="casefiles/x.json" autocomplete="off">
+      <label class="briefPin"><input type="checkbox" id="briefPin"> Pin evidence for this test</label>
+      <button id="btnBriefChallenge">Run read-only test</button>
+      <button id="btnBriefDiscard" class="ghost" hidden>Discard result</button>
+      <div id="briefChallenge" role="status"></div></article>
+    <article class="briefCard" data-card="survived"><h3>What still holds</h3><div id="briefSurvived"></div></article>
+    <article class="briefCard" data-card="recorded"><h3>Evidence in this view</h3><div id="briefRecorded"></div></article>
+    <article class="briefCard" data-card="rests"><h3>Connected objects</h3><div id="briefRests"></div></article>
+    <article class="briefCard" data-card="decisions"><h3>Proposals in this world</h3><div id="briefDecisions"></div></article>
+  </div>
+  <p class="muted" id="briefFoot">A test is not proof of real-world impact.</p>
+</dialog>
+
+<main>
+  <aside id="nav" aria-label="World navigator">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Connection</h2>
+      <button id="navConn" class="ghost" popovertarget="navConnPop" data-tip="Engine URL, bearer token and clearance (compact)"><span id="navConnState">internal · no token</span></button>
+    </div>
+    <div id="navConnPop" popover aria-label="Compact connection controls">
+      <label for="nUrl">Engine</label>
+      <input id="nUrl" aria-label="Engine URL" style="width:100%">
+      <label for="nClr" style="margin-top:6px">Clearance</label>
+      <select id="nClr" aria-label="Clearance" style="width:100%"><option>public</option><option selected>internal</option><option>restricted</option><option>secret</option></select>
+      <label for="nToken" style="margin-top:6px">Token</label>
+      <input id="nToken" type="password" placeholder="if required" autocomplete="off" aria-label="Bearer token" style="width:100%">
+      <div class="row" style="margin-top:8px;justify-content:space-between">
+        <button id="navConnApply" class="ghost">Reload</button>
+        <button class="ghost" popovertarget="navConnPop" aria-label="Close connection popover">Close</button>
+      </div>
+    </div>
+    <h2>Search hits</h2>
+    <div id="hits" class="muted">search a name to resolve a canonical id</div>
+    <h2>Sources</h2>
+    <div id="sources"></div>
+    <h2>Kinds</h2>
+    <div id="kinds"></div>
+    <h2>Objects</h2>
+    <div class="row"><button id="btnList" class="ghost" data-tip="Textual object list: browse every subject in the current cut and click any one to inspect it">list</button><button id="btnGraphCancel" class="ghost" hidden data-tip="Stop the running graph crawl; objects hydrated so far stay" aria-label="Cancel graph crawl">cancel</button><span id="listCount" class="muted"></span></div>
+    <div id="list"></div>
+  </aside>
+
+  <section id="canvasWrap" aria-label="World graph">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Evidence graph. Use the timeline and search to select objects.">Your browser does not support canvas.</canvas>
+    <div id="canvasSkel" role="status" aria-label="Loading evidence graph" aria-live="polite">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:10px">
+        <div class="skel line" style="width:150px"></div>
+        <div style="display:flex;gap:14px">
+          <div class="skel dot" style="width:30px;height:30px"></div>
+          <div class="skel dot" style="width:20px;height:20px"></div>
+          <div class="skel dot" style="width:26px;height:26px"></div>
+        </div>
+        <div class="skel line" style="width:100px"></div>
+        <div style="display:flex;gap:14px;margin-top:8px">
+          <div class="skel dot" style="width:22px;height:22px"></div>
+          <div class="skel dot" style="width:18px;height:18px"></div>
+        </div>
+      </div>
+    </div>
+    <div id="graphNotice" role="status"></div>
+    <div id="tip" role="tooltip"></div>
+    <div id="graphTools">
+      <button id="btnPath" class="ghost" aria-pressed="false" data-tip="Highlight the shortest recorded path: click path, then a start node, then an end node">path</button>
+    </div>
+    <div id="mmWrap"><canvas id="mm" width="148" height="96" role="img" aria-label="Minimap" data-tip="Minimap of the laid-out graph; click to recentre"></canvas></div>
+    <div id="legend"></div>
+    <div id="canvasNote"></div>
+  </section>
+
+  <aside id="inspector" aria-label="Selected object">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <h2>Selected object</h2>
+    <div id="sel" class="muted">click a node or a row</div>
+    <a id="openGlobe" href="/ui/globe">Open in Globe</a>
+    <div id="details"></div>
+    <h2>Assistant <span id="assistProvider" class="muted">provider unknown</span></h2>
+    <textarea id="assistQ" disabled placeholder="select an object, then ask about it — the engine builds a bounded context packet and calls the configured provider"></textarea>
+    <div class="row">
+      <input id="assistMedia" type="file" accept="image/*,audio/*" disabled aria-label="Attach an image or audio clip"
+             data-tip="Sent server-side to a provider that declares vision/audio; audio without one falls back to the local transcriber.">
+      <button id="btnAsk" class="ghost" disabled data-tip="Ask the configured model about the selected object. Runs server-side; the answer is advisory, not evidence, and proposes actions only as proposals.">Ask</button>
+      <span id="assistStatus" class="muted"></span>
+    </div>
+    <div id="assistMediaName" class="muted"></div>
+    <div id="assistOut" hidden></div>
+    <div id="assistCites" class="muted"></div>
+    <h2>Append note</h2>
+    <div class="row">
+      <label>Actor <input id="actor" value="world-ui" style="width:90px"></label>
+      <label>Outcome <select id="outcome"><option>success</option><option>failure</option><option>inconclusive</option><option>unverified</option></select></label>
+    </div>
+    <textarea id="noteText" disabled placeholder="select an object, then record what happened — reported evidence, not certified truth"></textarea>
+    <div class="row">
+      <button id="btnNote" class="ghost" disabled data-tip="Append one observation referencing the selected object">Append</button>
+      <span id="noteStatus" class="muted"></span>
+    </div>
+    <h2>Declare relation</h2>
+    <div class="row">
+      <label>Predicate
+        <select id="relPred" aria-label="Relation predicate"><option>DEPENDS_ON</option><option>PRODUCES</option><option>DERIVED_FROM</option><option>OBSERVES</option><option>SUPPORTS</option><option>CONTRADICTS</option><option>EQUIVALENT_TO</option><option>DIFFERS_FROM</option><option>SIMILAR_TO</option><option>TRANSFORMS</option><option>CAUSES</option><option>CONTAINS</option><option>DEFINES</option><option>CALLS</option><option>MAY_CALL</option><option>OWNED_BY</option><option>IMPLEMENTS</option><option>IMPORTS</option><option>CHANGED_IN</option><option>RUNS</option><option>OWNS</option><option>EXECUTES</option><option>WORKS_IN</option><option>LISTENS</option><option>CONTROLS</option><option>MOVES</option><option>MEASURES</option><option>PROTECTS</option><option>ATTACHES</option><option>ROUTES_THROUGH</option><option>MOVED_TO</option><option>STOCKED_AT</option><option>REQUIRES</option><option>HS_PARENT_OF</option></select>
+      </label>
+    </div>
+    <div class="row">
+      <label>Source <input id="relSrc" style="width:150px" aria-label="Source object id"></label>
+      <label>Target <input id="relTgt" placeholder="object id" style="width:150px" aria-label="Target object id"></label>
+    </div>
+    <div class="row">
+      <button id="btnClaim" class="ghost" disabled data-tip="Declare one relation as a canonical observation. The engine's admission boundary judges it; a refusal stays in the log as a named contradiction and is shown here verbatim.">Declare</button>
+      <span id="claimStatus" class="muted"></span>
+    </div>
+    <pre id="claimOut" hidden></pre>
+    <h2>Retract <span class="muted">undo, authorized</span></h2>
+    <div class="row">
+      <label>From seq <input id="retFrom" style="width:70px" aria-label="First observation seq to retract"></label>
+      <label>To seq <input id="retTo" placeholder="= from" style="width:70px" aria-label="Last observation seq to retract"></label>
+      <button id="btnRetPreview" class="ghost" data-tip="Preview the counterfactual: what would be lost, weakened, or asserted outright. Nothing is written; the digest authorizes the record step.">Preview</button>
+    </div>
+    <pre id="retOut" hidden></pre>
+    <div class="row">
+      <label>Reason <input id="retReason" placeholder="why this stops being evidence" style="width:170px" aria-label="Retraction reason"></label>
+      <label>By <input id="retBy" value="world-ui" style="width:80px" aria-label="Authorizing actor"></label>
+      <button id="btnRetRecord" class="ghost" hidden disabled data-tip="Append the retraction with the previewed digest. History stays append-only: the retraction decision itself stays in the log and can be revoked.">Record</button>
+      <span id="retStatus" class="muted"></span>
+    </div>
+    <div class="row">
+      <label>Revoke record <input id="revSeq" placeholder="retraction seq" style="width:90px" aria-label="Retraction record seq to revoke"></label>
+      <button id="btnRevPreview" class="ghost" data-tip="Preview the withdrawal: does this retraction record exist, and has it been revoked already? Nothing is written.">Preview</button>
+      <button id="btnRevRecord" class="ghost" hidden disabled data-tip="Append the withdrawal: the retracted rows return to the fold on the next load. The withdrawal itself stays in the log.">Record</button>
+    </div>
+    <h2>What if? <span class="muted">hypothetical — nothing is written</span></h2>
+    <div class="row">
+      <label>Suppress seqs
+        <input id="wiSuppress" placeholder="41, 57" style="width:96px"
+               aria-label="Observation sequence numbers to retract on the branch">
+      </label>
+      <label>Casefile <span class="muted">optional</span>
+        <input id="wiCasefile" placeholder="casefiles/x.json" style="width:150px"
+               aria-label="Workspace-relative claims casefile to link into the truth-maintenance call">
+      </label>
+      <button id="btnWhatIf" class="ghost" disabled
+              data-tip="Evaluate a counterfactual branch: retract observations or add labelled hypotheses, refold under the same ontology, and compare candidates. The canonical world is never modified.">Evaluate</button>
+      <button id="btnWhy" class="ghost" disabled
+              data-tip="Truth maintenance over the retracted seqs: which derived conclusions lose their justification, which keep it through another premise, and which an observation states outright.">Why?</button>
+      <label><input id="wiPinEvidence" type="checkbox"> Pin Why? evidence</label>
+      <button id="btnWiDiscard" class="ghost" hidden>Discard preview</button>
+      <button id="btnWiReceipt" class="ghost" hidden
+              data-tip="Copy the last Why? answer as a portable challenge receipt: the request and the engine's own reply, nothing added.">Copy receipt</button>
+      <span id="wiStatus" class="muted" role="status"></span>
+    </div>
+    <textarea id="wiHyp" disabled placeholder="optional hypotheses, one per line: subject | body" style="min-height:52px"></textarea>
+    <div id="wiOut" hidden></div>
+    <div id="wiWhy" hidden></div>
+    <textarea id="wiReceipt" readonly hidden aria-label="Copyable challenge receipt for the last Why? answer" style="width:100%; min-height:120px"></textarea>
+    <h2>Proposals <span class="muted">asked, not yet written</span></h2>
+    <div class="row">
+      <button id="btnFlows" class="ghost"
+              data-tip="Reload proposals an agent (or you) recorded. A proposal is a request: it holds the exact bytes and their sha256, and writes nothing.">Reload</button>
+      <span id="flowStatus" class="muted"></span>
+    </div>
+    <div id="flowOut" hidden></div>
+  </aside>
+
+  <section id="timeline" aria-label="Append-only timeline">
+    <div class="row">
+      <span class="mono muted" data-tip="Replay the append-only log up to a sequence; nothing is rewritten">TIMELINE</span>
+      <input id="asof" type="range" min="0" max="1" value="0" aria-label="As-of sequence">
+      <span id="asofLabel" class="mono muted">head</span>
+      <button id="btnLive" class="ghost" data-tip="Return to the newest row and keep polling">Live</button>
+      <button id="btnFull" class="ghost" aria-pressed="false" data-tip="Page through the entire observation log; bodies load on demand">Full log</button>
+      <button id="btnOlder" class="ghost" data-tip="Page the timeline one window older, past the visible rows">older</button>
+      <button id="btnNewer" class="ghost" data-tip="Page the timeline one window newer">newer</button>
+      <input id="rowGoto" type="number" min="1" placeholder="# row" aria-label="Scroll the timeline to a sequence" style="width:74px">
+      <button id="btnLogCancel" class="ghost" hidden data-tip="Stop the running full-log crawl; rows already loaded stay" aria-label="Cancel full-log crawl">cancel</button>
+      <input id="seqJump" type="number" min="0" placeholder="# seq" aria-label="Jump to sequence">
+      <input id="timelineFilter" placeholder="filter rows" aria-label="Filter timeline rows">
+    </div>
+    <div class="rowhead" aria-hidden="true"><span>seq</span><span>source</span><span>subject / evidence</span></div>
+    <div id="rows" aria-label="Timeline rows">
+      <div id="rowsEmpty" class="muted" style="padding:8px 0;display:none">no rows at this cut — return to Live or widen clearance</div>
+      <div id="rowSizer"></div>
+    </div>
+  </section>
+</main>
+<div id="rowDrawer" hidden role="dialog" aria-label="Row details">
+  <div class="row" style="justify-content:space-between;align-items:center">
+    <h2 style="margin:0">Row details</h2>
+    <button id="btnRowClose" class="ghost" aria-label="Close row details">close</button>
+  </div>
+  <div id="rowBody" style="font-size:.75rem"></div>
+</div>
+<div class="footer">rows are observations · seq is the citation · withheld is reported · unknown is not false · / search · j/k rows · Enter select · f focus · Esc clear</div>
+
+<script>
+const state = {
+  rows: [], objects: new Map(), subjects: new Map(), relations: [], edges: [], selected: null,
+  selectedSeq: null,
+  selectedRows: [], selectedValues: null, selectedContext: null, selectedImpact: [], selectEpoch: 0,
+  hits: [], asOf: null, highest: 1, next: 0, withheld: 0, revision: '', partialWorld: false,
+  loading: false, hydrating: false, graphPending: false, graphEpoch: 0,
+  loadEpoch: 0, viewEpoch: 0, assistantEpoch: 0, providerEpoch: 0, wiEpoch: 0, providers: [], assistantBusy: false,
+  graphDone: false, graphObjects: 0, full: false, partial: false,
+  // Which object ids already had their relations hydrated, so a poll that
+  // found nothing new costs one object.list call instead of a full re-crawl.
+  graphLoaded: new Set(), graphRelationKeys: new Set(), graphCancelled: false, graphCrawl: 0,
+  source: '', kind: '', layoutKey: '',
+  pan: { x: 0, y: 0 }, zoom: 1, drag: null, hover: null, listOn: false,
+  // Graph interaction: one expanded node pulls its neighbours past the degree
+  // cap; a path is a list of ids over recorded edges only, never synthesised.
+  adj: new Map(), expanded: new Set(), path: [], pathFrom: null, pathPick: false, mmNodes: 0,
+  // Full-log crawl progress/cancel, the same shape as the graph crawl.
+  logCancelled: false, logCrawl: 0, rowEpoch: 0,
+  // Set when the URL names an object: the shared focus is displayed but not
+  // adopted over the operator's explicit link.
+  deepLink: false
+};
+let drawFrame = 0;
+function scheduleDraw() {
+  if (drawFrame) return;
+  drawFrame = requestAnimationFrame(() => { drawFrame = 0; draw(); });
+}
+const $ = id => document.getElementById(id);
+const engineOrigin = location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911';
+$('url').value = engineOrigin;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const short = (s, n) => { s = String(s || ''); return s.length > n ? s.slice(0, n) + '…' : s; };
+// Relative age of an RFC3339 stamp; falls back to the raw stamp when unparseable.
+function ago(iso) {
+  if (!iso) return '–';
+  const ms = Date.parse(String(iso));
+  if (!Number.isFinite(ms)) return esc(short(String(iso), 16));
+  const delta = (Date.now() - ms) / 1000;
+  if (delta < 60) return 'just now';
+  for (const [u, s] of [['y', 31536000], ['mo', 2592000], ['w', 604800], ['d', 86400], ['h', 3600], ['m', 60]]) {
+    const n = Math.floor(delta / s);
+    if (n >= 1) return n + u + ' ago';
+  }
+  return 'just now';
+}
+const graphNote = () => state.partialWorld ? ' · partial world: observation feed only'
+  : state.graphDone ? ' · full graph: ' + state.graphObjects.toLocaleString() + ' objects' : '';
+const viewIdentity = () => JSON.stringify([state.viewEpoch, state.selected, state.asOf, $('url').value, $('clr').value]);
+function viewLink(page) {
+  const params = new URLSearchParams({ clearance: $('clr').value });
+  if (state.selected) params.set('subject', state.selected);
+  if (state.selectedSeq != null) params.set('seq', String(state.selectedSeq));
+  if (state.asOf != null) params.set('asof', String(state.asOf));
+  if (state.full) params.set('full', '1');
+  return '/ui/' + page + '?' + params;
+}
+
+function setStatus(text, err) {
+  const el = $('status');
+  el.textContent = text;
+  el.className = err ? 'err' : '';
+}
+
+async function rpc(name, args) {
+  const base = $('url').value.trim().replace(/\/$/, '');
+  if (!base) throw new Error('engine URL is empty');
+  const headers = { 'Content-Type': 'application/json' };
+  const token = $('token').value;
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const res = await fetch(base + '/mcp', {
+    method: 'POST', headers,
+    body: JSON.stringify({ jsonrpc: '2.0', id: Math.random(), method: 'tools/call', params: { name, arguments: args } })
+  });
+  const text = (await res.text()).trim();
+  if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + short(text, 160));
+  let msg;
+  try { msg = JSON.parse(text.split('\n')[0] || '{}'); }
+  catch (e) { throw new Error('engine returned non-JSON: ' + short(text, 160)); }
+  if (msg.error) throw new Error(msg.error.message || ('JSON-RPC ' + msg.error.code));
+  const sc = msg.result && msg.result.structuredContent;
+  if (sc && sc.error) throw new Error(typeof sc.error === 'string' ? sc.error : JSON.stringify(sc.error));
+  if (msg.result && msg.result.isError) throw new Error((msg.result.content || []).map(c => c.text || '').join(' ') || 'Engine refused request');
+  return sc || {};
+}
+
+// ── shared focus (workspace contract) ────────────────────────────────────
+// Focus is a world event, not a per-window variable. Reading it on load means
+// this console shows what another surface focused; writing it means the
+// workbench and the native GUI can follow this one. Absence is stated
+// ("none set by any surface"), never filled with a plausible object.
+function sharedFocusLine(sc) {
+  const f = sc && sc.focus;
+  if (!f) return 'shared focus · none set by any surface';
+  const note = f.ambiguous ? ' · merged id' : (f.known ? '' : ' · unverified: the world does not know this id');
+  return 'shared focus · ' + f.id + ' (from ' + f.surface + ', #' + f.seq + ')' + note;
+}
+
+async function readSharedFocus(opts) {
+  opts = opts || {};
+  try {
+    const sc = await rpc('physis.focus.current', {});
+    $('sharedFocus').textContent = sharedFocusLine(sc);
+    const f = sc.focus;
+    // Adopting someone else's focus is the whole point of it being shared. An
+    // explicit ?subject link still wins: the operator said what to open.
+    if (opts.adopt && f && !state.selected && state.subjects.has(f.id)) {
+      await selectSubject(f.id);
+    }
+    return sc;
+  } catch (e) {
+    $('sharedFocus').textContent = 'shared focus · read failed: ' + e.message;
+    return null;
+  }
+}
+
+async function shareFocus() {
+  if (!state.selected) { setStatus('select an object first', true); return; }
+  const btn = $('btnFocusShare');
+  btn.disabled = true;
+  try {
+    const sc = await rpc('physis.focus.set', { id: state.selected, surface: 'world' });
+    $('sharedFocus').textContent = 'shared focus · ' + sc.id + ' (from ' + sc.surface + ', #' + sc.seq + ')';
+    setStatus('focus → ' + sc.id + ' (from world, #' + sc.seq + ')');
+  } catch (e) {
+    $('sharedFocus').textContent = 'shared focus · write failed: ' + e.message;
+    setStatus('focus error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function kindOf(id) {
+  const i = String(id).indexOf(':');
+  return i > 0 ? String(id).slice(0, i) : 'object';
+}
+function labelOf(id, props, body) {
+  const p = props || {};
+  if (p.name) return String(p.name).replace(/_/g, ' ');
+  const m = String(body || '').match(/(?:^|\s)name=([^\s]+)/);
+  if (m) return m[1].replace(/_/g, ' ');
+  const s = String(id);
+  if (s.startsWith('file:')) return s.split('/').pop() || s;
+  if (s.includes('::')) return s.slice(s.lastIndexOf('::') + 2);
+  return s;
+}
+const KIND_COLORS = {
+  file: '#38BDF8', symbol: '#A78BFA', document: '#22D3EE', doc: '#22D3EE', dir: '#60A5FA',
+  adapter: '#F59E0B', store: '#34D399', rep: '#F472B6', sku: '#FBBF24', note: '#94A3B8',
+  object: '#64748B', plan: '#F97316', task: '#E879F9', goal: '#FACC15', link: '#FDE047'
+};
+const EVIDENCE_ONLY = new Set(['rust', 'scan', 'git']);
+function colorFor(kind) {
+  if (KIND_COLORS[kind]) return KIND_COLORS[kind];
+  let h = 0;
+  for (const ch of String(kind)) h = (h * 31 + ch.charCodeAt(0)) % 360;
+  return 'hsl(' + h + ' 46% 62%)';
+}
+function graphableRow(r) {
+  if (!state.objects.size) return true;
+  if (state.objects.has(r.subject)) return true;
+  return !EVIDENCE_ONLY.has(r.source);
+}
+function tokenMap(body) {
+  const out = {};
+  for (const t of String(body || '').split(/\s+/)) {
+    const i = t.indexOf('=');
+    if (i > 0) out[t.slice(0, i)] = t.slice(i + 1);
+  }
+  return out;
+}
+
+function rebuild() {
+  const subjects = new Map();
+  for (const o of state.objects.values()) {
+    subjects.set(o.id, {
+      id: o.id, kind: o.kind || kindOf(o.id), label: o.label || labelOf(o.id),
+      rows: 0, first: null, last: 0, sources: new Set(), props: {}, body: ''
+    });
+  }
+  for (const r of state.rows) {
+    const graphable = graphableRow(r);
+    let s = subjects.get(r.subject);
+    if (!s) {
+      if (!graphable) continue;
+      s = { id: r.subject, kind: kindOf(r.subject), label: labelOf(r.subject), rows: 0, first: null, last: 0, sources: new Set(), props: {}, body: '' };
+      subjects.set(r.subject, s);
+    }
+    s.rows++;
+    s.first = s.first == null ? r.seq : Math.min(s.first, r.seq);
+    s.last = Math.max(s.last, r.seq);
+    if (r.source) s.sources.add(r.source);
+    if (r.props) Object.assign(s.props, r.props);
+    if (r.body) s.body = r.body;
+    if (!state.objects.has(s.id)) s.label = labelOf(s.id, s.props, s.body);
+  }
+  state.subjects = subjects;
+  state.edges = [];
+  state.layoutKey = '';
+  const seen = new Set();
+  const add = (a, b, label) => {
+    if (!a || !b || a === b || !subjects.has(a) || !subjects.has(b)) return;
+    const key = [a, b, label].join('\u0000');
+    if (seen.has(key)) return;
+    seen.add(key);
+    state.edges.push({ a, b, label: label || 'ref' });
+  };
+  for (const r of state.rows) {
+    const p = r.props || {};
+    const b = tokenMap(r.body);
+    const ref = p.ref || b.ref;
+    if (ref) add(r.subject, String(ref), 'ref');
+    const from = p.from || b.from, to = p.to || b.to;
+    if (from && to) add(String(from), String(to), p.label || b.label || 'link');
+    for (const key of ['store', 'rep', 'sku', 'target', 'depends_on', 'contains', 'uses', 'stops']) {
+      const val = p[key] || b[key];
+      if (!val || val === 'none') continue;
+      for (const target of String(val).split(',')) {
+        if (target && target !== 'none') add(r.subject, target, key);
+      }
+    }
+  }
+  for (const rel of state.relations) add(rel.source, rel.target, rel.predicate || 'relation');
+  for (const s of subjects.values()) s.degree = 0;
+  for (const e of state.edges) {
+    if (subjects.has(e.a)) subjects.get(e.a).degree++;
+    if (subjects.has(e.b)) subjects.get(e.b).degree++;
+  }
+  // Undirected adjacency for expansion and path search. Built once per fold so
+  // a click does not scan every edge to find one node's neighbours.
+  const adj = new Map();
+  const link = (a, b) => {
+    if (!adj.has(a)) adj.set(a, new Set());
+    adj.get(a).add(b);
+  };
+  for (const e of state.edges) { link(e.a, e.b); link(e.b, e.a); }
+  state.adj = adj;
+}
+
+async function load(opts) {
+  opts = opts || {};
+  if (state.loading && !opts.reset) return;
+  // A cancelled crawl stays cancelled until an explicit reload: the poll tick
+  // must not quietly resume the work the operator stopped.
+  if (state.logCancelled && !opts.reset) return;
+  const epoch = opts.reset ? ++state.loadEpoch : state.loadEpoch;
+  state.loading = true;
+  const full = opts.full != null ? !!opts.full : state.full;
+  state.partial = false;
+  setStatus(opts.reset ? (full ? 'loading full log…' : 'loading world…') : 'checking for new rows…');
+  try {
+    if (opts.reset) {
+      state.rows = [];
+      state.next = 0;
+      state.objects = new Map();
+      state.subjects = new Map();
+      state.relations = [];
+      state.edges = []; state.layoutKey = ''; state.withheld = 0; state.revision = ''; state.partialWorld = false;
+      state.graphEpoch++;
+      state.graphDone = false;
+      state.graphObjects = 0;
+      state.graphLoaded.clear(); state.graphRelationKeys.clear();
+      state.graphCancelled = false; state.graphCrawl = 0;
+      state.logCancelled = false; state.logCrawl = 0;
+      state.expanded.clear(); state.path = []; state.pathFrom = null; state.pathPick = false;
+      $('btnPath').setAttribute('aria-pressed', 'false');
+      $('btnLogCancel').hidden = true;
+      state.asOf = Object.prototype.hasOwnProperty.call(opts, 'asOf') ? opts.asOf : state.asOf;
+      if (state.asOf != null && state.selectedSeq > state.asOf) state.selectedSeq = null;
+      state.selectEpoch++;
+      state.selectedRows = []; state.selectedValues = null; state.selectedContext = null; state.selectedImpact = [];
+      updateAssist();
+      renderAll();
+    }
+    let since = opts.reset ? 0 : state.next;
+    let pages = 0;
+    let hasMore = false;
+    let cancelled = false;
+    if (full) $('btnLogCancel').hidden = false;
+    while (true) {
+      const args = {
+        since_seq: since,
+        limit: 5000,
+        include_bodies: !full,
+        include_props: !full,
+        body_cap: 4096,
+        clearance: $('clr').value
+      };
+      if (state.asOf != null) args.until_seq = state.asOf;
+      const sc = await rpc('physis.changes', args);
+      if (epoch !== state.loadEpoch) return;
+      const batch = sc.changes || sc.rows || [];
+      state.rows.push(...batch);
+      state.withheld = Number(sc.withheld_by_clearance || 0);
+      state.partialWorld = sc.partial_world === true;
+      state.revision = state.partialWorld ? '' : (sc.revision || state.revision);
+      const top = Number(sc.highest_seq || 0);
+      if (top) state.highest = Math.max(state.highest, top);
+      if (!state.partialWorld && state.asOf != null && state.asOf > state.highest) state.asOf = state.highest;
+      state.next = Number(sc.next_seq || since);
+      hasMore = !!sc.has_more;
+      if (!hasMore) break;
+      if (Number(sc.next_seq) === Number(since)) break;
+      since = Number(sc.next_seq);
+      pages++;
+      if (!full && pages >= 5) break;
+      if (full) {
+        // Progress every page and a yield before the next request, so the cancel
+        // control can land between batches instead of after the whole crawl.
+        state.logCrawl = state.rows.length;
+        setStatus('loading full log: ' + state.rows.length.toLocaleString() + ' rows · #' +
+          Number(state.next).toLocaleString() + ' of #' + Number(state.highest).toLocaleString() + '…');
+        await new Promise(r => setTimeout(r, 0));
+        if (state.logCancelled) { cancelled = true; break; }
+      }
+    }
+    state.partial = hasMore && !full;
+    rebuild();
+    renderAll();
+    if (cancelled) {
+      setStatus('full-log crawl cancelled · ' + state.rows.length.toLocaleString() + ' of #' +
+        Number(state.highest).toLocaleString() + ' rows loaded — Refresh or Full log to resume', true);
+    } else {
+      setStatus('connected · ' + state.rows.length.toLocaleString() + ' rows · ' + state.subjects.size + ' subjects · ' +
+        state.edges.length + ' links' + (full ? ' · full log' : state.partial ? ' · recent window' : '') + graphNote());
+    }
+    history.replaceState(null, '', viewLink('world'));
+    // A cancelled crawl keeps its own status: hydrating the graph from a partial
+    // fold would both crawl for nothing and overwrite the stop message.
+    if (opts.reset && !cancelled && state.asOf == null) hydrateGraph();
+    if (opts.reset && !cancelled && state.selected) selectSubject(state.selected);
+    // Read the focus every surface shares, and adopt it when the operator did
+    // not ask for a specific object (?subject wins).
+    if (opts.reset && !cancelled) readSharedFocus({ adopt: state.asOf == null && !state.deepLink });
+  } catch (e) {
+    if (epoch === state.loadEpoch) setStatus('error: ' + e.message, true);
+  } finally {
+    if (full) $('btnLogCancel').hidden = true;
+    if (epoch === state.loadEpoch) state.loading = false;
+  }
+}
+
+async function hydrateGraph() {
+  if (state.asOf != null) return;
+  if (state.hydrating) {
+    state.graphPending = true;
+    return;
+  }
+  state.hydrating = true;
+  state.graphPending = false;
+  state.graphCancelled = false;
+  const epoch = state.graphEpoch;
+  const cancel = $('btnGraphCancel');
+  cancel.hidden = false;
+  try {
+    const sc = await rpc('physis.object.list', { limit: 5000000 });
+    if (epoch !== state.graphEpoch) return;
+    const objects = sc.objects || sc.rows || [];
+    for (const o of objects) state.objects.set(o.id, o);
+    const ids = objects.map(o => o.id);
+    // Incremental: only ids whose relations were never fetched are crawled. A
+    // poll that found nothing new therefore does one list call and stops; the
+    // previous full re-crawl on every reset was the whole cost of this view.
+    const pending = ids.filter(id => !state.graphLoaded.has(id));
+    let got = 0;
+    for (let i = 0; i < pending.length; i += 200) {
+      if (state.graphCancelled || epoch !== state.graphEpoch) {
+        setStatus('graph crawl cancelled · ' + got.toLocaleString() + ' / ' +
+          pending.length.toLocaleString() + ' objects hydrated; the rest stay unexpanded', true);
+        return;
+      }
+      state.graphGetCalls = (state.graphGetCalls || 0) + 1;
+      const batch = await rpc('physis.object.get', { ids: pending.slice(i, i + 200) });
+      if (epoch !== state.graphEpoch) return;
+      for (const row of batch.rows || batch.objects || []) {
+        if (row.found === false) continue;
+        for (const rel of row.relations || []) {
+          if (!rel.other || !rel.predicate) continue;
+          const edge = rel.direction === 'outgoing' || rel.direction === 'out'
+            ? { source: row.id, target: rel.other, predicate: rel.predicate }
+            : { source: rel.other, target: row.id, predicate: rel.predicate };
+          if (Number.isSafeInteger(rel.evidence_seq)) edge.evidenceSeq = rel.evidence_seq;
+          const key = [edge.source, edge.target, edge.predicate].join('\u0000');
+          if (state.graphRelationKeys.has(key)) continue;
+          state.graphRelationKeys.add(key);
+          state.relations.push(edge);
+        }
+        state.graphLoaded.add(row.id);
+      }
+      got += 200;
+      // Progress every batch, not every thousandth id: the old i % 1000 test
+      // skipped the first four updates and the page looked frozen.
+      state.graphCrawl = Math.min(i + 200, pending.length);
+      setStatus('hydrating graph: ' + state.graphCrawl.toLocaleString() + ' / ' +
+        pending.length.toLocaleString() + ' new objects…');
+      await new Promise(r => setTimeout(r, 0));
+    }
+    state.graphDone = true;
+    state.graphObjects = state.graphLoaded.size;
+    rebuild();
+    renderAll();
+    setStatus('connected · ' + state.rows.length.toLocaleString() + ' rows · ' + state.subjects.size + ' subjects · ' +
+      state.edges.length + ' links' + (state.full ? ' · full log' : state.partial ? ' · recent window' : '') + graphNote());
+  } catch (e) {
+    if (epoch === state.graphEpoch) setStatus('graph crawl unavailable: ' + e.message, true);
+  } finally {
+    state.hydrating = false;
+    cancel.hidden = true;
+    if (state.graphPending) {
+      state.graphPending = false;
+      hydrateGraph();
+    }
+  }
+}
+
+function renderAll() {
+  renderMetrics();
+  renderNavigation();
+  renderTimeline();
+  draw();
+  renderInspector();
+  if (state.listOn) renderList();
+}
+
+function renderMetrics() {
+  $('mSubjects').textContent = state.subjects.size;
+  $('mEdges').textContent = state.edges.length;
+  $('mRows').textContent = state.rows.length;
+  $('mWithheld').textContent = state.withheld;
+  $('mRevision').textContent = short(state.revision || '–', 18);
+  $('mAsOf').textContent = state.asOf == null ? 'head' : '#' + state.asOf;
+  const slider = $('asof');
+  slider.max = Math.max(1, state.highest);
+  slider.value = state.asOf == null ? Math.max(1, state.highest) : state.asOf;
+  $('asofLabel').textContent = state.asOf == null ? 'head #' + state.highest : '#' + state.asOf + ' / #' + state.highest;
+}
+
+function sortButton(label, value, active, count, kind) {
+  return `<button class="sortbtn" data-filter="${kind}" data-value="${esc(value)}" aria-pressed="${active}"><b>${esc(label)}</b><span>${count}</span></button>`;
+}
+
+function renderNavigation() {
+  const sources = new Map();
+  const kinds = new Map();
+  for (const r of state.rows) sources.set(r.source, (sources.get(r.source) || 0) + 1);
+  for (const s of state.subjects.values()) kinds.set(s.kind, (kinds.get(s.kind) || 0) + 1);
+  const src = [...sources.entries()].sort((a, b) => b[1] - a[1]).slice(0, 18);
+  const knd = [...kinds.entries()].sort((a, b) => b[1] - a[1]).slice(0, 18);
+  $('sources').innerHTML = sortButton('all sources', '', state.source === '', state.rows.length, 'source') +
+    src.map(([k, n]) => sortButton(k, k, state.source === k, n, 'source')).join('');
+  $('kinds').innerHTML = sortButton('all kinds', '', state.kind === '', state.subjects.size, 'kind') +
+    knd.map(([k, n]) => sortButton(k, k, state.kind === k, n, 'kind')).join('');
+  $('sources').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    state.source = b.dataset.value;
+    renderNavigation();
+    renderTimeline();
+  }));
+  $('kinds').querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    state.kind = b.dataset.value;
+    renderNavigation();
+    renderTimeline();
+    scheduleDraw();
+  }));
+}
+
+function renderHits() {
+  const el = $('hits');
+  if (!state.hits.length) {
+    el.className = 'muted';
+    el.textContent = 'no hits';
+    return;
+  }
+  el.className = '';
+  el.innerHTML = state.hits.map(h =>
+    `<button class="hit" data-id="${esc(h.object_id)}"><b>${esc(short(h.object_id, 64))}</b><span>${esc(h.kind || '')} · ${Number(h.score || 0).toFixed(2)}</span></button>`
+  ).join('');
+  el.querySelectorAll('.hit').forEach(b => b.addEventListener('click', () => selectSubject(b.dataset.id)));
+}
+
+// The timeline renders a window, not a list. `state.rows` is the store; the DOM
+// holds one screen plus overscan, so a 30k-row full log costs the same nodes as
+// a thirty-row cut. Any loaded seq stays addressable through timelineGotoSeq.
+const TL = { rowH: 24, over: 8, page: 300, key: '', rows: null, start: -1, end: -1, cursor: 0, rendered: '', frame: 0, top: false };
+
+function timelineFiltered() {
+  const q = ($('timelineFilter').value || '').toLowerCase();
+  // The view key is what makes this a different list; row count only refreshes
+  // it. A poll that appends rows must not yank the operator back to the top.
+  const viewKey = [state.loadEpoch, state.full, state.source, state.kind, q].join('\u0000');
+  const key = viewKey + '\u0001' + state.rows.length;
+  if (TL.key === key && TL.rows) return TL.rows;
+  const out = [];
+  for (let i = state.rows.length - 1; i >= 0; i--) {
+    const r = state.rows[i];
+    if (state.source && r.source !== state.source) continue;
+    if (state.kind && kindOf(r.subject) !== state.kind) continue;
+    if (q && !(r.subject + ' ' + (r.body || '') + ' ' + r.source).toLowerCase().includes(q)) continue;
+    out.push(r);
+  }
+  TL.top = TL.viewKey !== viewKey;
+  TL.viewKey = viewKey;
+  TL.key = key; TL.rows = out;
+  return out;
+}
+
+function rowHtml(r, idx) {
+  const selected = state.selectedSeq != null && Number(r.seq) === Number(state.selectedSeq) ? ' sel' : '';
+  const current = idx === TL.cursor ? ' aria-current="true"' : '';
+  return `<div class="evrow vrow${selected}" style="top:${idx * TL.rowH}px" data-idx="${idx}" data-seq="${r.seq}" data-subject="${esc(r.subject)}" tabindex="0"${current} aria-label="Observation ${r.seq}, ${esc(r.source)}, ${esc(ago(r.at || ''))}">
+      <span class="seq">#${r.seq}</span><span class="when" title="${esc(r.at || '')}">${ago(r.at)}</span><span class="chip src">${esc(short(r.source, 12))}</span><span class="sub">${esc(short((r.subject || '') + ' · ' + (r.body || ''), 160))}</span><span class="rd" role="button" tabindex="-1" title="row details">⋯</span>
+    </div>`;
+}
+
+function renderTimeline(force) {
+  const rows = timelineFiltered();
+  const box = $('rows');
+  const sizer = $('rowSizer');
+  if (!rows.length) {
+    TL.rendered = '';
+    sizer.style.height = '0px';
+    sizer.innerHTML = '';
+    $('rowsEmpty').style.display = 'block';
+    return;
+  }
+  $('rowsEmpty').style.display = 'none';
+  if (TL.top) { box.scrollTop = 0; TL.top = false; TL.cursor = 0; }
+  if (TL.cursor >= rows.length) TL.cursor = Math.max(0, rows.length - 1);
+  const viewH = box.clientHeight || 180;
+  const start = Math.min(Math.max(0, Math.floor(box.scrollTop / TL.rowH) - TL.over), Math.max(0, rows.length - 1));
+  const end = Math.min(rows.length, start + Math.ceil(viewH / TL.rowH) + TL.over * 2);
+  const key = [TL.key, start, end, state.selectedSeq, state.selected, TL.cursor].join('\u0000');
+  sizer.style.height = (rows.length * TL.rowH) + 'px';
+  if (!force && key === TL.rendered) return;
+  TL.rendered = key;
+  TL.start = start; TL.end = end;
+  sizer.innerHTML = rows.slice(start, end).map((r, i) => rowHtml(r, start + i)).join('');
+  bindRows();
+}
+
+function bindRows() {
+  $('rowSizer').querySelectorAll('.vrow').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.closest && e.target.closest('.rd')) {
+        e.stopPropagation();
+        openRowDrawer(TL.rows[Number(el.dataset.idx)]);
+        return;
+      }
+      TL.cursor = Number(el.dataset.idx);
+      selectSubject(el.dataset.subject, Number(el.dataset.seq));
+      renderTimeline(true);
+    });
+    el.addEventListener('dblclick', () => openRowDrawer(TL.rows[Number(el.dataset.idx)]));
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        TL.cursor = Number(el.dataset.idx);
+        selectSubject(el.dataset.subject, Number(el.dataset.seq));
+        renderTimeline(true);
+      }
+    });
+  });
+}
+
+// Focus one row, scrolling it into the window first so the node exists when we
+// call focus(). j/k and seq jumps both go through here.
+function timelineFocus(idx) {
+  const rows = TL.rows || timelineFiltered();
+  if (!rows.length) return null;
+  TL.cursor = Math.min(rows.length - 1, Math.max(0, idx));
+  TL.top = false;
+  const box = $('rows');
+  const viewH = box.clientHeight || 180;
+  const top = TL.cursor * TL.rowH;
+  if (top < box.scrollTop || top + TL.rowH > box.scrollTop + viewH) box.scrollTop = Math.max(0, top - viewH / 2);
+  renderTimeline(true);
+  const el = $('rowSizer').querySelector('[data-idx="' + TL.cursor + '"]');
+  if (el) el.focus();
+  return el;
+}
+
+function timelineStep(delta) {
+  const rows = timelineFiltered();
+  if (!rows.length) return null;
+  return timelineFocus(TL.cursor + delta);
+}
+
+function timelineGotoSeq(seq) {
+  const rows = timelineFiltered();
+  let lo = 0, hi = rows.length - 1, idx = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (Number(rows[mid].seq) === Number(seq)) { idx = mid; break; }
+    if (Number(rows[mid].seq) > Number(seq)) lo = mid + 1; else hi = mid - 1;
+  }
+  if (idx < 0) return false;
+  return !!timelineFocus(idx);
+}
+
+function timelinePage(dir) {
+  const box = $('rows');
+  box.scrollTop = Math.max(0, box.scrollTop + dir * TL.page * TL.rowH);
+  renderTimeline(true);
+}
+
+function closeRowDrawer() {
+  state.rowEpoch++;
+  $('rowDrawer').hidden = true;
+}
+
+function renderRowDrawer(r, note) {
+  const out = $('rowBody');
+  const p = r.props || {};
+  const known = new Set(['seq', 'at', 'source', 'subject', 'body', 'props', 'kind']);
+  const props = Object.keys(p).map(k =>
+    `<div class="field"><b>${esc(k)}</b><span class="mono">${esc(short(String(p[k]), 140))}</span></div>`).join('');
+  const extra = Object.keys(r).filter(k => !known.has(k)).map(k =>
+    `<span class="chip">${esc(k)}=${esc(short(String(r[k]), 40))}</span>`).join(' ');
+  out.innerHTML = `
+    <div class="row"><span class="mono" style="color:var(--accent)">#${r.seq}</span>
+      <span class="when" title="${esc(r.at || '')}">${esc(short(r.at || '–', 24))}</span>
+      <span class="when">${ago(r.at)}</span></div>
+    <div class="row" style="margin:4px 0"><span class="chip src">${esc(r.source || '')}</span>
+      <button class="hit" data-id="${esc(r.subject || '')}" style="width:auto;padding:1px 6px">${esc(short(r.subject || '', 64))}</button></div>
+    ${note ? `<div class="muted">${esc(note)}</div>` : ''}
+    <div class="sep"></div>
+    <pre>${esc(r.body || '(no body recorded for this row)')}</pre>
+    ${props ? '<div class="muted" style="margin-top:6px">props</div>' + props : ''}
+    ${extra ? `<div class="row" style="margin-top:6px">${extra}</div>` : ''}
+    <div class="row" style="margin-top:8px">
+      <button id="rowCut" class="ghost" data-tip="Move the as-of cut to this sequence">cut here</button>
+      <button id="rowSelect" class="ghost">select subject</button>
+    </div>`;
+  const sel = out.querySelector('button.hit');
+  if (sel) sel.addEventListener('click', () => { selectSubject(sel.dataset.id); closeRowDrawer(); });
+  const cut = out.querySelector('#rowCut');
+  if (cut) cut.addEventListener('click', () => { closeRowDrawer(); load({ reset: true, asOf: Number(r.seq) }); });
+  const pickSel = out.querySelector('#rowSelect');
+  if (pickSel) pickSel.addEventListener('click', () => { selectSubject(r.subject, Number(r.seq)); closeRowDrawer(); });
+}
+
+// Bodies are omitted in full-log mode, so the drawer reads the one row it needs
+// instead of forcing the whole log to carry bodies.
+async function openRowDrawer(r) {
+  if (!r) return;
+  const epoch = ++state.rowEpoch;
+  $('rowDrawer').hidden = false;
+  renderRowDrawer(r, '');
+  if (r.body || r.props) return;
+  renderRowDrawer(r, 'loading body on demand…');
+  try {
+    const sc = await rpc('physis.changes', {
+      since_seq: Math.max(0, Number(r.seq) - 1), until_seq: Number(r.seq), limit: 4,
+      include_bodies: true, include_props: true, body_cap: 4096, clearance: $('clr').value
+    });
+    if (epoch !== state.rowEpoch) return;
+    const hit = (sc.changes || []).find(x => Number(x.seq) === Number(r.seq));
+    renderRowDrawer(hit || r, hit ? '' : 'body withheld or not readable at this clearance');
+  } catch (e) {
+    if (epoch === state.rowEpoch) renderRowDrawer(r, 'body fetch failed: ' + e.message);
+  }
+}
+
+function renderList() {
+  const el = $('list');
+  const all = [...state.subjects.values()].sort((a, b) => (b.rows - a.rows) || (b.last - a.last)).slice(0, 200);
+  el.innerHTML = all.map(n =>
+    `<div class="hit" data-id="${esc(n.id)}"><b>${esc(short(n.id, 80))}</b><span>${esc(n.kind)} · ${n.rows} row(s) · degree ${n.degree}</span></div>`
+  ).join('');
+  el.querySelectorAll('.hit').forEach(b => b.addEventListener('click', () => selectSubject(b.dataset.id)));
+}
+
+const GRAPH_CAP = 160, GRAPH_EXPAND_CAP = 300;
+
+function visibleNodes() {
+  let all = [...state.subjects.values()];
+  if (state.kind) all = all.filter(n => n.kind === state.kind);
+  all.sort((a, b) => (b.degree - a.degree) || (b.last - a.last));
+  const byId = new Map(all.map(n => [n.id, n]));
+  const seen = new Set();
+  const list = [];
+  const push = id => {
+    const n = byId.get(id);
+    if (n && !seen.has(id)) { seen.add(id); list.push(n); }
+  };
+  for (const n of all.slice(0, GRAPH_CAP)) push(n.id);
+  // Clicking a node expands it one hop: its neighbours join the layout even if
+  // the degree cap would have hidden them. Bounded so the layout stays cheap.
+  for (const id of state.expanded) {
+    push(id);
+    for (const nb of state.adj.get(id) || []) {
+      if (list.length >= GRAPH_EXPAND_CAP) break;
+      push(nb);
+    }
+  }
+  for (const id of state.path) push(id);
+  if (state.selected) push(state.selected);
+  return list;
+}
+
+// Shortest route over recorded edges only. No edge means no path: a missing
+// route is reported as missing, never filled in with a guessed one.
+function computePath(from, to) {
+  if (!from || !to) return [];
+  if (from === to) return [from];
+  const prev = new Map([[from, null]]);
+  const queue = [from];
+  while (queue.length) {
+    const cur = queue.shift();
+    for (const nb of state.adj.get(cur) || []) {
+      if (prev.has(nb)) continue;
+      prev.set(nb, cur);
+      if (nb === to) {
+        const out = [to];
+        let x = cur;
+        while (x != null) { out.unshift(x); x = prev.get(x); }
+        return out;
+      }
+      queue.push(nb);
+    }
+  }
+  return [];
+}
+
+function setPathPick(on) {
+  state.pathPick = on != null ? !!on : !state.pathPick;
+  state.pathFrom = null;
+  if (!state.pathPick) state.path = [];
+  $('btnPath').setAttribute('aria-pressed', String(state.pathPick));
+  if (state.pathPick) setStatus('path: click a start node, then an end node');
+  else if (!state.path.length) setStatus('path cleared');
+  scheduleDraw();
+}
+
+function pickPathNode(id) {
+  if (!state.pathFrom) {
+    state.pathFrom = id;
+    state.path = [];
+    setStatus('path: start ' + short(id, 60) + ' — click the end node');
+  } else {
+    state.path = computePath(state.pathFrom, id);
+    setStatus(state.path.length > 1
+      ? 'path: ' + (state.path.length - 1) + ' hop(s) from ' + short(state.pathFrom, 40) + ' to ' + short(id, 40)
+      : 'path: no recorded route between ' + short(state.pathFrom, 40) + ' and ' + short(id, 40), state.path.length < 2);
+    state.pathFrom = null;
+    state.pathPick = false;
+    $('btnPath').setAttribute('aria-pressed', 'false');
+    state.layoutKey = '';
+  }
+  scheduleDraw();
+}
+
+function drawMinimap(nodes) {
+  const mm = $('mm');
+  if (!mm) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = mm.clientWidth || 148, h = mm.clientHeight || 96;
+  if (mm.width !== Math.round(w * dpr) || mm.height !== Math.round(h * dpr)) {
+    mm.width = Math.round(w * dpr); mm.height = Math.round(h * dpr);
+  }
+  const g = mm.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const placed = nodes.filter(n => Number.isFinite(n.x) && Number.isFinite(n.y));
+  state.mmNodes = placed.length;
+  if (!placed.length) {
+    mm.setAttribute('aria-label', 'Minimap: no laid-out nodes');
+    return;
+  }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const n of placed) {
+    x0 = Math.min(x0, n.x); y0 = Math.min(y0, n.y);
+    x1 = Math.max(x1, n.x); y1 = Math.max(y1, n.y);
+  }
+  const pad = 8;
+  const s = Math.min((w - pad * 2) / Math.max(1, x1 - x0), (h - pad * 2) / Math.max(1, y1 - y0));
+  const ox = pad + ((w - pad * 2) - (x1 - x0) * s) / 2 - x0 * s;
+  const oy = pad + ((h - pad * 2) - (y1 - y0) * s) / 2 - y0 * s;
+  mm._map = { s, ox, oy };
+  const pathSet = new Set(state.path);
+  for (const n of placed) {
+    g.fillStyle = pathSet.has(n.id) ? '#A78BFA' : colorFor(n.kind);
+    g.fillRect(n.x * s + ox, n.y * s + oy, 1.6, 1.6);
+  }
+  const wrap = $('cv').parentElement;
+  const vx = -state.pan.x / state.zoom, vy = -state.pan.y / state.zoom;
+  g.strokeStyle = '#38BDF8';
+  g.lineWidth = 1;
+  g.strokeRect(vx * s + ox, vy * s + oy, (wrap.clientWidth / state.zoom) * s, (wrap.clientHeight / state.zoom) * s);
+  mm.setAttribute('aria-label', 'Minimap: ' + placed.length + ' nodes; click to recentre');
+}
+
+function layout(nodes) {
+  const W = 1000, H = 720, cx = W / 2, cy = H / 2;
+  nodes.forEach((n, i) => {
+    const a = (i / Math.max(1, nodes.length)) * Math.PI * 2;
+    const r = 95 + (i % 9) * 42;
+    n.x = cx + Math.cos(a) * r;
+    n.y = cy + Math.sin(a) * r;
+    n.vx = 0; n.vy = 0;
+  });
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const edges = state.edges.filter(e => byId.has(e.a) && byId.has(e.b));
+  for (let k = 0; k < 90; k++) {
+    for (let i = 0; i < nodes.length; i++) {
+      for (let j = i + 1; j < nodes.length; j++) {
+        const a = nodes[i], b = nodes[j];
+        let dx = a.x - b.x, dy = a.y - b.y;
+        let d = Math.hypot(dx, dy) || 1;
+        if (d < 105) {
+          const push = (105 - d) * 0.045;
+          dx /= d; dy /= d;
+          a.vx += dx * push; a.vy += dy * push;
+          b.vx -= dx * push; b.vy -= dy * push;
+        }
+      }
+    }
+    for (const e of edges) {
+      const a = byId.get(e.a), b = byId.get(e.b);
+      let dx = b.x - a.x, dy = b.y - a.y;
+      let d = Math.hypot(dx, dy) || 1;
+      const pull = (d - 145) * 0.006;
+      dx /= d; dy /= d;
+      a.vx += dx * pull; a.vy += dy * pull;
+      b.vx -= dx * pull; b.vy -= dy * pull;
+    }
+    for (const n of nodes) {
+      const g = n.id === state.selected ? 0.02 : 0.004;
+      n.vx += (cx - n.x) * g; n.vy += (cy - n.y) * g;
+      n.vx *= 0.82; n.vy *= 0.82;
+      n.x += n.vx; n.y += n.vy;
+    }
+  }
+}
+
+function draw() {
+  const cv = $('cv'), wrap = cv.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#020617'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(51, 65, 85, .22)'; g.lineWidth = 1;
+  for (let x = 0; x < w; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (let y = 0; y < h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.save(); g.translate(state.pan.x, state.pan.y); g.scale(state.zoom, state.zoom);
+  const nodes = visibleNodes();
+  const layoutKey = nodes.map(n => n.id).join('|') + '::' + state.selected;
+  if (state.layoutKey !== layoutKey) {
+    layout(nodes);
+    state.layoutKey = layoutKey;
+  }
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const edges = state.edges.filter(e => byId.has(e.a) && byId.has(e.b));
+  const imp = new Set(state.selectedImpact.map(x => x.id));
+  const pathSet = new Set(state.path);
+  const pathEdges = new Set();
+  for (let i = 1; i < state.path.length; i++) {
+    pathEdges.add(state.path[i - 1] + '\u0000' + state.path[i]);
+    pathEdges.add(state.path[i] + '\u0000' + state.path[i - 1]);
+  }
+  const outAdj = new Map(), inAdj = new Map();
+  for (const e of edges) {
+    if (!outAdj.has(e.a)) outAdj.set(e.a, []);
+    if (!inAdj.has(e.b)) inAdj.set(e.b, []);
+    outAdj.get(e.a).push(e.b);
+    inAdj.get(e.b).push(e.a);
+  }
+  const neigh = new Set();
+  if (state.hover) {
+    for (const x of outAdj.get(state.hover) || []) neigh.add(x);
+    for (const x of inAdj.get(state.hover) || []) neigh.add(x);
+  }
+  const vx0 = -state.pan.x / state.zoom, vy0 = -state.pan.y / state.zoom;
+  const vx1 = vx0 + wrap.clientWidth / state.zoom, vy1 = vy0 + wrap.clientHeight / state.zoom;
+  const pad = 24;
+  const drawn = nodes.filter(n => (n.x >= vx0 - pad && n.x <= vx1 + pad && n.y >= vy0 - pad && n.y <= vy1 + pad) || n.id === state.selected || n.id === state.hover || imp.has(n.id) || pathSet.has(n.id));
+  const drawnSet = new Set(drawn.map(n => n.id));
+  const drawnEdges = edges.filter(e => drawnSet.has(e.a) && drawnSet.has(e.b));
+  for (const e of drawnEdges) {
+    const a = byId.get(e.a), b = byId.get(e.b);
+    const onPath = pathEdges.has(e.a + '\u0000' + e.b);
+    const hot = state.selected && (e.a === state.selected || e.b === state.selected || imp.has(e.a) || imp.has(e.b)) || neigh.has(e.a) || neigh.has(e.b);
+    g.strokeStyle = onPath ? '#A78BFA' : hot ? '#22D3EE' : '#334155';
+    g.globalAlpha = onPath ? 1 : hot ? 0.95 : 0.45;
+    g.lineWidth = onPath ? 2.4 : hot ? 1.7 : 1;
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+    const br = Math.min(10, 4 + Math.sqrt(b.degree || 0) * 1.1);
+    const angle = Math.atan2(b.y - a.y, b.x - a.x);
+    const tx = b.x - Math.cos(angle) * (br + 2), ty = b.y - Math.sin(angle) * (br + 2);
+    g.globalAlpha = onPath ? 1 : hot ? 0.95 : 0.35;
+    g.beginPath();
+    g.moveTo(tx, ty);
+    g.lineTo(tx - Math.cos(angle - 0.42) * 6, ty - Math.sin(angle - 0.42) * 6);
+    g.lineTo(tx - Math.cos(angle + 0.42) * 6, ty - Math.sin(angle + 0.42) * 6);
+    g.closePath();
+    g.fillStyle = onPath ? '#A78BFA' : hot ? '#22D3EE' : '#334155';
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  for (const n of drawn) {
+    const r = Math.min(10, 4 + Math.sqrt(n.degree || 0) * 1.1);
+    const hot = n.id === state.selected || imp.has(n.id) || n.id === state.hover || neigh.has(n.id);
+    const onPath = pathSet.has(n.id);
+    g.beginPath(); g.arc(n.x, n.y, r, 0, Math.PI * 2);
+    g.fillStyle = colorFor(n.kind); g.fill();
+    if (hot || onPath) {
+      g.strokeStyle = n.id === state.selected || n.id === state.hover ? '#F8FAFC' : onPath ? '#A78BFA' : imp.has(n.id) ? '#22D3EE' : '#A78BFA';
+      g.lineWidth = 2; g.stroke();
+    }
+    if (state.selected === n.id) {
+      g.strokeStyle = '#38BDF8'; g.lineWidth = 3; g.beginPath(); g.arc(n.x, n.y, r + 4, 0, Math.PI * 2); g.stroke();
+    }
+  }
+  if (state.zoom > 0.72) {
+    g.font = '11px "Fira Code", monospace';
+    const showAll = drawn.length <= 80;
+    for (const n of drawn) {
+      if (!showAll && n.degree < 2 && n.id !== state.selected && n.id !== state.hover && !imp.has(n.id)) continue;
+      const label = short(n.label, 28);
+      const tw = g.measureText(label).width;
+      const lx = n.x < 500 ? n.x + 9 : n.x - tw - 9;
+      g.fillStyle = n.id === state.selected ? '#F8FAFC' : '#94A3B8';
+      g.fillText(label, lx, n.y + 3);
+    }
+  }
+    g.restore();
+  const kinds = [...new Set(drawn.map(n => n.kind))].slice(0, 10);
+  $('legend').innerHTML = kinds.map(k => `<span><span class="dot" style="background:${colorFor(k)}"></span>${esc(k)}</span>`).join('');
+  $('canvasNote').textContent = drawn.length + ' / ' + nodes.length + ' in viewport · ' + drawnEdges.length + ' links' +
+    (state.path.length > 1 ? ' · path ' + (state.path.length - 1) + ' hop(s)' : '');
+  drawMinimap(nodes);
+  $('canvasSkel').style.display = (state.loading && state.rows.length === 0) ? 'flex' : 'none';
+  const notice = $('graphNotice');
+  if (state.asOf != null) {
+    notice.classList.add('show');
+    notice.textContent = 'Historical cut #' + state.asOf + ' — graph shows log-derived subjects only. Return to Live for the snapshot graph.';
+  } else {
+    notice.classList.remove('show');
+  }
+}
+
+function pick(mx, my) {
+  const wrap = $('cv').parentElement;
+  const x = (mx - state.pan.x) / state.zoom, y = (my - state.pan.y) / state.zoom;
+  let best = null, bd = 14;
+  for (const n of visibleNodes()) {
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d < bd) { bd = d; best = n; }
+  }
+  return best;
+}
+
+async function selectSubject(id, seq) {
+  if (!id) return;
+  const epoch = ++state.selectEpoch;
+  if (id !== state.selected) state.selectedSeq = null;
+  if (Number.isSafeInteger(seq) && seq >= 0 && (state.asOf == null || seq <= state.asOf)) state.selectedSeq = seq;
+  state.selected = id;
+  const identity = viewIdentity();
+  updateAssist();
+  state.selectedRows = [];
+  state.selectedValues = null;
+  state.selectedContext = null;
+  state.selectedImpact = [];
+  history.replaceState(null, '', viewLink('world'));
+  renderInspector();
+  renderTimeline();
+  scheduleDraw();
+  try {
+    const bound = state.asOf == null ? {} : { until_seq: state.asOf };
+    const [hist, vals, ctx, imp] = await Promise.allSettled([
+      rpc('physis.subject', { subject: id, limit: 100, ...bound }),
+      rpc('physis.values', { subject: id, ...bound }),
+      // physis.context accepts target/budget/resolve_dispatch only; sending
+      // an extra `clearance` is rejected as an unknown argument, which silently
+      // emptied this panel. Clearance is already enforced by the transport.
+      state.asOf == null ? rpc('physis.context', { target: id, budget: 800 }) : Promise.resolve(null),
+      state.asOf == null ? rpc('physis.impact', { subject: id, depth: 3 }) : Promise.resolve(null)
+    ]);
+    if (epoch !== state.selectEpoch || identity !== viewIdentity()) return;
+    if (hist.status === 'fulfilled') state.selectedRows = hist.value.rows || [];
+    if (state.selectedSeq == null && state.selectedRows.length) state.selectedSeq = Math.max(...state.selectedRows.map(r => r.seq));
+    if (vals.status === 'fulfilled') state.selectedValues = vals.value;
+    if (ctx.status === 'fulfilled') state.selectedContext = ctx.value;
+    if (imp.status === 'fulfilled' && imp.value) state.selectedImpact = imp.value.chain || [];
+    renderInspector();
+    scheduleDraw();
+  } catch (e) {
+    if (epoch === state.selectEpoch) setStatus('inspector error: ' + e.message, true);
+  }
+}
+
+function renderInspector() {
+  if (!$('briefing').hidden) renderBrief();
+  const sel = $('sel');
+  const details = $('details');
+  const noteText = $('noteText');
+  const noteBtn = $('btnNote');
+  if (!state.selected) {
+    sel.className = 'muted'; sel.textContent = 'click a node or a row';
+    details.innerHTML = '';
+    noteText.disabled = true;
+    noteBtn.disabled = true;
+    noteText.placeholder = 'select an object, then record what happened';
+    $('relSrc').disabled = true; $('relTgt').disabled = true; $('btnClaim').disabled = true;
+    // Retraction is keyed on seqs, not on the selection: it stays usable with
+    // nothing selected, and stays closed on a historical cut.
+    $('btnRetPreview').disabled = state.asOf != null;
+    $('btnRevPreview').disabled = state.asOf != null;
+    $('btnRetRecord').hidden = true; $('btnRevRecord').hidden = true;
+    $('btnWhatIf').disabled = true;
+    $('btnWhy').disabled = true;
+    $('wiHyp').disabled = true;
+    $('wiOut').hidden = true;
+    $('wiWhy').hidden = true;
+    clearReceipt();
+    updateAssist();
+    return;
+  }
+  const canWrite = state.asOf == null;
+  noteText.disabled = !canWrite;
+  noteBtn.disabled = !canWrite;
+  // The source of a declared relation is the selected object; the render keeps
+  // the box in step with the selection, the operator edits the target.
+  $('relSrc').disabled = !canWrite; $('relTgt').disabled = !canWrite; $('btnClaim').disabled = !canWrite;
+  if (canWrite) $('relSrc').value = state.selected;
+  $('btnRetPreview').disabled = !canWrite;
+  $('btnRevPreview').disabled = !canWrite;
+  if (!canWrite) { $('btnRetRecord').hidden = true; $('btnRevRecord').hidden = true; }
+  $('btnWhatIf').disabled = !canWrite;
+  $('btnWhy').disabled = !canWrite;
+  $('wiHyp').disabled = !canWrite;
+  // A branch belongs to the object it was cut for; showing it under a
+  // different selection would read as evidence about that object.
+  if (state.wiFor && state.wiFor !== state.selected) {
+    $('wiOut').hidden = true;
+    $('wiWhy').hidden = true;
+    clearReceipt();
+  }
+  noteText.placeholder = canWrite
+    ? 'what happened — reported evidence, not certified truth'
+    : 'return to Live to append evidence';
+  const s = state.subjects.get(state.selected);
+  const meta = s
+    ? (s.rows ? `${s.kind} · ${s.rows} row(s) · #${s.first}…#${s.last}` : `${s.kind} · object only`)
+    : `${kindOf(state.selected)} · not in current cut`;
+  sel.className = '';
+  sel.innerHTML = `<b>${esc(short(state.selected, 120))}</b><div class="meta">${esc(meta)}</div>`;
+  const section = (title, open, body) =>
+    `<details class="inspect"${open ? ' open' : ''}><summary>${esc(title)}</summary><div>${body}</div></details>`;
+  const parts = [];
+  if (state.asOf != null) parts.push('<p class="muted">Historical values and history only. Context and Impact are live-only and are not queried at this cut.</p>');
+  const vals = state.selectedValues;
+  if (vals && vals.fields && vals.fields.length) {
+    parts.push(section('Effective values', true,
+      vals.fields.map(f => `<div class="field"><b>${esc(f.field)}</b><span>seq ${f.seq}${f.overridden ? ' · overridden' : ''}</span><span class="mono">${esc(f.value)}</span></div>`).join('')));
+  }
+  if (state.selectedContext) {
+    const c = state.selectedContext;
+    const list = (items) => items && items.length ? items.map(x => `<span class="chip">${esc(short(x, 42))}</span>`).join(' ') : '<span class="muted">none recorded</span>';
+    parts.push(section('Context packet', false,
+      `<div class="muted">${c.tokens || 0}/${c.budget || 0} tok</div>
+      <div class="muted">depends on</div><div>${list(c.depends_on)}</div>
+      <div class="muted">used by</div><div>${list(c.used_by)}</div>
+      <div class="muted">files</div><div>${list(c.relevant_files)}</div>`));
+  }
+  // Edges the selected object sits on. The action retracts what the edge rests
+  // on, not the object: "what if this connection were not here" is a question
+  // about an observation, and a bookkeeping row supports nothing.
+  const incident = state.relations
+    .filter(r => r.source === state.selected || r.target === state.selected)
+    .slice(0, 12);
+  if (incident.length) {
+    parts.push(section('Edges', false,
+      incident.map((e, i) => {
+        const other = e.source === state.selected ? e.target : e.source;
+        const dir = e.source === state.selected ? '→' : '←';
+        const evidence = e.evidenceSeq == null ? '' : ` · evidence #${e.evidenceSeq}`;
+        return `<div class="edge" data-i="${i}">
+          <span class="mono">${dir} ${esc(e.predicate)}</span>
+          <span class="mono muted">${esc(short(other, 48) + evidence)}</span>
+          <button class="ghost" data-retract="${i}"
+                  data-tip="Evaluate a branch that retracts the observations this edge rests on">retract</button>
+        </div>`;
+      }).join('')));
+  }
+  if (state.selectedImpact.length) {
+    parts.push(section('Impact chain', false,
+      state.selectedImpact.map(x => `<div class="field"><b>${esc(short(x.id, 60))}</b><span>${x.hops} hop · ${esc(x.via || '')}</span></div>`).join('')));
+  }
+  if (state.selectedRows.length) {
+    parts.push(section('History', false,
+      state.selectedRows.slice(0, 40).map(r =>
+        `<div class="evrow" tabindex="0" data-subject="${esc(r.subject)}" data-seq="${r.seq}">
+          <span class="seq">#${r.seq}</span><span class="when" title="${esc(r.at || '')}">${ago(r.at)}</span><span class="chip src">${esc(short(r.source, 10))}</span><span class="sub">${esc(short(r.body || '', 180))}</span>
+        </div>`).join('')));
+  }
+  details.innerHTML = parts.join('');
+  updateAssist();
+  details.querySelectorAll('button[data-retract]').forEach(el => {
+    el.addEventListener('click', () => runWhatIf(incident[Number(el.dataset.retract)]));
+  });
+  details.querySelectorAll('.evrow').forEach(el => {
+    el.addEventListener('click', () => selectSubject(el.dataset.subject, Number(el.dataset.seq)));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectSubject(el.dataset.subject, Number(el.dataset.seq)); } });
+  });
+}
+
+async function refreshProviderLine() {
+  const el = $('assistProvider');
+  try {
+    const p = await rpc('physis.provider.list', {});
+    const c = p.configured || {};
+    const parts = [];
+    parts.push(c.provider ? c.provider : 'provider unset');
+    parts.push(c.key_set ? 'key set' : 'key missing');
+    if (c.model) parts.push(c.model);
+    if (c.clearance) parts.push('clearance ' + c.clearance);
+    el.textContent = parts.join(' · ');
+    el.title = c.key_set
+      ? 'Configured server-side. The key is stored in .physis-next/settings.json and never returned.'
+      : 'No key configured: set a provider in Settings (or physis.provider.set). The assistant refuses without one.';
+  } catch (e) {
+    el.textContent = 'provider unknown';
+    el.title = e.message;
+  }
+}
+
+function updateAssist() {
+  const can = !!state.selected && state.asOf == null;
+  const q = $('assistQ');
+  const btn = $('btnAsk');
+  if (q) {
+    q.disabled = !can;
+    q.placeholder = can
+      ? 'ask about ' + short(state.selected, 60) + ' — context is bounded and clearance-filtered'
+      : (state.selected ? 'return to Live to ask about the current world' : 'select an object, then ask about it');
+  }
+  if (btn) btn.disabled = !can;
+  const media = $('assistMedia');
+  if (media) media.disabled = !can;
+}
+
+function renderAnswer(sc) {
+  const out = $('assistOut');
+  const cites = $('assistCites');
+  out.hidden = false;
+  out.textContent = sc.answer || '(empty answer)';
+  const note = document.createElement('div');
+  note.className = 'note';
+  const skipped = (sc.attempts || []).filter(a => !a.ok).length;
+  note.textContent = 'provider ' + (sc.provider || '?') + ' · ' + (sc.context_tokens || 0) + '/' + (sc.budget || 0) +
+    ' context tok' + (sc.withheld_restricted ? ' · ' + sc.withheld_restricted + ' withheld by clearance' : '') +
+    (skipped ? ' · ' + skipped + ' provider(s) skipped: ' + (sc.attempts || []).filter(a => !a.ok).map(a => a.provider + ' (' + a.reason + ')').join(', ') : '') +
+    (sc.audio_transcribed ? ' · audio via local ' + sc.audio_transcribed.model : '') +
+    ' · model output is not evidence and is not stored; actions it proposes are proposals';
+  out.appendChild(note);
+  cites.innerHTML = '';
+  const rows = sc.citations || [];
+  if (!rows.length) { cites.textContent = 'no citations: no context object was used'; return; }
+  cites.textContent = 'citations: ';
+  rows.forEach(id => {
+    const chip = document.createElement('span');
+    chip.className = 'chip mono';
+    chip.textContent = short(id, 48);
+    chip.title = id;
+    chip.addEventListener('click', () => selectSubject(id));
+    cites.appendChild(chip);
+    cites.appendChild(document.createTextNode(' '));
+  });
+}
+
+function readMedia() {
+  const input = $('assistMedia');
+  const file = input && input.files && input.files[0];
+  if (!file) return Promise.resolve(null);
+  if (file.size > 3_500_000) {
+    return Promise.reject(new Error('attachment larger than 3.5 MB'));
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('cannot read the attachment'));
+    reader.onload = () => {
+      const url = String(reader.result || '');
+      const comma = url.indexOf(',');
+      if (comma < 0) { reject(new Error('unexpected file encoding')); return; }
+      resolve({ mime: file.type || 'application/octet-stream', data_b64: url.slice(comma + 1), name: file.name });
+    };
+    reader.readAsDataURL(file);
+  });
+}
+$('assistMedia').addEventListener('change', () => {
+  const file = $('assistMedia').files && $('assistMedia').files[0];
+  const label = $('assistMediaName');
+  label.textContent = file ? file.name + ' · ' + Math.round(file.size / 1024) + ' KB' : '';
+});
+
+async function askAssistant() {
+  const q = $('assistQ').value.trim();
+  const status = $('assistStatus');
+  const btn = $('btnAsk');
+  if (!q) { status.textContent = 'question is empty'; status.className = 'err'; return; }
+  if (!state.selected) { status.textContent = 'select an object first'; status.className = 'err'; return; }
+  btn.disabled = true;
+  status.className = 'muted';
+  status.textContent = 'asking ' + (state.selected) + '…';
+  try {
+    const media = await readMedia();
+    const args = { question: q, object: state.selected, budget: 500 };
+    if (media) args.media = [{ mime: media.mime, data_b64: media.data_b64 }];
+    const sc = await rpc('physis.assistant.ask', args);
+    renderAnswer(sc);
+    status.className = 'muted';
+    status.textContent = 'answered by ' + (sc.provider || '?');
+  } catch (e) {
+    status.className = 'err';
+    status.textContent = 'assistant error: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    updateAssist();
+  }
+}
+$('btnAsk').addEventListener('click', askAssistant);
+$('assistQ').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); askAssistant(); }
+});
+
+async function doSearch() {
+  const q = $('search').value.trim();
+  if (!q) { state.hits = []; renderHits(); return; }
+  setStatus('searching ' + q + '…');
+  try {
+    const sc = await rpc('physis.search', { q, limit: 30 });
+    state.hits = sc.hits || [];
+    renderHits();
+    setStatus((sc.hits || []).length + ' hit(s) · ' + (sc.method || 'search'));
+  } catch (e) {
+    setStatus('search error: ' + e.message, true);
+  }
+}
+
+async function appendNote() {
+  const id = state.selected;
+  const text = $('noteText').value.trim();
+  const actor = $('actor').value.trim();
+  if (!id) { setStatus('select an object first', true); return; }
+  if (state.asOf != null) { setStatus('return to Live before appending evidence', true); return; }
+  if (!text || !actor) { setStatus('note and actor are required', true); return; }
+  const btn = $('btnNote');
+  btn.disabled = true; $('noteStatus').textContent = 'appending…';
+  try {
+    const sc = await rpc('physis.remember', { subject: id, text, actor, outcome: $('outcome').value });
+    $('noteText').value = '';
+    $('noteStatus').textContent = 'recorded #' + sc.seq;
+    await load();
+    await selectSubject(id);
+  } catch (e) {
+    $('noteStatus').textContent = 'error: ' + e.message;
+    setStatus('append error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function declareRelation() {
+  const source = $('relSrc').value.trim();
+  const predicate = $('relPred').value;
+  const target = $('relTgt').value.trim();
+  if (!source || !target) { $('claimStatus').textContent = 'source and target are required'; return; }
+  if (state.asOf != null) { $('claimStatus').textContent = 'return to Live before declaring'; return; }
+  const btn = $('btnClaim');
+  btn.disabled = true; $('claimStatus').textContent = 'declaring…'; $('claimOut').hidden = true;
+  try {
+    // physis.claim is the declared-relation operator: the engine's admission
+    // boundary judges it and the receipt comes back verbatim — ADMITTED,
+    // REFUSED (kept in the log as a named contradiction) or otherwise. The UI
+    // never paraphrases a refusal into a success.
+    const sc = await rpc('physis.claim', { source, predicate, target });
+    const state_ = sc.state || 'UNKNOWN';
+    $('claimOut').hidden = false;
+    $('claimOut').textContent = JSON.stringify(sc, null, 2);
+    $('claimStatus').textContent = state_ + (sc.detail ? ' — ' + sc.detail : '');
+    if (state_ === 'ADMITTED') { await load(); await selectSubject(source); }
+  } catch (e) {
+    $('claimStatus').textContent = 'error: ' + e.message;
+    setStatus('declare error: ' + e.message, true);
+  } finally {
+    btn.disabled = state.asOf != null || !state.selected;
+  }
+}
+
+// ── Retract: the authorized undo ───────────────────────────────────────
+// Preview is free and writes nothing; it returns the counterfactual and the
+// digest that authorizes the record step. Record replays the same range with
+// that digest, a reason and an actor — the engine refuses a digest that no
+// longer matches the world, so a stale preview cannot record. History stays
+// append-only: the retraction decision itself remains in the log.
+let retractDigest = null;
+
+async function retractPreview() {
+  if (state.asOf != null) { $('retStatus').textContent = 'return to Live before retracting'; return; }
+  const from = Number($('retFrom').value);
+  const to = $('retTo').value.trim() === '' ? from : Number($('retTo').value);
+  if (!Number.isInteger(from) || from < 0) { $('retStatus').textContent = 'a seq number is required'; return; }
+  if (!Number.isInteger(to) || to < from) { $('retStatus').textContent = 'invalid range: to is before from'; return; }
+  const btn = $('btnRetPreview');
+  btn.disabled = true; $('retStatus').textContent = 'previewing…'; $('retOut').hidden = true;
+  $('btnRetRecord').hidden = true; retractDigest = null;
+  try {
+    const sc = await rpc('physis.retract', { operation: 'retract', from, to });
+    retractDigest = sc.digest || null;
+    $('retOut').hidden = false;
+    $('retOut').textContent = JSON.stringify(sc, null, 2);
+    $('retStatus').textContent = sc.written === false
+      ? `${sc.affected ?? '?'} affected · ${(sc.lost || []).length} lost · nothing written`
+      : 'unexpected preview result';
+    $('btnRetRecord').hidden = !retractDigest;
+    $('btnRetRecord').disabled = !retractDigest;
+  } catch (e) {
+    $('retStatus').textContent = 'error: ' + e.message;
+    setStatus('retract preview error: ' + e.message, true);
+  } finally {
+    btn.disabled = state.asOf != null;
+  }
+}
+
+async function retractRecord() {
+  if (!retractDigest) { $('retStatus').textContent = 'preview first — the record needs its digest'; return; }
+  const from = Number($('retFrom').value);
+  const to = $('retTo').value.trim() === '' ? from : Number($('retTo').value);
+  const reason = $('retReason').value.trim();
+  const by = $('retBy').value.trim();
+  if (!reason || !by) { $('retStatus').textContent = 'reason and actor are required'; return; }
+  const btn = $('btnRetRecord');
+  btn.disabled = true; $('retStatus').textContent = 'recording…';
+  try {
+    const sc = await rpc('physis.retract', { operation: 'retract', from, to, record: true,
+                                            digest: retractDigest, reason, authorized_by: by });
+    $('retOut').hidden = false;
+    $('retOut').textContent = JSON.stringify(sc, null, 2);
+    $('retStatus').textContent = sc.written === true ? `retracted as record #${sc.record}` : 'unexpected record result';
+    $('btnRetRecord').hidden = true;
+    retractDigest = null;
+    if (sc.written === true) { await load(); if (state.selected) await selectSubject(state.selected); }
+  } catch (e) {
+    $('retStatus').textContent = 'error: ' + e.message;
+    setStatus('retract record error: ' + e.message, true);
+  } finally {
+    btn.disabled = true;
+  }
+}
+
+// Revoke: the withdrawal of a retraction record. Preview checks the record
+// exists and was not already revoked; record appends the withdrawal and the
+// retracted rows return to the fold on the next load. Same append-only
+// history: the withdrawal is itself a record.
+let revokeSeq = null;
+
+async function revokePreview() {
+  if (state.asOf != null) { $('retStatus').textContent = 'return to Live before revoking'; return; }
+  const seq = Number($('revSeq').value);
+  if (!Number.isInteger(seq) || seq <= 0) { $('retStatus').textContent = 'a retraction record seq is required'; return; }
+  const btn = $('btnRevPreview');
+  btn.disabled = true; $('retStatus').textContent = 'previewing…'; $('retOut').hidden = true;
+  $('btnRevRecord').hidden = true; revokeSeq = null;
+  try {
+    const sc = await rpc('physis.retract', { operation: 'revoke', revoke: seq });
+    revokeSeq = sc.found ? seq : null;
+    $('retOut').hidden = false;
+    $('retOut').textContent = JSON.stringify(sc, null, 2);
+    $('retStatus').textContent = !sc.found
+      ? 'retraction record not found'
+      : (sc.already_revoked ? 'already revoked · nothing written' : 'retraction record found · nothing written');
+    const can = revokeSeq !== null && !sc.already_revoked;
+    $('btnRevRecord').hidden = !can;
+    $('btnRevRecord').disabled = !can;
+  } catch (e) {
+    $('retStatus').textContent = 'error: ' + e.message;
+    setStatus('revoke preview error: ' + e.message, true);
+  } finally {
+    btn.disabled = state.asOf != null;
+  }
+}
+
+async function revokeRecord() {
+  if (!revokeSeq) { $('retStatus').textContent = 'preview first'; return; }
+  const reason = $('retReason').value.trim();
+  const by = $('retBy').value.trim();
+  if (!reason || !by) { $('retStatus').textContent = 'reason and actor are required'; return; }
+  const btn = $('btnRevRecord');
+  btn.disabled = true; $('retStatus').textContent = 'recording…';
+  try {
+    const sc = await rpc('physis.retract', { operation: 'revoke', revoke: revokeSeq, record: true,
+                                            reason, authorized_by: by });
+    $('retOut').hidden = false;
+    $('retOut').textContent = JSON.stringify(sc, null, 2);
+    $('retStatus').textContent = sc.written === true
+      ? `revoked as record #${sc.record} — the rows return to the fold`
+      : 'unexpected record result';
+    $('btnRevRecord').hidden = true;
+    revokeSeq = null;
+    if (sc.written === true) { await load(); if (state.selected) await selectSubject(state.selected); }
+  } catch (e) {
+    $('retStatus').textContent = 'error: ' + e.message;
+    setStatus('revoke record error: ' + e.message, true);
+  } finally {
+    btn.disabled = true;
+  }
+}
+
+// ── What-if: counterfactual branch evaluation over physis.whatif ──────────
+// The result is a hypothetical, so it is rendered as a comparison table with
+// its own scenario ids and a standing reminder that nothing canonical moved.
+// Over the surface's bounds (32 seqs, 16 rows) the engine refuses; this clamps
+// only to keep the request well-formed, never to quietly shrink the premise.
+function parseWhatIf() {
+  const seqs = ($('wiSuppress').value.match(/\d+/g) || []).map(Number).slice(0, 32);
+  const hypothesize = $('wiHyp').value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 16)
+    .map(line => {
+      const i = line.indexOf('|');
+      return i > 0
+        ? { subject: line.slice(0, i).trim(), body: line.slice(i + 1).trim() }
+        : { subject: line, body: '' };
+    });
+  return { suppress: seqs, hypothesize };
+}
+
+const previewIdentity = () => JSON.stringify([state.wiEpoch, viewIdentity()]);
+let whyPin = null;
+let whyPending = null;
+
+function clearWhyReport() {
+  $('wiWhy').hidden = true;
+  $('wiWhy').replaceChildren();
+  clearReceipt();
+}
+
+// The receipt is the portable form of the last Why? answer. It carries only the
+// request and the fields the engine returned — no timestamp, no random id — so
+// the same inputs print a byte-identical receipt.
+function clearReceipt() {
+  const box = $('wiReceipt');
+  box.value = '';
+  box.hidden = true;
+  $('btnWiReceipt').hidden = true;
+}
+
+function renderReceipt(sc, from, to, casefile) {
+  const edge = r => ({ source: r.source, predicate: r.predicate, target: r.target });
+  const receipt = {
+    physis: 'challenge-receipt/v1',
+    subject: state.selected,
+    premise: { from, to },
+    casefile: casefile || null,
+    preview_base: sc.preview_base || null,
+    affected: sc.affected ?? null,
+    lost: (sc.lost || []).map(edge),
+    weakened: (sc.weakened || []).map(edge),
+    survived_as_asserted: (sc.survived_as_asserted || []).map(edge),
+  };
+  $('wiReceipt').value = JSON.stringify(receipt, null, 1);
+  $('wiReceipt').hidden = false;
+  $('btnWiReceipt').hidden = false;
+}
+
+function discardPreview() {
+  state.wiEpoch++;
+  state.wiFor = null;
+  whyPin = null;
+  whyPending = null;
+  $('wiPinEvidence').disabled = false;
+  for (const id of ['wiSuppress', 'wiCasefile', 'wiHyp']) $(id).value = '';
+  for (const id of ['wiOut', 'wiWhy']) {
+    $(id).hidden = true;
+    $(id).replaceChildren();
+  }
+  const disabled = !state.selected || state.asOf != null;
+  $('btnWhatIf').disabled = disabled;
+  $('btnWhy').disabled = disabled;
+  clearReceipt();
+  $('btnWiDiscard').hidden = true;
+  $('wiStatus').textContent = 'Preview discarded.';
+  $('wiSuppress').focus();
+}
+
+function renderWhatIf(sc, focus) {
+  const out = $('wiOut');
+  // A support-driven branch already knows which observations it retracted;
+  // hand them to the seq box so "Why?" can be asked without retyping them.
+  const supported = (sc.suppression || []).flatMap(s => s.seqs || []);
+  if (supported.length) $('wiSuppress').value = supported.join(', ');
+  state.wiFor = focus;
+  const rows = (sc.candidates || []).map(c => {
+    const d = c.diff || {};
+    return `<tr>
+      <td class="mono">${c.rank ? '#' + c.rank : '—'}</td>
+      <td>${esc(c.name)}</td>
+      <td class="mono">+${d.entities_added ?? 0}/−${d.entities_removed ?? 0}</td>
+      <td class="mono">+${d.edges_added ?? 0}/−${d.edges_removed ?? 0}</td>
+      <td class="mono">${esc(String(c.scenario_id ?? '—'))}</td>
+      <td class="mono">${(c.unresolved || []).length}</td>
+    </tr>`;
+  }).join('');
+  const notes = [];
+  for (const sup of sc.suppression || []) {
+    const e = sup.edge || {};
+    notes.push(`support ${e.source} -[${e.predicate}]-> ${e.target}: ${sup.note}` +
+      (sup.seqs && sup.seqs.length ? ` (seqs ${sup.seqs.join(', ')})` : ''));
+  }
+  for (const p of sc.lost_pins || []) notes.push('lost pin: ' + p);
+  for (const a of sc.seq_ambiguities || []) notes.push('ambiguous: ' + a);
+  out.hidden = false;
+  out.innerHTML = `<table>
+      <thead><tr><th>rank</th><th>branch</th><th>entities</th><th>edges</th><th>scenario</th><th>?</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <p class="muted">effective ${esc(String(sc.effective_at || '—'))} · base ${esc(String(sc.base_revision || 'none'))} ·
+      counterfactual: the canonical log was not modified${sc.candidates_truncated ? ' · enumeration truncated (narrow the branch)' : ''}</p>
+    ${notes.length ? `<p class="muted">${notes.map(esc).join('<br>')}</p>` : ''}`;
+}
+
+async function runWhatIf(edge) {
+  const focus = state.selected;
+  if (!focus) { setStatus('select an object first', true); return; }
+  const premise = edge
+    ? { suppress_edges: [{ source: edge.source, predicate: edge.predicate, target: edge.target }] }
+    : {};
+  if (state.asOf != null) {
+    setStatus('return to Live before asking what-if: the branch is cut from the live world', true);
+    return;
+  }
+  const btn = $('btnWhatIf');
+  const identity = previewIdentity();
+  btn.disabled = true;
+  $('btnWiDiscard').hidden = false;
+  $('wiStatus').textContent = 'evaluating…';
+  try {
+    const sc = await rpc('physis.whatif', Object.assign({ focus }, parseWhatIf(), premise));
+    if (identity !== previewIdentity()) return;
+    renderWhatIf(sc, focus);
+    $('wiStatus').textContent = (sc.candidates || []).length + ' candidate(s)'
+      + (edge ? ' · retracting ' + edge.predicate : '');
+  } catch (e) {
+    if (identity !== previewIdentity()) return;
+    $('wiStatus').textContent = 'refused: ' + e.message;
+    setStatus('what-if error: ' + e.message, true);
+  } finally {
+    if (identity === previewIdentity()) btn.disabled = false;
+  }
+}
+
+// Truth maintenance for the retracted range: the answer to "why did that
+// conclusion exist". It is a second call, not part of the what-if report, so a
+// caller who never asks pays nothing — and it refuses over the surface's 512
+// seq bound instead of classifying a range it did not examine.
+async function runWhy() {
+  const seqs = ($('wiSuppress').value.match(/\d+/g) || []).map(Number);
+  if (!seqs.length) {
+    setStatus('name at least one seq to retract before asking why', true);
+    return;
+  }
+  const from = Math.min(...seqs);
+  const to = Math.max(...seqs);
+  const btn = $('btnWhy');
+  const identity = previewIdentity();
+  const pinControl = $('wiPinEvidence');
+  const pin = pinControl.checked;
+  const request = {};
+  whyPending = request;
+  btn.disabled = true;
+  pinControl.disabled = true;
+  if (pin) clearWhyReport();
+  clearReceipt();
+  $('btnWiDiscard').hidden = false;
+  $('wiStatus').textContent = 'checking support…';
+  try {
+    // The casefile links a casefile's claims to the observations they rest on
+    // as COUNTERFACTUAL premises: without it a retraction can only answer
+    // "nothing affected" for a conclusion whose premises live in the casefile.
+    const casefile = ($('wiCasefile').value || '').trim();
+    const args = casefile ? { from, to, casefile } : { from, to };
+    if (pin) args.preview_base = whyPin?.identity === identity ? whyPin.base : 'capture';
+    const sc = await rpc('physis.tms', args);
+    if (whyPending !== request || identity !== previewIdentity()) return;
+    if (pin) {
+      if (!/^tms-v1:[0-9a-f]{64}$/.test(sc.preview_base)
+          || (args.preview_base !== 'capture' && sc.preview_base !== args.preview_base)) {
+        throw new Error('This engine did not confirm the pinned evidence.');
+      }
+      whyPin = { identity, base: sc.preview_base };
+    }
+    const rows = []
+      .concat((sc.lost || []).map(l => ['lost', l]))
+      .concat((sc.weakened || []).map(w => ['weakened', w]))
+      .concat((sc.survived_as_asserted || []).map(a => ['asserted', a]));
+    const body = rows.map(([kind, r]) => `<tr>
+        <td class="mono">${kind}</td>
+        <td class="mono">${esc(r.source)} -[${esc(r.predicate)}]-&gt; ${esc(r.target)}</td>
+        <td class="mono">${esc((r.justification || r.justification_before || []).join(', '))}
+          ${kind === 'weakened' ? `<br><span class="muted">Still supported by: ${esc(
+            r.justification_after?.join(', ') || 'not reported')}</span>` : ''}</td>
+      </tr>`).join('');
+    $('wiWhy').hidden = false;
+    $('wiWhy').innerHTML = (body ? `<table>
+        <thead><tr><th>verdict</th><th>derived edge</th><th>premise seqs</th></tr></thead>
+        <tbody>${body}</tbody></table>` : '<p class="muted">no derived conclusion cited that range.</p>')
+      + (sc.claims ? `<p class="muted">casefile ${esc(sc.claims.casefile)}: ${sc.claims.claims_linked} of ${sc.claims.claims_seen} claim(s) linked as counterfactual premises${(sc.claims.skipped || []).length ? `, ${sc.claims.skipped.length} skipped` : ''}.</p>` : '')
+      + `<p class="muted">retract ${from}..=${to}: ${sc.affected ?? 0} derived edge(s) affected —
+        ${(sc.lost || []).length} lost, ${(sc.weakened || []).length} weakened,
+        ${(sc.survived_as_asserted || []).length} stated outright, ${sc.unchanged ?? 0} unchanged${sc.truncated ? `, ${sc.truncated} truncated` : ''}.
+        Counterfactual: the canonical log was not modified.</p>`;
+    renderReceipt(sc, from, to, casefile);
+    $('wiStatus').textContent = (rows.length || 0) + ' affected' + (pin ? ' · evidence pinned' : '');
+  } catch (e) {
+    if (whyPending !== request || identity !== previewIdentity()) return;
+    $('wiStatus').textContent = 'refused: ' + e.message;
+    setStatus('why error: ' + e.message, true);
+  } finally {
+    if (whyPending === request) {
+      whyPending = null;
+      pinControl.disabled = false;
+    }
+    if (identity === previewIdentity()) btn.disabled = false;
+  }
+}
+
+// ── Briefing: the same facts, in the words a manager asks them ─────────────
+// No model, no synthesis: each card renders the result of one named call so a
+// reader can check the sentence against the log. The five lenses change the
+// question and the card in focus, never the numbers.
+const LENSES = [
+  { id: 'economist', label: 'Economist', focus: 'recorded',
+    q: 'Which observation could change the estimate I rely on?' },
+  { id: 'engineer', label: 'Engineer', focus: 'rests',
+    q: 'Which dependency should I check before changing the system?' },
+  { id: 'commander', label: 'General', focus: 'challenge',
+    q: 'Which logistics assumption should I check before allocating resources?' },
+  { id: 'ceo', label: 'CEO', focus: 'decisions',
+    q: 'Which proposals are still pending, and which outcomes need checking?' },
+  { id: 'statesman', label: 'Statesman', focus: 'survived',
+    q: 'Which parts of this decision could I defend with the evidence that remains?' },
+];
+let briefLens = 'economist';
+let briefResult = null;
+let briefRequest = null;
+let briefFlowView = null;
+const briefCasefile = () => $('briefCasefile').value.trim();
+const briefView = () => JSON.stringify([viewIdentity(), state.loadEpoch, state.revision, state.highest, briefCasefile()]);
+
+function renderLenses() {
+  const lens = LENSES.find(l => l.id === briefLens) || LENSES[0];
+  for (const button of $('briefLenses').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', button.dataset.lens === lens.id);
+  }
+  $('briefQuestion').textContent = lens.q;
+  document.querySelectorAll('#briefing .briefCard').forEach(el =>
+    el.classList.toggle('focus', el.dataset.card === lens.focus));
+}
+
+function openBrief() {
+  if ($('briefing').open) return;
+  $('briefing').hidden = false;
+  $('briefing').showModal();
+  $('btnBrief').setAttribute('aria-pressed', 'true');
+  renderLenses();
+  renderBrief();
+}
+
+function closeBrief() {
+  $('briefing').close();
+  $('briefing').hidden = true;
+  $('btnBrief').setAttribute('aria-pressed', 'false');
+  briefRequest = null;
+  briefResult = null;
+  $('briefPin').checked = false;
+  briefFlowView = null;
+  $('btnBrief').focus();
+}
+
+async function challengeBrief() {
+  if ($('briefing').hidden || $('btnBriefChallenge').disabled) return;
+  const seq = Number($('briefPremise').value);
+  if (!$('briefPremise').value || !Number.isSafeInteger(seq) || seq < 0) return;
+  const pin = $('briefPin').checked;
+  const casefile = briefCasefile();
+  const request = { view: briefView(), seq };
+  briefResult = null;
+  briefRequest = request;
+  renderBrief();
+  try {
+    const sc = await rpc('physis.tms', { from: seq, to: seq, ...(pin ? { preview_base: 'capture' } : {}),
+      ...(casefile ? { casefile } : {}) });
+    if (sc.from !== seq || sc.to !== seq || !Number.isSafeInteger(sc.affected)) throw new Error('The engine returned no matching test report.');
+    if (pin && !/^tms-v1:[0-9a-f]{64}$/.test(sc.preview_base)) throw new Error('The engine did not pin the evidence.');
+    if (briefRequest === request) briefResult = { ...request, sc };
+  } catch (e) {
+    if (briefRequest === request) briefResult = { ...request, error: e.message };
+  } finally {
+    if (briefRequest === request) {
+      briefRequest = null;
+      renderBrief();
+    }
+  }
+}
+
+function renderBrief() {
+  const id = state.selected;
+  const view = briefView();
+  if (briefResult?.view !== view) briefResult = null;
+  if (briefRequest?.view !== view) briefRequest = null;
+  const live = state.asOf == null;
+  const object = $('briefObject');
+  const options = new Set(id ? [id] : []);
+  for (const row of state.rows) {
+    const [, , source, target] = row.subject?.startsWith('rel|') ? row.subject.split('|') : [];
+    for (const key of [source, target, row.subject]) {
+      if (state.subjects.has(key)) options.add(key);
+    }
+    if (options.size >= 8) break;
+  }
+  const objectMarkup = '<option value="">Choose an object</option>' + [...options].map(key =>
+    `<option value="${esc(key)}">${esc(state.subjects.get(key)?.label || key)}</option>`).join('');
+  if (object.dataset.choices !== objectMarkup) {
+    object.innerHTML = objectMarkup;
+    object.dataset.choices = objectMarkup;
+  }
+  if (object.value !== (id || '')) object.value = id || '';
+  $('briefSubject').textContent = id
+    ? `Selected: ${id}`
+    : (options.size ? 'Choose an object here, or search the console for another.' : 'No objects visible. Load a world to investigate.');
+  const rows = state.selectedRows || [];
+  const newest = rows.reduce((best, row) => !best || row.seq > best.seq ? row : best, null);
+  $('briefRecorded').innerHTML = newest
+    ? `<p>${rows.length} observations shown. Latest in this view: ${esc(short(newest.body || newest.subject, 140))}.</p>
+       <p class="muted">Observation #${esc(newest.seq)} · ${esc(newest.source || 'source not shown')} · physis.subject</p>`
+    : '<p>No direct observations in this view.</p>';
+  const rels = state.relations.filter(r => r.source === id || r.target === id);
+  $('briefRests').innerHTML = `<p>${rels.length} connections shown in this view.</p>` +
+    (rels.length ? `<ul>${rels.slice(0, 3).map(r => `<li>${esc(r.predicate)} · ${esc(r.source === id ? r.target : r.source)}</li>`).join('')}</ul>` : '');
+
+  // Use only observations already visible to this reader. A raw relationship
+  // row may be evidence even when the selected endpoint has no direct rows.
+  const premises = [];
+  for (const row of id && live ? state.rows : []) {
+    const [, predicate, source, target] = row.subject?.startsWith('rel|') ? row.subject.split('|') : [];
+    if (row.subject === id || source === id || target === id) {
+      const name = key => state.subjects.get(key)?.label || key;
+      premises.push({ seq: row.seq, text: row.props?.period
+        ? `${row.props.period} · ${row.props.value}`
+        : row.body || (target
+          ? `${name(source)} ${predicate.toLowerCase().replaceAll('_', ' ')} ${name(target)}`
+          : row.subject) });
+    }
+  }
+  const choices = premises.sort((a, b) => b.seq - a.seq).slice(0, 20);
+  const input = $('briefPremise');
+  const picked = input.value;
+  const markup = choices.map(row => `<option value="${esc(row.seq)}">#${esc(row.seq)} · ${esc(short(row.text, 72))}</option>`).join('')
+    || '<option value="">No observation available</option>';
+  if (input.dataset.choices !== markup) {
+    input.innerHTML = markup;
+    input.dataset.choices = markup;
+    if (choices.some(row => String(row.seq) === picked)) input.value = picked;
+  }
+  input.disabled = !choices.length || !!briefRequest;
+  $('btnBriefChallenge').disabled = input.disabled;
+  $('briefPin').disabled = input.disabled;
+  $('briefCasefile').disabled = !!briefRequest;
+  $('btnBriefDiscard').hidden = !briefResult && !briefRequest;
+
+  $('briefSurvived').textContent = 'Run a test to see which conclusions keep their support.';
+  if (!live) {
+    $('briefChallenge').textContent = 'You are viewing history. Return to Live to test today’s evidence.';
+  } else if (briefRequest) {
+    $('briefChallenge').textContent = `Testing without observation #${briefRequest.seq}…`;
+  } else if (briefResult?.error) {
+    $('briefChallenge').textContent = 'Test unavailable: ' + briefResult.error;
+  } else if (!briefResult) {
+    $('briefChallenge').textContent = choices.length
+      ? 'Choose one visible observation. The record stays unchanged.'
+      : 'No visible observation to test for this object.';
+  } else {
+    const sc = briefResult.sc;
+    const lost = (sc.lost || []).length, weak = (sc.weakened || []).length;
+    const asserted = (sc.survived_as_asserted || []).length;
+    $('briefChallenge').textContent = sc.already_retracted
+      ? `Observation #${briefResult.seq} is already withheld by decision #${sc.already_retracted.record}. No new comparison was made.`
+      : `Observation #${briefResult.seq} left out. Across this world: ` + (sc.affected === 0
+        ? 'No derived conclusion was affected in this test. That is not proof of safety.'
+        : `${lost} lost · ${weak} weakened · ${asserted} still stated directly.${sc.truncated ? ' Results are incomplete.' : ''}`);
+    $('briefSurvived').innerHTML = weak
+      ? `<ul>${sc.weakened.slice(0, 5).map(w => `<li>${esc(w.source)} · ${esc(w.predicate)} · ${esc(w.target)}
+          <br><span class="muted">${w.justification_after?.length
+            ? `Still supported by observations ${esc(w.justification_after.join(', '))}`
+            : 'Remaining observations not reported.'}</span></li>`).join('')}</ul>`
+      : '<p>No weakened conclusion with remaining support was reported.</p>';
+    if (lost) $('briefSurvived').insertAdjacentHTML('beforeend',
+      `<p>Lost support: ${sc.lost.slice(0, 5).map(w => esc(`${w.source} · ${w.predicate} · ${w.target}`)).join('; ')}.</p>`);
+    if (sc.claims) $('briefSurvived').insertAdjacentHTML('beforeend',
+      `<p class="muted">Casefile ${esc(sc.claims.casefile)}: ${esc(String(sc.claims.claims_linked))} of ${esc(String(sc.claims.claims_seen))} claims linked as counterfactual premises.` +
+      ((sc.claims.skipped || []).length
+        ? ` Not tested: ${sc.claims.skipped.slice(0, 6).map(k => esc(k.id)).join(', ')}.`
+        : '') + '</p>');
+    if (sc.preview_base) $('briefSurvived').insertAdjacentHTML('beforeend',
+      `<p class="muted">Evidence pin <code>${esc(sc.preview_base)}</code></p>`);
+  }
+
+  const flowView = JSON.stringify([state.viewEpoch, live]);
+  if (briefFlowView?.key !== flowView) {
+    briefFlowView = { key: flowView };
+    $('briefDecisions').textContent = live ? 'Loading proposal status…' : 'Proposal status is live only.';
+    if (live) loadBriefProposals(briefFlowView);
+  }
+}
+
+async function loadBriefProposals(view) {
+  try {
+    const flows = await rpc('physis.flow.list', {});
+    if (briefFlowView !== view) return;
+    const proposals = (flows.proposals || []).slice(0, 3);
+    $('briefDecisions').innerHTML = proposals.length
+      ? `<ul>${proposals.map(f => `<li class="mono">${esc(short(f.target, 50))}
+          <br><span class="muted">${esc(f.status)}${f.scenario != null ? ' · scenario ' + esc(String(f.scenario)) : ''}</span></li>`).join('')}</ul>
+         <p class="muted">From physis.flow.list. Status alone does not prove an outcome.</p>`
+      : '<p>No proposals returned for this world.</p>';
+  } catch (e) {
+    if (briefFlowView === view) $('briefDecisions').textContent = 'Proposal status unavailable: ' + e.message;
+  }
+}
+
+// ── Proposals: the write queue an agent fills and a human releases ────────
+// Approving is two deliberate acts (click, then confirm) because it writes to
+// the canonical world. Verify is the part that does not trust either party: it
+// re-hashes the target file and reports MATCH or DIVERGED.
+async function loadFlows() {
+  const out = $('flowOut');
+  $('flowStatus').textContent = 'loading…';
+  try {
+    const sc = await rpc('physis.flow.list', {});
+    const rows = (sc.proposals || []).map(p => `<tr data-token="${esc(p.token)}">
+      <td class="mono">${esc(p.token)}</td>
+      <td data-status>${esc(p.status)}</td>
+      <td class="mono" title="${esc(p.reason || '')}">${esc(p.target)}</td>
+      <td class="mono">${esc(p.proposer || 'unattributed')}${p.scenario ? ' · scenario ' + esc(String(p.scenario)) : ''}</td>
+      <td><button class="ghost" data-act="approve">Approve</button>
+          <button class="ghost" data-act="verify">Verify</button></td>
+      <td class="mono" data-verdict></td>
+    </tr>`).join('');
+    out.hidden = false;
+    out.innerHTML = rows
+      ? `<table><thead><tr><th>token</th><th>status</th><th>target</th><th>asked by</th><th></th><th>verdict</th></tr></thead><tbody>${rows}</tbody></table>`
+      : '<p class="muted">no proposals.</p>';
+    $('flowStatus').textContent = (sc.proposals || []).length + ' proposal(s)';
+  } catch (e) {
+    $('flowStatus').textContent = 'error: ' + e.message;
+    setStatus('proposals error: ' + e.message, true);
+  }
+}
+
+function flowNote(token, text, bad) {
+  const cell = document.querySelector(`#flowOut tr[data-token="${token}"] td[data-verdict]`);
+  if (cell) cell.innerHTML = `<span class="${bad ? 'err' : 'muted'}">${esc(text)}</span>`;
+}
+
+function flowStatusCell(token, text) {
+  const cell = document.querySelector(`#flowOut tr[data-token="${token}"] td[data-status]`);
+  if (cell) cell.textContent = text;
+}
+
+async function approveFlow(token) {
+  if (!confirm('Execute proposal ' + token + '? This writes to the world.')) return;
+  flowNote(token, 'executing…');
+  try {
+    const sc = await rpc('physis.flow.approve', { token, confirm: true });
+    if (!sc.executed) { flowNote(token, 'not executed', true); return; }
+    flowStatusCell(token, String(sc.status || 'executed'));
+    // Never report success from the approval: ask the file.
+    const v = await rpc('physis.flow.verify', { token });
+    flowNote(token, String(v.verdict), v.verdict !== 'MATCH');
+    load({ reset: true });
+  } catch (e) {
+    flowNote(token, 'refused: ' + e.message, true);
+  }
+}
+
+async function verifyFlow(token) {
+  flowNote(token, 'verifying…');
+  try {
+    const v = await rpc('physis.flow.verify', { token });
+    flowNote(token, String(v.verdict) + (v.reason ? ' (' + v.reason + ')' : ''), v.verdict !== 'MATCH');
+  } catch (e) {
+    flowNote(token, 'unverifiable: ' + e.message, true);
+  }
+}
+
+function clearSelection() {
+  state.selectEpoch++;
+  state.selected = null;
+  state.selectedSeq = null;
+  updateAssist();
+  state.selectedRows = [];
+  state.selectedValues = null;
+  state.selectedContext = null;
+  state.selectedImpact = [];
+  history.replaceState(null, '', viewLink('world'));
+  renderInspector();
+  renderTimeline();
+  scheduleDraw();
+}
+
+$('btnSearch').addEventListener('click', doSearch);
+$('search').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+function invalidateConnection() {
+  state.viewEpoch++; state.loadEpoch++; state.graphEpoch++; state.selectEpoch++; state.providerEpoch++;
+  state.loading = false;
+  state.providers = []; state.rows = []; state.objects.clear(); state.subjects.clear(); state.relations = []; state.edges = [];
+  state.next = 0; state.withheld = 0; state.revision = ''; state.graphDone = false;
+  state.highest = 1; state.selectedSeq = null;
+  state.expanded.clear(); state.path = []; state.pathFrom = null; state.pathPick = false;
+  $('btnPath').setAttribute('aria-pressed', 'false');
+  state.selectedRows = []; state.selectedValues = null; state.selectedContext = null; state.selectedImpact = [];
+  state.hits = []; renderHits();
+  renderAll();
+  setStatus('Connection changed; refresh to load evidence.');
+}
+for (const id of ['url', 'token']) {
+  $(id).addEventListener('input', invalidateConnection);
+  $(id).addEventListener('change', () => { load({ reset: true }); });
+}
+$('clr').addEventListener('change', () => { invalidateConnection(); load({ reset: true }); });
+
+// Compact nav-side connection controls: one state, two faces. The nav inputs
+// write through to the header fields (and the same handlers) rather than
+// keeping a second copy of the connection that could drift.
+function renderConnState() {
+  const el = $('navConnState');
+  if (el) el.textContent = $('clr').value + ' · ' + ($('token').value ? 'token' : 'no token');
+}
+function syncConnCompact() {
+  $('nUrl').value = $('url').value;
+  $('nToken').value = $('token').value;
+  $('nClr').value = $('clr').value;
+  renderConnState();
+}
+$('navConn').addEventListener('click', syncConnCompact);
+for (const [id, target] of [['nUrl', 'url'], ['nToken', 'token']]) {
+  $(id).addEventListener('input', () => {
+    $(target).value = $(id).value;
+    invalidateConnection();
+    renderConnState();
+  });
+  $(id).addEventListener('change', () => {
+    $(target).value = $(id).value;
+    load({ reset: true });
+    renderConnState();
+  });
+}
+$('nClr').addEventListener('change', () => {
+  $('clr').value = $('nClr').value;
+  invalidateConnection();
+  load({ reset: true });
+  renderConnState();
+});
+$('navConnApply').addEventListener('click', () => {
+  load({ reset: true }).then(refreshProviderLine);
+  renderConnState();
+});
+for (const id of ['url', 'token']) $(id).addEventListener('input', renderConnState);
+$('clr').addEventListener('change', renderConnState);
+$('url').addEventListener('keydown', e => { if (e.key === 'Enter') load({ reset: true }); });
+$('btnFocusShare').addEventListener('click', shareFocus);
+$('btnRefresh').addEventListener('click', () => { load({ reset: true }).then(refreshProviderLine); });
+$('btnLive').addEventListener('click', () => { load({ reset: true, asOf: null }).then(refreshProviderLine); });
+$('btnFull').addEventListener('click', () => {
+  state.full = !state.full;
+  $('btnFull').setAttribute('aria-pressed', String(state.full));
+  $('btnFull').textContent = state.full ? 'Full on' : 'Full log';
+  load({ reset: true, full: state.full });
+});
+$('asof').addEventListener('input', () => {
+  $('asofLabel').textContent = '#' + $('asof').value + ' / #' + state.highest;
+});
+$('asof').addEventListener('change', () => load({ reset: true, asOf: Number($('asof').value) }));
+$('seqJump').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const n = Number($('seqJump').value);
+  if (!Number.isFinite(n)) return;
+  load({ reset: true, asOf: Math.max(0, Math.min(n, state.highest)) });
+});
+$('timelineFilter').addEventListener('input', () => renderTimeline(true));
+$('rows').addEventListener('scroll', () => {
+  if (TL.frame) return;
+  TL.frame = requestAnimationFrame(() => { TL.frame = 0; renderTimeline(); });
+});
+$('btnOlder').addEventListener('click', () => timelinePage(1));
+$('btnNewer').addEventListener('click', () => timelinePage(-1));
+$('rowGoto').addEventListener('keydown', e => {
+  if (e.key !== 'Enter') return;
+  const n = Number($('rowGoto').value);
+  if (!Number.isSafeInteger(n) || n < 0) return;
+  if (!timelineGotoSeq(n)) setStatus('row #' + n + ' is not in the loaded rows — jump the cut instead', true);
+});
+$('btnLogCancel').addEventListener('click', () => {
+  if (!state.loading || !state.full) return;
+  state.logCancelled = true;
+  setStatus('cancelling full-log crawl…');
+});
+$('btnRowClose').addEventListener('click', closeRowDrawer);
+$('btnGraphCancel').addEventListener('click', () => {
+  if (!state.hydrating) return;
+  state.graphCancelled = true;
+  setStatus('cancelling graph crawl…');
+});
+$('btnPath').addEventListener('click', () => setPathPick());
+$('mm').addEventListener('click', e => {
+  const map = $('mm')._map;
+  if (!map) return;
+  const rect = $('mm').getBoundingClientRect();
+  const wx = (e.clientX - rect.left - map.ox) / map.s;
+  const wy = (e.clientY - rect.top - map.oy) / map.s;
+  const wrap = $('cv').parentElement;
+  state.pan.x = wrap.clientWidth / 2 - wx * state.zoom;
+  state.pan.y = wrap.clientHeight / 2 - wy * state.zoom;
+  scheduleDraw();
+});
+
+$('btnList').addEventListener('click', () => {
+  state.listOn = !state.listOn;
+  $('btnList').setAttribute('aria-pressed', String(state.listOn));
+  $('listCount').textContent = state.listOn ? state.subjects.size + ' objects' : '';
+  if (state.listOn) renderList(); else $('list').innerHTML = '';
+  renderAll();
+});
+$('btnNote').addEventListener('click', appendNote);
+$('btnClaim').addEventListener('click', declareRelation);
+$('btnRetPreview').addEventListener('click', retractPreview);
+$('btnRetRecord').addEventListener('click', retractRecord);
+$('btnRevPreview').addEventListener('click', revokePreview);
+$('btnRevRecord').addEventListener('click', revokeRecord);
+// No event argument: a MouseEvent is truthy and would be read as an edge premise.
+$('btnWhatIf').addEventListener('click', () => runWhatIf());
+$('btnWhy').addEventListener('click', runWhy);
+$('wiPinEvidence').addEventListener('change', () => {
+  whyPin = null;
+  clearWhyReport();
+  $('wiStatus').textContent = $('wiPinEvidence').checked
+    ? 'Run Why? to pin the evidence.' : 'Evidence pin off.';
+});
+$('btnWiDiscard').addEventListener('click', discardPreview);
+// Copy is local: it reads the box the last answer filled. It must not ask the
+// engine again, write anywhere, or take the report away.
+$('btnWiReceipt').addEventListener('click', () => {
+  const box = $('wiReceipt');
+  box.hidden = false;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(box.value).catch(() => {});
+  }
+  box.focus();
+  box.select();
+  $('wiStatus').textContent = 'receipt ready';
+});
+$('btnBrief').addEventListener('click', openBrief);
+$('btnBriefClose').addEventListener('click', closeBrief);
+$('briefing').addEventListener('cancel', e => { e.preventDefault(); closeBrief(); });
+$('briefLenses').innerHTML = LENSES.map(l => `<button class="ghost" data-lens="${l.id}">${esc(l.label)}</button>`).join('');
+$('briefLenses').addEventListener('click', e => {
+  const button = e.target.closest('button[data-lens]');
+  if (button) { briefLens = button.dataset.lens; renderLenses(); }
+});
+$('briefObject').addEventListener('change', () => {
+  const id = $('briefObject').value;
+  if (id) selectSubject(id);
+  else clearSelection();
+});
+$('briefPremise').addEventListener('change', () => { briefResult = null; renderBrief(); });
+$('briefCasefile').addEventListener('input', renderBrief);
+$('btnBriefChallenge').addEventListener('click', challengeBrief);
+$('btnBriefDiscard').addEventListener('click', () => {
+  briefRequest = briefResult = null;
+  renderBrief();
+  $('btnBriefChallenge').focus();
+});
+$('btnFlows').addEventListener('click', loadFlows);
+$('flowOut').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  const row = btn && btn.closest('tr[data-token]');
+  if (!row) return;
+  const token = row.dataset.token;
+  if (btn.dataset.act === 'approve') approveFlow(token);
+  else verifyFlow(token);
+});
+$('btnAsk').addEventListener('click', () => askAssistant());
+
+document.addEventListener('keydown', e => {
+  if ($('briefing').open) return;
+  if (e.target && e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '/') {
+    e.preventDefault();
+    $('search').focus();
+    $('search').select();
+  } else if (e.key === 'Escape') {
+    if (!$('rowDrawer').hidden) closeRowDrawer();
+    else if (state.path.length || state.pathPick) setPathPick(false);
+    else if (state.selected) clearSelection();
+    else $('search').blur();
+  } else if (e.key === 'j' || e.key === 'k') {
+    e.preventDefault();
+    timelineStep(e.key === 'j' ? 1 : -1);
+  } else if (e.key === 'd' && (TL.rows || []).length) {
+    e.preventDefault();
+    openRowDrawer(TL.rows[TL.cursor]);
+  } else if (e.key === 'p') {
+    e.preventDefault();
+    setPathPick();
+  } else if (e.key === 'f' && state.selected) {
+    const n = state.subjects.get(state.selected);
+    if (n && Number.isFinite(n.x) && Number.isFinite(n.y)) {
+      const wrap = $('cv').parentElement;
+      state.pan.x = wrap.clientWidth / 2 - n.x * state.zoom;
+      state.pan.y = wrap.clientHeight / 2 - n.y * state.zoom;
+      scheduleDraw();
+    }
+  } else if (e.key === 'g') {
+    $('cv').focus();
+  }
+});
+
+$('cv').addEventListener('mousedown', e => {
+  state.drag = { x: e.clientX, y: e.clientY, px: state.pan.x, py: state.pan.y };
+});
+window.addEventListener('mouseup', () => { state.drag = null; });
+$('cv').addEventListener('mousemove', e => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  if (state.drag) {
+    state.pan.x = state.drag.px + (e.clientX - state.drag.x);
+    state.pan.y = state.drag.py + (e.clientY - state.drag.y);
+    scheduleDraw();
+    return;
+  }
+  const n = pick(e.clientX - rect.left, e.clientY - rect.top);
+  state.hover = n ? n.id : null;
+  const tip = $('tip');
+  if (n) {
+    tip.style.display = 'block';
+    tip.style.left = Math.min(e.clientX - rect.left + 12, rect.width - 340) + 'px';
+    tip.style.top = (e.clientY - rect.top + 12) + 'px';
+    tip.innerHTML = `<b>${esc(short(n.id, 90))}</b><br>${esc(n.kind)} · ${n.rows} row(s) · degree ${n.degree}`;
+  } else {
+    tip.style.display = 'none';
+  }
+  scheduleDraw();
+});
+$('cv').addEventListener('mouseleave', () => { $('tip').style.display = 'none'; state.hover = null; scheduleDraw(); });
+$('cv').addEventListener('click', e => {
+  if (state.drag) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const n = pick(e.clientX - rect.left, e.clientY - rect.top);
+  if (!n) return;
+  if (state.pathPick) { pickPathNode(n.id); return; }
+  const again = state.selected === n.id;
+  selectSubject(n.id);
+  // One hop in, or collapse it when the same node is clicked again.
+  state.expanded.clear();
+  if (!again) state.expanded.add(n.id);
+  state.layoutKey = '';
+  scheduleDraw();
+});
+$('cv').addEventListener('wheel', e => {
+  e.preventDefault();
+  state.zoom = Math.min(2.8, Math.max(0.45, state.zoom * (e.deltaY < 0 ? 1.1 : 0.9)));
+  scheduleDraw();
+}, { passive: false });
+window.addEventListener('resize', () => { draw(); renderTimeline(true); });
+
+setInterval(() => { if (state.asOf == null && !state.loading) load(); }, 6000);
+window.addEventListener('hashchange', () => {
+  const m = location.hash.match(/^#subject=(.+)$/);
+  if (m) selectSubject(decodeURIComponent(m[1]));
+  else clearSelection();
+});
+const initialParams = new URLSearchParams(location.search);
+const initialClearance = initialParams.get('clearance');
+if (['public', 'internal', 'restricted', 'secret'].includes(initialClearance)) $('clr').value = initialClearance;
+const initialAsOf = initialParams.get('asof');
+if (initialAsOf !== null && /^\d+$/.test(initialAsOf) && Number.isSafeInteger(Number(initialAsOf))) state.asOf = Number(initialAsOf);
+if (initialParams.get('full') === '1') {
+  state.full = true;
+  $('btnFull').setAttribute('aria-pressed', 'true');
+  $('btnFull').textContent = 'Full on';
+}
+const deepSubject = initialParams.get('subject') || new URLSearchParams(location.hash.slice(1)).get('subject');
+const initialSeq = initialParams.get('seq');
+const deepSeq = initialSeq !== null && /^\d+$/.test(initialSeq) ? Number(initialSeq) : null;
+// Keep only navigation context in URLs; bearer credentials are entered in memory.
+history.replaceState(null, '', viewLink('world'));
+syncConnCompact();
+const initialViewEpoch = state.viewEpoch;
+// A deep link is an explicit instruction: the shared focus is still shown, but
+// it does not get to overwrite the object the URL asked for.
+state.deepLink = !!deepSubject;
+load({ reset: true }).then(() => {
+  if (deepSubject && initialViewEpoch === state.viewEpoch) selectSubject(decodeURIComponent(deepSubject), deepSeq);
+  refreshProviderLine();
+});
+</script>
+</body>
+</html>

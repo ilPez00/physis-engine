@@ -1,0 +1,11 @@
+[package]
+name = "physis-geo"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Bounded geo query for the situational map: one row per source object, as-of capable."
+
+[dependencies]
+serde = { workspace = true }
+chrono = { workspace = true }
+serde_json = { workspace = true }

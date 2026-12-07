@@ -1,0 +1,20 @@
+{
+  "input": {
+    "clauses": [
+      {
+        "id": "o1",
+        "kind": "obligation",
+        "requires": [],
+        "text": "payment net 30"
+      }
+    ],
+    "failed": []
+  },
+  "output": {
+    "breach_paths": [],
+    "dangling_conditions": [],
+    "unconditional_obligations": [
+      "o1"
+    ]
+  }
+}

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Settings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2394A3B8%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{--bg:#020617;--surface:#0F172A;--border:#334155;--fg:#F8FAFC;--muted:#94A3B8;--accent:#38BDF8;--ok:#22D3EE;--font-sans:"Fira Sans",system-ui;--font-mono:"Fira Code",monospace;--radius:6px}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);padding:14px;max-width:900px}
+  h1{font-family:var(--font-mono);font-size:1rem;color:var(--accent);margin:0 0 4px}
+  h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:18px 0 6px}
+  label{display:flex;flex-direction:column;gap:3px;font-size:.7rem;color:var(--muted)}
+  input,select,button,textarea{font-family:var(--font-mono);background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;min-height:34px;font-size:.76rem}
+  button{background:var(--accent);color:var(--bg);border:none;font-weight:600;cursor:pointer}
+  button.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+  .muted{color:var(--muted);font-size:.72rem}.mono{font-family:var(--font-mono)}
+  #status{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);min-height:1.2em}#status.err{color:#F43F5E}
+  #saved .kv{display:flex;gap:8px;font-family:var(--font-mono);font-size:.72rem;border-bottom:1px dashed var(--border);padding:3px 0}
+</style>
+</head>
+<body>
+<h1>PHYSIS // SETTINGS</h1>
+<div class="muted">Local settings live in <code>.physis-next/settings.json</code> (mode 600), never in the append-only log. Secret values are masked when read back.</div>
+<div id="status" role="status">not connected</div>
+<label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label>
+<button class="ghost" onclick="load(); loadActors(); loadCache()">Reconnect</button>
+
+<h2 data-tip="Server-side BYOK: the console never talks to a provider directly and never stores a key in the browser">LLM provider (server-side assistant + adapters)</h2>
+<div class="grid">
+  <label>Provider <input id="llm.provider" placeholder="openai | anthropic | deepseek | nvidia | ollama | …" data-tip="Must be a resolver preset id; validated by physis.provider.set"></label>
+  <label>Base URL <input id="llm.base_url" placeholder="https://api.example.com/v1" data-tip="Optional override; empty uses the preset base"></label>
+  <label>Model <input id="llm.model" placeholder="model id" data-tip="Optional override; empty uses the preset model"></label>
+  <label>API key <input id="llm.api_key" type="password" placeholder="sk-…" autocomplete="off" data-tip="Stored in .physis-next/settings.json (mode 600) — never echoed back"></label>
+  <label>Clearance cap
+    <select id="llm.clearance" data-tip="Maximum classification the assistant's context packet may include">
+      <option>public</option><option selected>internal</option><option>restricted</option><option>secret</option>
+    </select>
+  </label>
+  <label>Modalities <input id="llm.modalities" placeholder="text, vision, audio, tools" data-tip="Declared capabilities only; audio without a local transcriber is not supported"></label>
+</div>
+<div class="row" style="margin-top:8px">
+  <button id="btnSaveLlm" onclick="busy('btnSaveLlm', saveLlm)" data-tip="Write each non-empty field to the local settings file">Save provider</button>
+  <span class="muted">Credentials go only to the engine. Saving is not a provider/network check. Explicit Assistant requests may send evidence up to this cap; deterministic queries do not call a model. CLI harnesses use registered delegation, not an inferred HTTP endpoint.</span>
+</div>
+
+<h2>Operations defaults</h2>
+<div class="grid">
+  <label>Settings engine URL <input id="ops.engine_url" placeholder="same origin" data-tip="Explicit connection for this page; other consoles default to their own origin"></label>
+  <label>Default clearance
+    <select id="ops.clearance"><option>public</option><option selected>internal</option><option>restricted</option><option>secret</option></select>
+  </label>
+  <label>Fuel €/l <input id="ops.fuel_eur_l" type="number" step="0.01" placeholder="1.75" data-tip="Default fuel price for route cost"></label>
+</div>
+<div class="row" style="margin-top:8px">
+  <button id="btnSaveOps" onclick="busy('btnSaveOps', saveOps)" data-tip="Write the operations defaults">Save defaults</button>
+</div>
+
+<h2 data-tip="Derived from context receipts: runs, hits, hit rate, token estimates">Cache economics</h2>
+<div class="row">
+  <button class="ghost" onclick="loadCache()" data-tip="physis.cache_economics — heuristic token estimates, not billing">Refresh cache stats</button>
+  <span class="mono muted" id="cacheNote"></span>
+</div>
+<div id="cacheStats" class="mono muted" style="margin-top:4px">–</div>
+
+<h2>Actors — tokens and clearance</h2>
+<div class="row">
+  <input id="actorName" placeholder="actor name" style="width:140px" data-tip="Identity stored in actors.json">
+  <select id="actorClearance"><option>public</option><option selected>internal</option><option>restricted</option><option>secret</option></select>
+  <button class="ghost" onclick="addActor()" data-tip="Generate a token (shown once) and write actors.json (mode 600)">Add actor</button>
+</div>
+<div id="actorList" class="mono muted" style="margin-top:6px">–</div>
+<div class="muted" style="margin-top:4px">The engine reads actors.json at startup; restart after changes. Requests are capped to the actor's clearance.</div>
+
+<h2>Ask a test question (deterministic world answer, no model call)</h2>
+<div class="row">
+  <input id="askInput" placeholder="Search recorded evidence…" style="flex:1;min-width:280px" data-tip="Compiles a bounded engine context packet; no model call">
+  <button class="ghost" onclick="ask()" data-tip="Deterministic answer from the observation log">Ask</button>
+</div>
+<pre id="askOut" class="mono muted" style="white-space:pre-wrap;min-height:2em"></pre>
+
+<h2>Saved settings</h2>
+<div id="saved" class="mono"></div>
+
+<script>
+const cfg = k => document.getElementById(k);
+const engine = () => (cfg('ops.engine_url').value || location.origin || 'http://127.0.0.1:8911').replace(/\/$/, '');
+async function rpc(name, args, url) {
+  const headers = { 'Content-Type': 'application/json' }, token = cfg('token').value.trim(), id = Math.random();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let r;
+  try { r = await fetch((url || engine()).replace(/\/(?:mcp\/?)?$/, '') + '/mcp', { method:'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc:'2.0', id, method:'tools/call', params:{ name, arguments:args } }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  if (!j.result?.structuredContent) throw new Error('Engine returned no structured receipt.');
+  return j.result.structuredContent;
+}
+async function busy(id, fn){ const b=document.getElementById(id); const o=b.textContent; b.disabled=true; b.textContent='…';
+  try{ await fn(); } finally { b.disabled=false; b.textContent=o; } }
+function setStatus(t,err){const el=document.getElementById('status');el.textContent=t;el.className=err?'err':'';}
+const esc=s=>String(s ?? '').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+async function save(keys){
+  const saved = [];
+  for (const k of keys) {
+    const v = cfg(k).value.trim(); if (!v) continue;
+    try { await rpc('physis.settings.set', { key: k, value: v }); }
+    finally { if (cfg(k).type === 'password') cfg(k).value = ''; }
+    saved.push(k);
+  }
+  setStatus(saved.length ? 'saved: ' + saved.join(', ') + ' (secrets masked on read)' : 'nothing to save');
+  load();
+}
+async function saveLlm(){
+  const id = cfg('llm.provider').value.trim();
+  if (!id) { setStatus('provider id is required (one of the resolver presets)', true); return; }
+  const args = { id };
+  for (const [field, key] of [['llm.base_url','base_url'],['llm.model','model'],['llm.api_key','key'],['llm.timeout_secs','timeout_secs']]) {
+    const v = cfg(field).value.trim(); if (v) args[key] = v;
+  }
+  const clearance = cfg('llm.clearance').value.trim(); if (clearance) args.clearance = clearance;
+  const mods = cfg('llm.modalities').value.trim(); if (mods) args.modalities = mods;
+  try {
+    const sc = await rpc('physis.provider.set', args);
+    setStatus('saved ' + id + ' · key ' + (sc.key_set ? 'set' : 'missing') + ' (secrets masked on read)');
+    load();
+  } catch (e) { setStatus('provider save failed: ' + e.message, true); }
+}
+async function saveOps(){ return save(['ops.engine_url','ops.clearance','ops.fuel_eur_l']); }
+async function load(){
+  try{
+    const sc = await rpc('physis.settings.get', {});
+    const rows = sc.settings || [];
+    document.getElementById('saved').innerHTML = rows.length ? rows.map(r =>
+      `<div class="kv"><span style="min-width:180px">${esc(r.key)}</span><span>${r.secret?'[masked]':esc(r.value)}</span>${r.secret?'<span class="muted">secret</span>':''}</div>`).join('') : '<div class="muted">no settings saved yet</div>';
+    for (const r of rows) {
+      if (r.key === 'ops.engine_url') continue; // Saved engine data must not redirect bearer credentials.
+      const el = cfg(r.key); if (!el) continue;
+      if (r.secret || el.type === 'password') { el.placeholder = 'set — enter to replace'; el.value = ''; } else el.value = r.value;
+    }
+    setStatus('connected · ' + rows.length + ' setting(s)');
+  }catch(e){ setStatus('error: ' + e.message, true); }
+}
+async function loadCache(){
+  try {
+    const sc = await rpc('physis.cache_economics', {});
+    document.getElementById('cacheStats').textContent =
+      `receipts: ${sc.receipts ?? 'unavailable'} · cache hits: ${sc.cache_hits ?? 'unavailable'} (${Number.isFinite(sc.hit_rate)?(sc.hit_rate*100).toFixed(0)+'%':'unavailable'}) · selected tokens: ~${sc.selected_tokens ?? 'unavailable'} · saved tokens: ~${sc.saved_tokens ?? 'unavailable'} · invalidated: ${sc.invalidated ?? 'unavailable'}`;
+    document.getElementById('cacheNote').textContent = sc.note || '';
+  } catch (e) { document.getElementById('cacheStats').textContent = 'error: ' + e.message; }
+}
+async function loadActors(){
+  try{
+    const sc = await rpc('physis.actor.manage', { op: 'list' });
+    document.getElementById('actorList').innerHTML = (sc.actors||[]).map(a =>
+      `<div class="kv"><span style="min-width:140px">${esc(a.actor)}</span><span>${esc(a.clearance)}</span><span>[masked]</span></div>`).join('') || 'no actors';
+  }catch(e){ document.getElementById('actorList').textContent = 'error: ' + e.message; }
+}
+async function addActor(){
+  const actor = document.getElementById('actorName').value.trim();
+  if (!actor) return;
+  const sc = await rpc('physis.actor.manage', { op:'add', actor, clearance: document.getElementById('actorClearance').value });
+  if (sc.error) { setStatus('error: ' + sc.error, true); return; }
+  document.getElementById('actorName').value = '';
+  document.getElementById('actorList').textContent = 'new token (copy now): ' + sc.token;
+  setStatus('Actor added. Copy token now; refresh actor list only after copying.');
+}
+async function ask(){
+  const q = document.getElementById('askInput').value.trim(); if (!q) return;
+  try{
+    const sc = await rpc('physis.context_stats', { query: q, budget: 800 });
+    document.getElementById('askOut').textContent = JSON.stringify(sc, null, 2);
+  }catch(e){ document.getElementById('askOut').textContent = 'error: ' + e.message; }
+}
+load();
+loadActors();
+loadCache();
+</script>
+</body>
+</html>

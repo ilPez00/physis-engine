@@ -1,0 +1,31 @@
+{
+  "input": {
+    "interactions": [
+      {
+        "from": "anna",
+        "to": "bruno",
+        "weight": 1.0
+      }
+    ],
+    "min_strength": 0.5
+  },
+  "output": {
+    "fading": [
+      {
+        "a": "anna",
+        "b": "bruno",
+        "reciprocity": 0.0,
+        "strength": 1.0
+      }
+    ],
+    "strengthening": [],
+    "ties": [
+      {
+        "a": "anna",
+        "b": "bruno",
+        "reciprocity": 0.0,
+        "strength": 1.0
+      }
+    ]
+  }
+}

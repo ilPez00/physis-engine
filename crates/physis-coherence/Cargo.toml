@@ -1,0 +1,11 @@
+[package]
+name = "physis-coherence"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Belief-consistency over the observation log: nodes with provenance, pairwise support/contradiction, and a fold that refuses what it cannot justify."
+
+[dependencies]
+physis-kernel = { workspace = true }
+serde = { workspace = true }
+chrono = { workspace = true }

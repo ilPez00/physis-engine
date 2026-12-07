@@ -1,0 +1,30 @@
+{
+  "input": {
+    "choices": [
+      {
+        "over": "ship now",
+        "under": "delay for more tests"
+      }
+    ]
+  },
+  "output": {
+    "cycles": [],
+    "preferences": [
+      {
+        "margin": 1,
+        "over": "ship now",
+        "under": "delay for more tests"
+      }
+    ],
+    "ranking": [
+      {
+        "option": "ship now",
+        "score": 1
+      },
+      {
+        "option": "delay for more tests",
+        "score": -1
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+[package]
+name = "physis-projection"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Projection trait + BM25 implementation behind interface. Regenerable from observations."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-config = { workspace = true }
+physis-query = { workspace = true }
+physis-discover = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+sha2 = { workspace = true }
+native-tls = { workspace = true }
+
+[features]
+# HTTP embedder backends (ollama / OpenAI-compatible). Default-off: offline
+# CI never opens a socket. Enable with --features embed-http.
+embed-http = []
+# Chat-completion backends (ollama /api/chat, OpenAI-compatible
+# /chat/completions) for callers that need judgement, not vectors (the
+# interview quiz grader). Default-off for the same reason.
+llm-http = []

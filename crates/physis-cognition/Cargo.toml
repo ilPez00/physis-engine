@@ -1,0 +1,43 @@
+[package]
+name = "physis-cognition"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "System One cognitive architecture: DecisionEngine trait, Tier-0 deterministic engines, escalation cascade."
+
+[dependencies]
+physis-kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+# Tier-1 local embedding backend (WO-3). These dependencies are OPTIONAL and only
+# activated by the `embed-local` feature so the default dependency surface
+# stays `physis-kernel/serde/serde_json/anyhow` (see
+# tests/invariants/cognition_bounds.rs). physis-config locates model files;
+# physis-projection is required to impl
+# the `Embed` trait + reuse `semantic_self_test`/`cosine` (Law 4: no parallel
+# implementations). No cycle: projection never depends on cognition.
+physis-projection = { workspace = true, optional = true }
+physis-config = { workspace = true, optional = true }
+candle-core = { workspace = true, optional = true }
+candle-nn = { workspace = true, optional = true }
+candle-transformers = { workspace = true, optional = true }
+tokenizers = { workspace = true, optional = true }
+
+[features]
+# Tier-1 local embedding backend (WO-3): activates candle/tokenizers + the
+# projection Embed trait. Default-OFF — default `cargo test` never downloads or
+# loads a model (Law 19). Model/weight loading is from local files only; see
+# crates/physis-cognition/src/embed.rs.
+embed-local = ["dep:physis-projection", "dep:physis-config", "dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:tokenizers"]
+# Tier-2 local causal logit scorer (WO-4): activates the candle/tokenizers
+# optional deps already declared above. Default-OFF (Law 19). SmolLM2-135M
+# weights are loaded from local disk only — see crates/physis-cognition/src/causal.rs.
+causal-local = ["dep:candle-core", "dep:candle-nn", "dep:candle-transformers", "dep:tokenizers"]
+
+[dev-dependencies]
+# Test/bench only: reads the workspace observation log and resolves model
+# cache dirs behind `embed-local`. The default build's dependency surface stays
+# kernel-only (tests/invariants/cognition_bounds.rs).
+physis-store = { workspace = true }
+physis-config = { workspace = true }

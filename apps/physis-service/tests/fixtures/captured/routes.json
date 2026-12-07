@@ -1,0 +1,1569 @@
+{
+  "api_v1_embedder": {
+    "degraded": false,
+    "dim": 768,
+    "kind": "bge-base",
+    "self_test": true,
+    "semantic": true
+  },
+  "api_v1_machines": {
+    "machines": [
+      {
+        "modality": "timed events",
+        "name": "chronos",
+        "primitive": "rhythm (recurrence)",
+        "status": "live"
+      },
+      {
+        "modality": "geotagged waypoints",
+        "name": "topos",
+        "primitive": "place / region (recurring)",
+        "status": "live"
+      },
+      {
+        "modality": "notes (pitches)",
+        "name": "harmony",
+        "primitive": "interval / motif",
+        "status": "live"
+      },
+      {
+        "modality": "dialogue statements",
+        "name": "elenchus",
+        "primitive": "claim / warrant / rebuttal",
+        "status": "live"
+      },
+      {
+        "modality": "contract clauses",
+        "name": "lex",
+        "primitive": "obligation / right / condition",
+        "status": "live"
+      },
+      {
+        "modality": "training sessions",
+        "name": "soma",
+        "primitive": "effort / recovery / drift",
+        "status": "live"
+      },
+      {
+        "modality": "social interactions",
+        "name": "polis",
+        "primitive": "affinity / reciprocity tie",
+        "status": "live"
+      },
+      {
+        "modality": "physical readings",
+        "name": "empedocles",
+        "primitive": "element (earth/air/fire/water)",
+        "status": "live"
+      },
+      {
+        "modality": "directed reaches",
+        "name": "erosp",
+        "primitive": "longing (Penia/Poros)",
+        "status": "live"
+      },
+      {
+        "modality": "directed reaches",
+        "name": "erosa",
+        "primitive": "conquest (Ares/Aphrodite)",
+        "status": "live"
+      },
+      {
+        "modality": "source files",
+        "name": "techne",
+        "primitive": "capability / dependency",
+        "status": "live"
+      },
+      {
+        "modality": "visual primitives",
+        "name": "euclid",
+        "primitive": "polygon (vertices)",
+        "status": "live"
+      },
+      {
+        "modality": "transactions",
+        "name": "plutos",
+        "primitive": "value flow (recurring)",
+        "status": "live"
+      },
+      {
+        "modality": "pairwise choices",
+        "name": "krisis",
+        "primitive": "preference (A > B)",
+        "status": "live"
+      },
+      {
+        "modality": "affect episodes",
+        "name": "pathos",
+        "primitive": "affect (valence x arousal)",
+        "status": "live"
+      },
+      {
+        "modality": "colors",
+        "name": "chroma",
+        "primitive": "color relation (wheel)",
+        "status": "live"
+      },
+      {
+        "modality": "trajectories",
+        "name": "kinesis",
+        "primitive": "motion gestalt (reach/gait)",
+        "status": "live"
+      },
+      {
+        "modality": "lean proof obligations",
+        "name": "apodeixis",
+        "primitive": "verdict (certified / refuted)",
+        "status": "live"
+      }
+    ]
+  },
+  "api_v1_semiotic_grid": {
+    "cells": [
+      {
+        "activation": 1.500000238418579,
+        "domain": "HEAL",
+        "entries": [
+          "Incident Response",
+          "Adventure",
+          "Human Rights",
+          "Punctum",
+          "Qualisign",
+          "Incident Response",
+          "Strength Push",
+          "Inner Growth",
+          "Body & Fitness",
+          "Nutrition & Diet",
+          "Emotive",
+          "Strength Training",
+          "Allenamento Fisico",
+          "Endurance Sports",
+          "Alimentazione Sana"
+        ],
+        "mode": "LIFT"
+      },
+      {
+        "activation": 3.7999985218048096,
+        "domain": "HEAL",
+        "entries": [
+          "Terminal Object",
+          "Episodic Memory",
+          "Energy Storage",
+          "Coolant & Lubrication",
+          "Mental Balance",
+          "Rest & Recovery",
+          "Lock & Concurrency",
+          "Mindfulness & Meditation",
+          "Meditation",
+          "Recovery & Sleep",
+          "Working Memory",
+          "Thermal Management",
+          "Introspection",
+          "Riposo e Recupero",
+          "Semantic Memory",
+          "Self-Reflection in Relating",
+          "Power Regulation",
+          "Saving",
+          "Deep Recovery",
+          "Endomorphism",
+          "Backup & Recovery",
+          "Backup & Recovery",
+          "Relaxation Travel",
+          "Identity",
+          "Agent State",
+          "Mental Wellbeing",
+          "Counit of Adjunction",
+          "Reflection & Synthesis",
+          "Right Adjoint",
+          "Review & Reflection",
+          "Firstness",
+          "Sealing & Protection",
+          "Listening & Analysis",
+          "Inventory Control",
+          "Memorizer",
+          "Valve & Regulator",
+          "EMC & Shielding",
+          "Synchronic"
+        ],
+        "mode": "REST"
+      },
+      {
+        "activation": 3.7999985218048096,
+        "domain": "HEAL",
+        "entries": [
+          "Error Recovery",
+          "Forgetful Functor",
+          "Mobility & Stretching",
+          "Vocabulary Building",
+          "Thermal Zone Monitoring",
+          "Cybernetics",
+          "Level Monitoring",
+          "Log & Journal",
+          "Incident Response",
+          "Flow Monitoring",
+          "Thermodynamics",
+          "Goods Receiving",
+          "Reactive Agent",
+          "Embodied Cognition",
+          "Energy Management",
+          "Winter Sports",
+          "Incident Detection",
+          "Preservation",
+          "Health & Longevity",
+          "Real-Time Systems",
+          "Camminata Salutare",
+          "Battery Management",
+          "Changeover",
+          "Thermochemistry",
+          "Cleaning",
+          "Secrets Management",
+          "Replication & Validation",
+          "Control Systems",
+          "Steady Cardio",
+          "Nature Connection",
+          "Chip Management",
+          "Spaced Repetition",
+          "Process Control",
+          "Escalation Handling",
+          "Deviance & Control",
+          "PLC & Industrial Control",
+          "Injury Rehab",
+          "Monitoring & Observability"
+        ],
+        "mode": "WALK"
+      },
+      {
+        "activation": 4.799997806549072,
+        "domain": "HEAL",
+        "entries": [
+          "Cura e Terapia",
+          "Payroll",
+          "Debugging",
+          "Environmental Condition",
+          "Control Theory",
+          "Expense Report",
+          "Hydration & Metabolism",
+          "Nuclear Physics",
+          "Data Privacy",
+          "Physiology",
+          "Regulatory Compliance",
+          "Power Draw",
+          "Support Ticket",
+          "Pressure Regulation",
+          "Immunology",
+          "Environmental Engineering",
+          "Cryptography",
+          "Safety Interlock",
+          "Security & Access",
+          "Data Cleaning",
+          "Drug Delivery",
+          "Help Desk",
+          "Renewable Energy",
+          "Machine Health State",
+          "Monetary Economics",
+          "Run the Session",
+          "Medical Care",
+          "Security Hardening",
+          "Editing & Revision",
+          "Debt Management",
+          "Security Engineering",
+          "Alarm Categorization",
+          "Cardio",
+          "Expense Management",
+          "Process Safety",
+          "Hiking & Trekking",
+          "Power Engineering",
+          "Lab Management",
+          "Safety Systems",
+          "Conservation",
+          "Power Electronics",
+          "Criminal Justice",
+          "Repairs",
+          "Access Management",
+          "Conflict Resolution",
+          "Conflict & Security",
+          "Time & Attendance",
+          "Cache & Buffer"
+        ],
+        "mode": "WORK"
+      },
+      {
+        "activation": 1.3000001907348633,
+        "domain": "HEAL",
+        "entries": [
+          "Romance & Intimacy",
+          "Healthy Meal Creation",
+          "Forestry",
+          "Wellness Ritual",
+          "Botany",
+          "Biomaterials",
+          "Gardening & Nature",
+          "Refactoring",
+          "Personal Hygiene",
+          "Cell Biology",
+          "Biochemistry",
+          "Astrobiology",
+          "Design a Regimen"
+        ],
+        "mode": "CREATE"
+      },
+      {
+        "activation": 1.600000262260437,
+        "domain": "HEAL",
+        "entries": [
+          "Predictive Maintenance",
+          "First Aid & Safety",
+          "Yoneda Lemma",
+          "Vibrations",
+          "Fitness Form Learning",
+          "Medical Anthropology",
+          "Modal Reasoning",
+          "Quality Check",
+          "Body Knowledge",
+          "Reflector",
+          "Meta-Learning",
+          "Project Retrospective",
+          "Self-Awareness",
+          "Consciousness",
+          "Codomain",
+          "Health Education"
+        ],
+        "mode": "LEARN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Overtrain Breakdown"
+        ],
+        "mode": "DESTROY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Body Awareness"
+        ],
+        "mode": "SENSE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Coach the Body"
+        ],
+        "mode": "GUIDE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Active Play"
+        ],
+        "mode": "PLAY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Plan the Regimen"
+        ],
+        "mode": "BRAINSTORM"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Body Upkeep"
+        ],
+        "mode": "MAINTAIN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Commute and Travel"
+        ],
+        "mode": "MOVE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "HEAL",
+        "entries": [
+          "Schedule the Week"
+        ],
+        "mode": "PLAN"
+      },
+      {
+        "activation": 2.000000238418579,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Constitutional Law",
+          "Social Stratification",
+          "Power & Authority",
+          "Material Handling",
+          "Unit of Monad",
+          "Montaggio e Installazione",
+          "Heavy Build Push",
+          "Unit of Adjunction",
+          "Workpiece Fixturing",
+          "Payload & Cargo",
+          "Left Adjoint",
+          "Initial Object",
+          "Enriched Category",
+          "Structural Lifting",
+          "Gravitation",
+          "Finance & Fundraising",
+          "Free Functor",
+          "Monomorphism",
+          "Hoisting & Rigging",
+          "Secondness"
+        ],
+        "mode": "LIFT"
+      },
+      {
+        "activation": 1.1000001430511475,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Property Law",
+          "Infrastructure Standby",
+          "Decluttering Pause",
+          "Site Standby",
+          "Idle Maintenance",
+          "Winterizing & Storage",
+          "Fermo Impianto",
+          "Cone",
+          "Object",
+          "Build Platform & Bed",
+          "Workshop Wind-Down"
+        ],
+        "mode": "REST"
+      },
+      {
+        "activation": 1.9000003337860107,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Habit Building",
+          "Development Economics",
+          "Kitchen Organization",
+          "Data Pipelines",
+          "Operations",
+          "Adventure & Risk",
+          "Self-Organization",
+          "Kleisli Category",
+          "Active Learning",
+          "Emergent Agent",
+          "Dependency Management",
+          "Budgeting",
+          "Sinsign",
+          "Trasferta e Sopralluogo",
+          "Version Control",
+          "Syntagmatic",
+          "Task Management",
+          "Steady Upkeep",
+          "Isomorphism"
+        ],
+        "mode": "WALK"
+      },
+      {
+        "activation": 4.999997615814209,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Travel Booking",
+          "Switch & Router",
+          "Persistence & Index",
+          "Social Structure",
+          "Governance",
+          "General Systems Theory",
+          "Task Management",
+          "Invoicing",
+          "Seasonal Maintenance",
+          "Code",
+          "DevOps",
+          "Milestone Tracking",
+          "Purchase Order",
+          "Workshop & Tools",
+          "Database Theory",
+          "Workflow Chain",
+          "Course Completion",
+          "Monad Algebra",
+          "Material Feed",
+          "Syntax",
+          "Agent Organization",
+          "Home Infrastructure",
+          "Firmware Engineering",
+          "Booking & Logistics",
+          "Wiring Diagram",
+          "Coequalizer",
+          "Testing",
+          "Resource Management",
+          "Public Finance",
+          "Manutenzione Industriale",
+          "Access Control",
+          "Database Engineering",
+          "PDCA Cycle",
+          "Maintenance Request",
+          "Operations Research",
+          "Optimization",
+          "Common Law",
+          "Model Evaluation",
+          "Startup Sequence",
+          "Production & Mixing",
+          "Dicisign",
+          "Plot Structure",
+          "Impiantistica",
+          "Build Execution",
+          "Commuting Diagram",
+          "Langue",
+          "Cloud Resource Management",
+          "IP Management",
+          "Tool Result",
+          "Policy Management"
+        ],
+        "mode": "WORK"
+      },
+      {
+        "activation": 7.799994945526123,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "String Diagram",
+          "Geometry",
+          "Tool Composition",
+          "Employee Onboarding",
+          "Embedded Systems",
+          "Document Collaboration",
+          "Abductive Reasoning",
+          "Resource Planning",
+          "Composition",
+          "Worldbuilding",
+          "Environment & Home",
+          "Organization",
+          "Automotive Engineering",
+          "Chassis & Suspension",
+          "Machine Design",
+          "Containerization",
+          "Set Theory",
+          "Infrastructure as Code",
+          "Customer Onboarding",
+          "Time Blocking",
+          "Programming Languages",
+          "Algebra",
+          "Knowledge Representation",
+          "Note-Taking",
+          "Brand Management",
+          "Organizzazione Spazi",
+          "Programming Paradigms",
+          "Frame & Chassis",
+          "Quarterly Planning",
+          "Hybrid Agent",
+          "Tool Change & Carousel",
+          "Design & Blueprint",
+          "Material Culture",
+          "Subculture",
+          "Type Theory",
+          "Meal Planning",
+          "Digital Art",
+          "Tool Creation",
+          "Quantum Engineering",
+          "Circuit Design",
+          "Ratio Facilis",
+          "Database Schema",
+          "Experiment Design",
+          "Structures & Materials",
+          "Structural Engineering",
+          "Systems Engineering",
+          "Horizontal Composition",
+          "Trip Planning",
+          "Data Structures",
+          "Inorganic Chemistry",
+          "Content Creation",
+          "Architecture Design",
+          "Pushout",
+          "Entrepreneurship",
+          "Morphology",
+          "Architecture Design",
+          "Intuitionistic Logic",
+          "Plant Design",
+          "Microservices",
+          "Digital Workspace",
+          "Space Design",
+          "Trip Planning",
+          "Retirement Planning",
+          "Impact & Legacy",
+          "PCB Design",
+          "Sustainable Systems",
+          "Geomorphology",
+          "Assistant Response",
+          "Developmental Biology",
+          "Computational Linguistics",
+          "Cryptography",
+          "Org Structure",
+          "Essentially Surjective Functor",
+          "Product",
+          "Contract Management",
+          "Actantial Model",
+          "Budget Planning",
+          "Presentation"
+        ],
+        "mode": "CREATE"
+      },
+      {
+        "activation": 0.5,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Trade Study",
+          "Systems Design Study",
+          "DIY Tutorial",
+          "Construction Training",
+          "Systems Building"
+        ],
+        "mode": "LEARN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Demolition"
+        ],
+        "mode": "DESTROY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Site Survey"
+        ],
+        "mode": "SENSE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Site Supervision"
+        ],
+        "mode": "GUIDE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Prototype Build"
+        ],
+        "mode": "PLAY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Design the Build"
+        ],
+        "mode": "BRAINSTORM"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Building Maintenance"
+        ],
+        "mode": "MAINTAIN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Haul and Transport"
+        ],
+        "mode": "MOVE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "CONSTRUCT",
+        "entries": [
+          "Project Scheduling"
+        ],
+        "mode": "PLAN"
+      },
+      {
+        "activation": 1.500000238418579,
+        "domain": "FABRICATE",
+        "entries": [
+          "Rotary Actuator",
+          "Performance Optimization",
+          "Home Improvement",
+          "Climbing",
+          "Investing",
+          "Propulsion & Thrust",
+          "Epimorphism",
+          "Actuator Systems",
+          "Model Training",
+          "Deep Work",
+          "Torque & Force",
+          "Production Sprint",
+          "Scaling",
+          "Cocone",
+          "Rheme"
+        ],
+        "mode": "LIFT"
+      },
+      {
+        "activation": 0.7000000476837158,
+        "domain": "FABRICATE",
+        "entries": [
+          "Material Resting",
+          "Line Downtime",
+          "Attesa di Produzione",
+          "Stack & Queue",
+          "Production Downtime",
+          "Craft Reset",
+          "Curing & Setting"
+        ],
+        "mode": "REST"
+      },
+      {
+        "activation": 3.699998617172241,
+        "domain": "FABRICATE",
+        "entries": [
+          "Material Transport",
+          "Collective Behavior",
+          "Diachronic",
+          "Assembly Line Flow",
+          "Axis & Positioning",
+          "Narrative Program",
+          "Complex Adaptive Systems",
+          "Biomechanics",
+          "Nutrition Tracking",
+          "Population Biology",
+          "Conveyors & Material Handling",
+          "Studio Errand",
+          "Gardening",
+          "Chaos Theory",
+          "Speed Monitoring",
+          "Machine Mode",
+          "Flight Mechanics",
+          "Dynamical Systems",
+          "Motor Control",
+          "Gantry & Kinematics",
+          "Agent Loop",
+          "Fluid Dynamics",
+          "System Updates",
+          "Hydrology",
+          "Swarm Intelligence",
+          "Pneumatics",
+          "Social Change",
+          "Timeline & Schedule",
+          "Supply Chain",
+          "Transportation Engineering",
+          "Steady Production",
+          "Harvesting & Scavenging",
+          "Hydraulic Engineering",
+          "Linear Actuator",
+          "Reinforcement Learning",
+          "Evolution",
+          "Fluid Mechanics"
+        ],
+        "mode": "WALK"
+      },
+      {
+        "activation": 4.699997901916504,
+        "domain": "FABRICATE",
+        "entries": [
+          "Utility-based Agent",
+          "Array & Vector",
+          "Manufacturing Processes",
+          "Production Throughput",
+          "Tool Invocation",
+          "Spindle & Tooling",
+          "Ship & Deploy",
+          "Career & Craft",
+          "Water Sports",
+          "Political Economy",
+          "Industrial Robotics",
+          "Labor Economics",
+          "Ocean Engineering",
+          "Deployment & Serving",
+          "CI/CD Pipelines",
+          "Financial Security",
+          "Compensation",
+          "Packaging Machinery",
+          "Clothing & Style",
+          "Cycle Time",
+          "OEE Metrics",
+          "Revenue Tracking",
+          "Goal-oriented Agent",
+          "Cooking Techniques",
+          "Campaign Management",
+          "Mechanics",
+          "Drawing Practice",
+          "Hydraulics",
+          "Income & Career",
+          "Waterjet Cutting",
+          "Automation & Systems",
+          "Executor",
+          "Tool Application",
+          "Data Engineering",
+          "Data Collection",
+          "Intentio Operis",
+          "Sprint Planning",
+          "Skill Practice",
+          "Output Publishing",
+          "Amministrazione e Contabilit\u00e0",
+          "Instrument Practice",
+          "Economic Anthropology",
+          "User Input",
+          "Wealth & Assets",
+          "Arithmetic",
+          "Produzione Officina",
+          "Separation Processes"
+        ],
+        "mode": "WORK"
+      },
+      {
+        "activation": 5.899996757507324,
+        "domain": "FABRICATE",
+        "entries": [
+          "Hobbies & Crafts",
+          "Additive Manufacturing",
+          "Propulsion",
+          "Synthetic Biology",
+          "Join of Monad",
+          "Reaction Engineering",
+          "Feature Engineering",
+          "Composition",
+          "Counterfactual Reasoning",
+          "Feature Implementation",
+          "Icon",
+          "Poetic",
+          "Polymer Chemistry",
+          "Writing Practice",
+          "Extrusion & Deposition",
+          "DIY Projects",
+          "Particle Physics",
+          "Connotation",
+          "Make & Compose",
+          "Colimit",
+          "Organic Chemistry",
+          "Visual Arts",
+          "Cultural Production",
+          "Aesthetics",
+          "Product Development",
+          "Coproduct",
+          "Volcanology",
+          "Laser Processing",
+          "Baking",
+          "Power Source",
+          "Cooking & Meal Prep",
+          "Folklore & Mythology",
+          "Nanotechnology",
+          "Robotics",
+          "Prototype Development",
+          "Culinary Arts",
+          "Vertical Composition",
+          "Storytelling",
+          "Molecular Biology",
+          "Deployment",
+          "Music & Performance",
+          "Signifier",
+          "Writing & Expression",
+          "Monad",
+          "Combinatorics",
+          "Lambda Calculus",
+          "Plasma Cutting",
+          "Vibro-Acoustic",
+          "Iconism",
+          "Drafting",
+          "Painting",
+          "User Interface Engineering",
+          "Acts of Service",
+          "Stellar Astronomy",
+          "Creazione Artigianale",
+          "Microelectronics",
+          "Secure Coding",
+          "Travel Documentation",
+          "EDM Machining"
+        ],
+        "mode": "CREATE"
+      },
+      {
+        "activation": 0.6000000238418579,
+        "domain": "FABRICATE",
+        "entries": [
+          "Recipe Study",
+          "Apprenticeship",
+          "Maker Practice",
+          "Technique Practice",
+          "Apprendistato di Mestiere",
+          "Maker Tutorial"
+        ],
+        "mode": "LEARN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Scrap and Recycle"
+        ],
+        "mode": "DESTROY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Quality Inspection"
+        ],
+        "mode": "SENSE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Shop Floor Lead"
+        ],
+        "mode": "GUIDE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Tinker and Prototype"
+        ],
+        "mode": "PLAY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Design the Part"
+        ],
+        "mode": "BRAINSTORM"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Machine Maintenance"
+        ],
+        "mode": "MAINTAIN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Material Handling"
+        ],
+        "mode": "MOVE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "FABRICATE",
+        "entries": [
+          "Production Planning"
+        ],
+        "mode": "PLAN"
+      },
+      {
+        "activation": 0.8000000715255737,
+        "domain": "BOND",
+        "entries": [
+          "Immersion",
+          "Family Bonds",
+          "Deepen Bonds",
+          "Performance",
+          "Team Building",
+          "Team Sports",
+          "Fastener & Joint",
+          "Play & Recreation"
+        ],
+        "mode": "LIFT"
+      },
+      {
+        "activation": 1.0000001192092896,
+        "domain": "BOND",
+        "entries": [
+          "Romance & Intimacy",
+          "Quality Time",
+          "Ceremony & Ritual",
+          "Phatic",
+          "Socialit\u00e0 e Amicizia",
+          "Quiet Together",
+          "Companionship",
+          "Friendship & Social",
+          "Thirdness",
+          "Ritual & Ceremony"
+        ],
+        "mode": "REST"
+      },
+      {
+        "activation": 3.599998712539673,
+        "domain": "BOND",
+        "entries": [
+          "Natural Transformation",
+          "Biogeochemistry",
+          "Photography",
+          "Signal Flow Graph",
+          "Compliance & Governance",
+          "Negotiation",
+          "Functor",
+          "International Relations",
+          "Conative",
+          "Mesh & Topology",
+          "Distributed Systems",
+          "Intentionality",
+          "Electromagnetism",
+          "Cultural Diffusion",
+          "Networking Professionale",
+          "Analogical Reasoning",
+          "Instant Messaging",
+          "Stay in Touch",
+          "Pragmatics",
+          "Prayer & Ritual",
+          "Ecology",
+          "Electrochemistry",
+          "Agent Negotiation",
+          "International Trade",
+          "Human Escalation",
+          "Quality Time",
+          "Game Theory",
+          "Negotiator",
+          "RF Engineering",
+          "Power Distribution",
+          "Transfer Learning",
+          "Networking",
+          "Hiring & Recruiting",
+          "Cable & Routing",
+          "Wireless Link",
+          "Morphism"
+        ],
+        "mode": "WALK"
+      },
+      {
+        "activation": 2.5999996662139893,
+        "domain": "BOND",
+        "entries": [
+          "Contract Law",
+          "Vendor Management",
+          "Status Update",
+          "Cultural Hegemony",
+          "Agent Coordination",
+          "Account Management",
+          "Bus & Backplane",
+          "Publishing & Sharing",
+          "Purchase Requisition",
+          "Sales",
+          "Collaboration & Teamwork",
+          "Collaboration",
+          "Relationship Work",
+          "Ground Control Station",
+          "Speaking Practice",
+          "Batch Tracking",
+          "Communication",
+          "Email Management",
+          "Networking",
+          "Project Management",
+          "Agent Versioning",
+          "Lead Management",
+          "Stakeholder Comms",
+          "Riunioni di Lavoro",
+          "Phone & Calls",
+          "Code Review"
+        ],
+        "mode": "WORK"
+      },
+      {
+        "activation": 4.799997806549072,
+        "domain": "BOND",
+        "entries": [
+          "Building New Connections",
+          "Collaborative Robots",
+          "Network Theory",
+          "Teaching & Explaining",
+          "Tempo in Famiglia",
+          "Biodiversity",
+          "Welding Systems",
+          "Adjunction",
+          "Writerly Text",
+          "Extended Mind",
+          "Marketing",
+          "Social Networks",
+          "Family & Parenting",
+          "Coalition Formation",
+          "Industrial IoT",
+          "Annual Report",
+          "Avionics",
+          "Volunteering",
+          "API Integration",
+          "Monthly Business Review",
+          "Social Identity",
+          "Photonics",
+          "Character Development",
+          "Democracy",
+          "Telemetry & Link",
+          "Hosting & Sharing",
+          "Visualization",
+          "Linked Structure",
+          "Legisign",
+          "Community & Contribution",
+          "Parole",
+          "Protocol Stack",
+          "Neural Engineering",
+          "Agent Communication",
+          "API Design",
+          "Social Agent",
+          "Pets & Animals",
+          "Writing & Publishing",
+          "Graph & Network",
+          "Unlimited Semiosis",
+          "Communicator",
+          "Exhibition & Sharing",
+          "Classical Wave Theory",
+          "Meeting Management",
+          "Telecommunications",
+          "Compassion Practice",
+          "Full Functor",
+          "Graph Theory"
+        ],
+        "mode": "CREATE"
+      },
+      {
+        "activation": 1.4000002145767212,
+        "domain": "BOND",
+        "entries": [
+          "Discourse Analysis",
+          "Conflict Resolution",
+          "Cultural Immersion",
+          "Mentoring & Teaching",
+          "Semiotic Square",
+          "Behavioral Economics",
+          "Myth",
+          "Active Listening",
+          "Human Factors",
+          "Socialization",
+          "Relationship Counseling",
+          "Symbol",
+          "Affiancamento e Mentoring",
+          "Understand Others"
+        ],
+        "mode": "LEARN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Cut Ties"
+        ],
+        "mode": "DESTROY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Read the Room"
+        ],
+        "mode": "SENSE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Mentor and Lead"
+        ],
+        "mode": "GUIDE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Socialize and Play"
+        ],
+        "mode": "PLAY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Plan Together"
+        ],
+        "mode": "BRAINSTORM"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Keep in Touch"
+        ],
+        "mode": "MAINTAIN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Introduce and Connect"
+        ],
+        "mode": "MOVE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "BOND",
+        "entries": [
+          "Plan the Gathering"
+        ],
+        "mode": "PLAN"
+      },
+      {
+        "activation": 0.6000000238418579,
+        "domain": "STUDY",
+        "entries": [
+          "Deep Focus Study",
+          "Penetration Testing",
+          "Cognitive Training",
+          "Deep Focus Study",
+          "Intensive Cram",
+          "Research Sprint"
+        ],
+        "mode": "LIFT"
+      },
+      {
+        "activation": 0.8000000715255737,
+        "domain": "STUDY",
+        "entries": [
+          "Metaphysics",
+          "Reflective Pause",
+          "Reflective Pause",
+          "Riflessione e Incubazione",
+          "Idea Incubation",
+          "Limit",
+          "Reading Break",
+          "Sabbatical & Retreat"
+        ],
+        "mode": "REST"
+      },
+      {
+        "activation": 4.399998188018799,
+        "domain": "STUDY",
+        "entries": [
+          "Viaggio ed Esplorazione",
+          "Index",
+          "Unsupervised Learning",
+          "SCADA & Monitoring",
+          "Archaeology",
+          "Exploration",
+          "Sense & Avoid",
+          "Testing & QA",
+          "Experiment Tracking",
+          "Environmental",
+          "Marine Biology",
+          "Aberrant Decoding",
+          "Navigation & Guidance",
+          "Monitor",
+          "Medical Imaging",
+          "Optics",
+          "Cosmology",
+          "Pullback",
+          "Error Detection",
+          "Condition Monitoring",
+          "Listening Practice",
+          "Glaciology",
+          "Critique & Reference",
+          "Reading the Craft",
+          "Ear Training",
+          "Audit Preparation",
+          "Anomaly Detection",
+          "Telemetry & Log",
+          "Microbiology",
+          "Observational Astronomy",
+          "Observer",
+          "Geology",
+          "2-Category",
+          "Social Anthropology",
+          "Travel & Exploration",
+          "Geotechnical Engineering",
+          "Planetary Science",
+          "Inertial & Motion",
+          "Zoology",
+          "Steady Review",
+          "Public Opinion",
+          "Studium",
+          "Oceanography",
+          "Proximity & Range"
+        ],
+        "mode": "WALK"
+      },
+      {
+        "activation": 4.999997615814209,
+        "domain": "STUDY",
+        "entries": [
+          "Statistics",
+          "Denotation",
+          "Research Project",
+          "Performance Engineering",
+          "Equalizer",
+          "Surveying",
+          "Analisi e Reportistica",
+          "Daily Operations",
+          "Strategy",
+          "SLA Management",
+          "Strategy & Planning",
+          "Current & Voltage",
+          "Pianificazione Strategica",
+          "Context Window",
+          "Asset Management",
+          "Quality Engineering",
+          "Research & Analysis",
+          "Research Execution",
+          "Hash & Map",
+          "Domain",
+          "Calibration",
+          "Vulnerability Assessment",
+          "Financial Report",
+          "Signal Processing",
+          "Automata Theory",
+          "Legal Review",
+          "Analysis",
+          "Analysis & Interpretation",
+          "Confidence Estimation",
+          "Statistical Inference",
+          "Deductive Reasoning",
+          "Inspection & Metrology",
+          "Yield & Scrap Rate",
+          "Referential",
+          "Isotopy",
+          "Analytical Chemistry",
+          "Decision Making",
+          "Goal Setting",
+          "Formal Verification",
+          "Tax Planning",
+          "Paradigmatic",
+          "Physical Chemistry",
+          "Faithful Functor",
+          "Confidence Threshold",
+          "Reading",
+          "SPC Quality",
+          "Self-Tracking & Quantified Self",
+          "Finite Element Analysis",
+          "Complexity Theory",
+          "Microeconomics"
+        ],
+        "mode": "WORK"
+      },
+      {
+        "activation": 2.799999475479126,
+        "domain": "STUDY",
+        "entries": [
+          "Hypothesis Formation",
+          "Prompt Template",
+          "Deliberative Agent",
+          "Experimentation",
+          "Planner",
+          "Requirements Engineering",
+          "Tree & Hierarchy",
+          "Logic & Argument",
+          "Policy Making",
+          "Journaling",
+          "Theorize & Write",
+          "System Prompt",
+          "Predicate Logic",
+          "Gaming & Esports",
+          "Non-monotonic Reasoning",
+          "Diagram",
+          "Tool Selection",
+          "Historiography",
+          "Propositional Logic",
+          "Strategy Selection",
+          "Recipe Development",
+          "String Theory",
+          "Goal Setting",
+          "Artificial Intelligence",
+          "Logic",
+          "Sensor Fusion",
+          "Documentation",
+          "Digital Twin"
+        ],
+        "mode": "CREATE"
+      },
+      {
+        "activation": 8.699996948242188,
+        "domain": "STUDY",
+        "entries": [
+          "Inductive Reasoning",
+          "Vision & Imaging",
+          "Neuroscience",
+          "Aerodynamics",
+          "Deep Learning",
+          "Weekly Review",
+          "Information Theory",
+          "Learner",
+          "Machine Learning",
+          "Topology",
+          "Budget Variance",
+          "Threat Intelligence",
+          "Reasoner",
+          "Transport Phenomena",
+          "Music Theory",
+          "Modal Logic",
+          "Materials Science",
+          "Supply Forecast",
+          "Ethics & Morality",
+          "Category Theory",
+          "Studio e Formazione",
+          "Climate Science",
+          "Technical Review",
+          "Sort & Search",
+          "Cost Analysis",
+          "Semantics",
+          "Phonology",
+          "Orbital Mechanics",
+          "Vibration Analysis",
+          "Genetics",
+          "Exploratory Analysis",
+          "Macroeconomics",
+          "Performance Review",
+          "Causal Reasoning",
+          "Literature Review",
+          "Supervised Learning",
+          "Relativity",
+          "Spirit & Purpose",
+          "Linguistic Anthropology",
+          "Research",
+          "Control & Motion Planner",
+          "Seismology",
+          "Education & Learning",
+          "Market Research",
+          "Argument",
+          "Grammar Study",
+          "Astrophysics",
+          "Machine Vision",
+          "Ad-hoc Analysis",
+          "Learning Agent",
+          "Epistemology",
+          "Flight Controller",
+          "Contemplation & Study",
+          "Computability",
+          "Functorial Semantics",
+          "Exoplanet Science",
+          "Language Learning",
+          "Remaining Useful Life",
+          "Financial Literacy",
+          "Skill & Conditioning",
+          "Quantum Mechanics",
+          "Probability",
+          "Acoustics",
+          "Cultural Capital",
+          "Active Reading",
+          "Learning & Development",
+          "Energy & Sustainability",
+          "Skill Acquisition",
+          "Risk & Issue Tracking",
+          "Metalingual",
+          "Number Theory",
+          "Idea Validation",
+          "Cultural Anthropology",
+          "Eilenberg-Moore Category",
+          "Meteorology",
+          "Categorical Quantum Mechanics",
+          "Temporal Logic",
+          "Composition & Theory",
+          "Customer Feedback",
+          "Signified",
+          "Nutrition Knowledge",
+          "Natural Isomorphism",
+          "Encyclopedia",
+          "Readerly Text",
+          "Learning a Codebase",
+          "Psycholinguistics",
+          "Higher-Order Logic"
+        ],
+        "mode": "LEARN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Refute and Debunk"
+        ],
+        "mode": "DESTROY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Observe and Measure"
+        ],
+        "mode": "SENSE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Teach and Explain"
+        ],
+        "mode": "GUIDE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Thought Experiment"
+        ],
+        "mode": "PLAY"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Ideate and Hypothesize"
+        ],
+        "mode": "BRAINSTORM"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Review and Retain"
+        ],
+        "mode": "MAINTAIN"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Transfer Knowledge"
+        ],
+        "mode": "MOVE"
+      },
+      {
+        "activation": 0.10000000149011612,
+        "domain": "STUDY",
+        "entries": [
+          "Research Design"
+        ],
+        "mode": "PLAN"
+      }
+    ]
+  },
+  "api_v1_stats": {
+    "core": {
+      "asserted_failure": 0,
+      "asserted_index": null,
+      "asserted_inert": 0,
+      "asserted_success": 0,
+      "certified_branches_count": 0,
+      "cluster_count": 0,
+      "coherence_index": 1.0,
+      "dream_cycle_count": 0,
+      "high_coherence": 0,
+      "isolated_branches_count": 0,
+      "low_coherence": 0,
+      "mid_coherence": 0,
+      "outlier_count": 0,
+      "total_nodes": 0
+    },
+    "mapper": {
+      "human_domains": 54,
+      "machine_domains": 107,
+      "max_depth": 0,
+      "nodes": 1,
+      "terminal_nodes": 0,
+      "tokens": 1
+    }
+  },
+  "health": "ok"
+}

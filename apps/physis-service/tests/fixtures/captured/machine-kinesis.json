@@ -1,0 +1,43 @@
+{
+  "input": {
+    "drop": 0.8,
+    "gestures": [
+      {
+        "label": "swipe",
+        "points": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 10.0,
+            "y": 1.0
+          }
+        ]
+      }
+    ],
+    "min_move": 1.0,
+    "min_net": 0.5
+  },
+  "output": {
+    "degrading": [],
+    "motions": [
+      {
+        "label": "swipe",
+        "moves": 1,
+        "net": 10.049875259399414,
+        "path": 10.049875259399414,
+        "straightness": 1.0
+      }
+    ],
+    "reaches": [
+      {
+        "label": "swipe",
+        "moves": 1,
+        "net": 10.049875259399414,
+        "path": 10.049875259399414,
+        "straightness": 1.0
+      }
+    ]
+  }
+}

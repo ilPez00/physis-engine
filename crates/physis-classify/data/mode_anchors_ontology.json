@@ -1,0 +1,868 @@
+{
+  "kind": "mode_anchors",
+  "_comment": "Reworked 2026-09-19: the mode axis is nine modes, each owning one WordNet verb supersense (D2a). Six modes retired (did not clear their null), three pairs merged (shared dominant supersense), four heavy unowned supersenses given owners: verb.social 12.2%, verb.creation 7.9%, verb.possession 5.6%, verb.stative 5.3%. 45 cells, not 70.",
+  "domains": [
+    {
+      "name": "Do the Restorative Work",
+      "category": "Condition",
+      "domain": "HEAL",
+      "mode": "COMMUNICATION",
+      "axis_kind": "process",
+      "axis_name": "communication",
+      "unit": "sessions",
+      "hints": [
+        "run the session",
+        "perform the treatment",
+        "do the therapy",
+        "work through the rehab",
+        "carry out the service call",
+        "administer the fix",
+        "labour at getting it back in shape",
+        "execute the recovery routine"
+      ]
+    },
+    {
+      "name": "Learn the Practice",
+      "category": "Condition",
+      "domain": "HEAL",
+      "mode": "COGNITION",
+      "axis_kind": "process",
+      "axis_name": "cognition",
+      "unit": "reps",
+      "hints": [
+        "learn proper form",
+        "study nutrition",
+        "practise the technique",
+        "master the movement",
+        "learn to read machine health",
+        "train on the condition procedure",
+        "study how it wears"
+      ]
+    },
+    {
+      "name": "Free Movement",
+      "category": "Condition",
+      "domain": "HEAL",
+      "mode": "MOTION",
+      "axis_kind": "process",
+      "axis_name": "motion",
+      "unit": "sessions",
+      "hints": [
+        "pick-up game",
+        "dance freely",
+        "recreational play",
+        "fun movement",
+        "informal exercise",
+        "playful exertion",
+        "move about for the joy of it",
+        "going for a walk",
+        "outdoor walk",
+        "walking outside",
+        "walking for health"
+      ]
+    },
+    {
+      "name": "Recovery & Idle",
+      "category": "Condition",
+      "domain": "HEAL",
+      "mode": "REST",
+      "axis_kind": "process",
+      "axis_name": "rest",
+      "unit": "hours",
+      "hints": [
+        "rest day",
+        "sleep deeply",
+        "recover",
+        "cool down after the run",
+        "let it cool",
+        "standby to recover",
+        "downtime to restore condition",
+        "recuperate",
+        "idle while it recovers"
+      ]
+    },
+    {
+      "name": "Preventive Upkeep",
+      "category": "Condition",
+      "domain": "HEAL",
+      "mode": "MAINTAIN",
+      "axis_kind": "process",
+      "axis_name": "maintain",
+      "unit": "intervals",
+      "hints": [
+        "stay in shape",
+        "mobility work",
+        "stretch routine",
+        "preventive maintenance",
+        "lubricate on schedule",
+        "replace the filter before it fails",
+        "condition-based servicing",
+        "keep the system healthy"
+      ]
+    },
+    {
+      "name": "Social Exchange in Heal",
+      "category": "Interaction",
+      "domain": "HEAL",
+      "mode": "SOCIAL",
+      "axis_kind": "process",
+      "axis_name": "social",
+      "unit": "people",
+      "hints": [
+        "social exchange (heal)",
+        "sharing with others (heal)",
+        "celebrating (heal)",
+        "persuading (heal)",
+        "coordinating people (heal)",
+        "social support (heal)",
+        "community interaction (heal)",
+        "negotiating with people (heal)",
+        "acting together (heal)"
+      ]
+    },
+    {
+      "name": "Creation in Heal",
+      "category": "Production",
+      "domain": "HEAL",
+      "mode": "CREATE",
+      "axis_kind": "process",
+      "axis_name": "create",
+      "unit": "artifact",
+      "hints": [
+        "creating something new (heal)",
+        "making an artifact (heal)",
+        "producing (heal)",
+        "composing (heal)",
+        "building a new thing (heal)",
+        "generating (heal)",
+        "crafting (heal)",
+        "authoring (heal)",
+        "manufacturing a new output (heal)"
+      ]
+    },
+    {
+      "name": "Possession in Heal",
+      "category": "Ownership",
+      "domain": "HEAL",
+      "mode": "POSSESS",
+      "axis_kind": "process",
+      "axis_name": "possess",
+      "unit": "asset",
+      "hints": [
+        "having (heal)",
+        "owning (heal)",
+        "acquiring (heal)",
+        "transferring possession (heal)",
+        "holding an asset (heal)",
+        "receiving (heal)",
+        "giving (heal)",
+        "buying or selling (heal)",
+        "keeping possession (heal)"
+      ]
+    },
+    {
+      "name": "State in Heal",
+      "category": "Condition",
+      "domain": "HEAL",
+      "mode": "STATIVE",
+      "axis_kind": "process",
+      "axis_name": "stative",
+      "unit": "state",
+      "hints": [
+        "being in a state (heal)",
+        "remaining (heal)",
+        "consisting of (heal)",
+        "depending on (heal)",
+        "resembling (heal)",
+        "being located (heal)",
+        "measuring (heal)",
+        "standing in a relation (heal)",
+        "state rather than action (heal)"
+      ]
+    },
+    {
+      "name": "Build Execution",
+      "category": "Structure",
+      "domain": "CONSTRUCT",
+      "mode": "COMMUNICATION",
+      "axis_kind": "process",
+      "axis_name": "communication",
+      "unit": "tasks",
+      "hints": [
+        "pour concrete",
+        "frame the wall",
+        "lay bricks",
+        "wire the panel",
+        "provision the infrastructure",
+        "stand up the platform",
+        "assemble the structure",
+        "execute the build",
+        "design sketch",
+        "doodle massing",
+        "building layout",
+        "planning the wing"
+      ]
+    },
+    {
+      "name": "Learn the Structure",
+      "category": "Structure",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "process",
+      "axis_name": "cognition",
+      "unit": "reps",
+      "hints": [
+        "learn carpentry",
+        "study the trade",
+        "apprentice on site",
+        "study the architecture",
+        "learn how the platform is put together",
+        "practise the construction technique"
+      ]
+    },
+    {
+      "name": "Mock Up & Tinker",
+      "category": "Structure",
+      "domain": "CONSTRUCT",
+      "mode": "MOTION",
+      "axis_kind": "process",
+      "axis_name": "motion",
+      "unit": "mockups",
+      "hints": [
+        "mock up",
+        "tinker with the structure",
+        "sandbox environment",
+        "throwaway prototype",
+        "playful build",
+        "experiment with the layout"
+      ]
+    },
+    {
+      "name": "Structure at Standby",
+      "category": "Structure",
+      "domain": "CONSTRUCT",
+      "mode": "REST",
+      "axis_kind": "process",
+      "axis_name": "rest",
+      "unit": "hours",
+      "hints": [
+        "site idle",
+        "tools away",
+        "construction paused",
+        "platform in standby",
+        "infrastructure quiet",
+        "dormant system",
+        "powered down",
+        "the build is at rest"
+      ]
+    },
+    {
+      "name": "Structural Upkeep",
+      "category": "Structure",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "process",
+      "axis_name": "maintain",
+      "unit": "repairs",
+      "hints": [
+        "maintain the building",
+        "patch and seal",
+        "repair the roof",
+        "shore up the foundation",
+        "service the property",
+        "keep the infrastructure sound",
+        "refactor to keep it standing"
+      ]
+    },
+    {
+      "name": "Social Exchange in Construct",
+      "category": "Interaction",
+      "domain": "CONSTRUCT",
+      "mode": "SOCIAL",
+      "axis_kind": "process",
+      "axis_name": "social",
+      "unit": "people",
+      "hints": [
+        "social exchange (construct)",
+        "sharing with others (construct)",
+        "celebrating (construct)",
+        "persuading (construct)",
+        "coordinating people (construct)",
+        "social support (construct)",
+        "community interaction (construct)",
+        "negotiating with people (construct)",
+        "acting together (construct)"
+      ]
+    },
+    {
+      "name": "Creation in Construct",
+      "category": "Production",
+      "domain": "CONSTRUCT",
+      "mode": "CREATE",
+      "axis_kind": "process",
+      "axis_name": "create",
+      "unit": "artifact",
+      "hints": [
+        "creating something new (construct)",
+        "making an artifact (construct)",
+        "producing (construct)",
+        "composing (construct)",
+        "building a new thing (construct)",
+        "generating (construct)",
+        "crafting (construct)",
+        "authoring (construct)",
+        "manufacturing a new output (construct)"
+      ]
+    },
+    {
+      "name": "Possession in Construct",
+      "category": "Ownership",
+      "domain": "CONSTRUCT",
+      "mode": "POSSESS",
+      "axis_kind": "process",
+      "axis_name": "possess",
+      "unit": "asset",
+      "hints": [
+        "having (construct)",
+        "owning (construct)",
+        "acquiring (construct)",
+        "transferring possession (construct)",
+        "holding an asset (construct)",
+        "receiving (construct)",
+        "giving (construct)",
+        "buying or selling (construct)",
+        "keeping possession (construct)"
+      ]
+    },
+    {
+      "name": "State in Construct",
+      "category": "Condition",
+      "domain": "CONSTRUCT",
+      "mode": "STATIVE",
+      "axis_kind": "process",
+      "axis_name": "stative",
+      "unit": "state",
+      "hints": [
+        "being in a state (construct)",
+        "remaining (construct)",
+        "consisting of (construct)",
+        "depending on (construct)",
+        "resembling (construct)",
+        "being located (construct)",
+        "measuring (construct)",
+        "standing in a relation (construct)",
+        "state rather than action (construct)"
+      ]
+    },
+    {
+      "name": "Produce & Ship",
+      "category": "Output",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "process",
+      "axis_name": "communication",
+      "unit": "units",
+      "hints": [
+        "run the pipeline",
+        "produce the unit",
+        "operate the machine",
+        "machine the part",
+        "ship the build",
+        "deploy the release",
+        "cook the order",
+        "turn out the work"
+      ]
+    },
+    {
+      "name": "Maker Practice",
+      "category": "Output",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "process",
+      "axis_name": "cognition",
+      "unit": "reps",
+      "hints": [
+        "learn the tool",
+        "study the recipe",
+        "practise the technique",
+        "apprentice maker",
+        "master the craft",
+        "train on the machine"
+      ]
+    },
+    {
+      "name": "Tinker & Prototype",
+      "category": "Output",
+      "domain": "FABRICATE",
+      "mode": "MOTION",
+      "axis_kind": "process",
+      "axis_name": "motion",
+      "unit": "prototypes",
+      "hints": [
+        "tinker",
+        "prototype freely",
+        "hack a part",
+        "experiment with the material",
+        "playful making",
+        "knock together a one-off"
+      ]
+    },
+    {
+      "name": "Line Downtime",
+      "category": "Output",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "process",
+      "axis_name": "rest",
+      "unit": "hours",
+      "hints": [
+        "line stopped",
+        "production pause",
+        "machine idle between runs",
+        "let it cure",
+        "dough proofing",
+        "material resting",
+        "batch waiting",
+        "factory quiet"
+      ]
+    },
+    {
+      "name": "Keep the Line Able",
+      "category": "Output",
+      "domain": "FABRICATE",
+      "mode": "MAINTAIN",
+      "axis_kind": "process",
+      "axis_name": "maintain",
+      "unit": "intervals",
+      "hints": [
+        "replace the worn tool",
+        "changeover between runs",
+        "replenish consumables",
+        "keep the line fed",
+        "service the equipment so it can run",
+        "tooling upkeep",
+        "restock the machine",
+        "spindle service",
+        "bearing replacement",
+        "grease fitting",
+        "machine maintenance"
+      ]
+    },
+    {
+      "name": "Social Exchange in Fabricate",
+      "category": "Interaction",
+      "domain": "FABRICATE",
+      "mode": "SOCIAL",
+      "axis_kind": "process",
+      "axis_name": "social",
+      "unit": "people",
+      "hints": [
+        "social exchange (fabricate)",
+        "sharing with others (fabricate)",
+        "celebrating (fabricate)",
+        "persuading (fabricate)",
+        "coordinating people (fabricate)",
+        "social support (fabricate)",
+        "community interaction (fabricate)",
+        "negotiating with people (fabricate)",
+        "acting together (fabricate)"
+      ]
+    },
+    {
+      "name": "Creation in Fabricate",
+      "category": "Production",
+      "domain": "FABRICATE",
+      "mode": "CREATE",
+      "axis_kind": "process",
+      "axis_name": "create",
+      "unit": "artifact",
+      "hints": [
+        "creating something new (fabricate)",
+        "making an artifact (fabricate)",
+        "producing (fabricate)",
+        "composing (fabricate)",
+        "building a new thing (fabricate)",
+        "generating (fabricate)",
+        "crafting (fabricate)",
+        "authoring (fabricate)",
+        "manufacturing a new output (fabricate)"
+      ]
+    },
+    {
+      "name": "Possession in Fabricate",
+      "category": "Ownership",
+      "domain": "FABRICATE",
+      "mode": "POSSESS",
+      "axis_kind": "process",
+      "axis_name": "possess",
+      "unit": "asset",
+      "hints": [
+        "having (fabricate)",
+        "owning (fabricate)",
+        "acquiring (fabricate)",
+        "transferring possession (fabricate)",
+        "holding an asset (fabricate)",
+        "receiving (fabricate)",
+        "giving (fabricate)",
+        "buying or selling (fabricate)",
+        "keeping possession (fabricate)"
+      ]
+    },
+    {
+      "name": "State in Fabricate",
+      "category": "Condition",
+      "domain": "FABRICATE",
+      "mode": "STATIVE",
+      "axis_kind": "process",
+      "axis_name": "stative",
+      "unit": "state",
+      "hints": [
+        "being in a state (fabricate)",
+        "remaining (fabricate)",
+        "consisting of (fabricate)",
+        "depending on (fabricate)",
+        "resembling (fabricate)",
+        "being located (fabricate)",
+        "measuring (fabricate)",
+        "standing in a relation (fabricate)",
+        "state rather than action (fabricate)"
+      ]
+    },
+    {
+      "name": "Work the Relationship",
+      "category": "Relation",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "process",
+      "axis_name": "communication",
+      "unit": "issues",
+      "hints": [
+        "resolve conflict",
+        "mediate",
+        "repair the bond",
+        "negotiate the contract",
+        "work the account",
+        "handle the escalation",
+        "do the emotional work",
+        "service the interface"
+      ]
+    },
+    {
+      "name": "Learn to Relate",
+      "category": "Relation",
+      "domain": "BOND",
+      "mode": "COGNITION",
+      "axis_kind": "process",
+      "axis_name": "cognition",
+      "unit": "reps",
+      "hints": [
+        "learn empathy",
+        "study communication",
+        "practise listening",
+        "understand them",
+        "learn the protocol",
+        "study the counterparty"
+      ]
+    },
+    {
+      "name": "Socialise & Play",
+      "category": "Relation",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "process",
+      "axis_name": "motion",
+      "unit": "occasions",
+      "hints": [
+        "hang out",
+        "joke around",
+        "play together",
+        "socialise",
+        "banter",
+        "informal gathering",
+        "improvise together"
+      ]
+    },
+    {
+      "name": "Quiet Together",
+      "category": "Relation",
+      "domain": "BOND",
+      "mode": "REST",
+      "axis_kind": "process",
+      "axis_name": "rest",
+      "unit": "hours",
+      "hints": [
+        "quiet evening together",
+        "restful company",
+        "just be present",
+        "relaxed connection",
+        "idle channel",
+        "the link is up but quiet",
+        "keepalive without traffic"
+      ]
+    },
+    {
+      "name": "Keep the Tie Alive",
+      "category": "Relation",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "process",
+      "axis_name": "maintain",
+      "unit": "touches",
+      "hints": [
+        "nurture the relationship",
+        "maintain the account",
+        "renew the contract",
+        "keep the integration working",
+        "sustain the partnership",
+        "tend the connection"
+      ]
+    },
+    {
+      "name": "Social Exchange in Bond",
+      "category": "Interaction",
+      "domain": "BOND",
+      "mode": "SOCIAL",
+      "axis_kind": "process",
+      "axis_name": "social",
+      "unit": "people",
+      "hints": [
+        "social exchange (bond)",
+        "sharing with others (bond)",
+        "celebrating (bond)",
+        "persuading (bond)",
+        "coordinating people (bond)",
+        "social support (bond)",
+        "community interaction (bond)",
+        "negotiating with people (bond)",
+        "acting together (bond)"
+      ]
+    },
+    {
+      "name": "Creation in Bond",
+      "category": "Production",
+      "domain": "BOND",
+      "mode": "CREATE",
+      "axis_kind": "process",
+      "axis_name": "create",
+      "unit": "artifact",
+      "hints": [
+        "creating something new (bond)",
+        "making an artifact (bond)",
+        "producing (bond)",
+        "composing (bond)",
+        "building a new thing (bond)",
+        "generating (bond)",
+        "crafting (bond)",
+        "authoring (bond)",
+        "manufacturing a new output (bond)"
+      ]
+    },
+    {
+      "name": "Possession in Bond",
+      "category": "Ownership",
+      "domain": "BOND",
+      "mode": "POSSESS",
+      "axis_kind": "process",
+      "axis_name": "possess",
+      "unit": "asset",
+      "hints": [
+        "having (bond)",
+        "owning (bond)",
+        "acquiring (bond)",
+        "transferring possession (bond)",
+        "holding an asset (bond)",
+        "receiving (bond)",
+        "giving (bond)",
+        "buying or selling (bond)",
+        "keeping possession (bond)"
+      ]
+    },
+    {
+      "name": "State in Bond",
+      "category": "Condition",
+      "domain": "BOND",
+      "mode": "STATIVE",
+      "axis_kind": "process",
+      "axis_name": "stative",
+      "unit": "state",
+      "hints": [
+        "being in a state (bond)",
+        "remaining (bond)",
+        "consisting of (bond)",
+        "depending on (bond)",
+        "resembling (bond)",
+        "being located (bond)",
+        "measuring (bond)",
+        "standing in a relation (bond)",
+        "state rather than action (bond)"
+      ]
+    },
+    {
+      "name": "Analysis Execution",
+      "category": "Knowledge",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "process",
+      "axis_name": "communication",
+      "unit": "analyses",
+      "hints": [
+        "run the experiment",
+        "analyse the data",
+        "crunch the numbers",
+        "execute the study",
+        "do the research",
+        "process the dataset",
+        "work through the evidence"
+      ]
+    },
+    {
+      "name": "Deep Learning",
+      "category": "Knowledge",
+      "domain": "STUDY",
+      "mode": "COGNITION",
+      "axis_kind": "process",
+      "axis_name": "cognition",
+      "unit": "topics",
+      "hints": [
+        "learn the subject",
+        "master the topic",
+        "understand deeply",
+        "acquire knowledge",
+        "study the field",
+        "train on the material"
+      ]
+    },
+    {
+      "name": "Thought Experiment",
+      "category": "Knowledge",
+      "domain": "STUDY",
+      "mode": "MOTION",
+      "axis_kind": "process",
+      "axis_name": "motion",
+      "unit": "experiments",
+      "hints": [
+        "thought experiment",
+        "play with ideas",
+        "explore what-if",
+        "puzzle over it",
+        "intellectual play",
+        "toy model"
+      ]
+    },
+    {
+      "name": "Reflective Pause",
+      "category": "Knowledge",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "process",
+      "axis_name": "rest",
+      "unit": "pauses",
+      "hints": [
+        "reflect quietly",
+        "let ideas settle",
+        "incubate the idea",
+        "ponder",
+        "mental rest",
+        "step back and think",
+        "sleep on the problem"
+      ]
+    },
+    {
+      "name": "Review & Retain",
+      "category": "Knowledge",
+      "domain": "STUDY",
+      "mode": "MAINTAIN",
+      "axis_kind": "process",
+      "axis_name": "maintain",
+      "unit": "reviews",
+      "hints": [
+        "review notes",
+        "spaced repetition",
+        "retain knowledge",
+        "keep skills sharp",
+        "refresh the memory",
+        "update the documentation"
+      ]
+    },
+    {
+      "name": "Social Exchange in Study",
+      "category": "Interaction",
+      "domain": "STUDY",
+      "mode": "SOCIAL",
+      "axis_kind": "process",
+      "axis_name": "social",
+      "unit": "people",
+      "hints": [
+        "social exchange (study)",
+        "sharing with others (study)",
+        "celebrating (study)",
+        "persuading (study)",
+        "coordinating people (study)",
+        "social support (study)",
+        "community interaction (study)",
+        "negotiating with people (study)",
+        "acting together (study)"
+      ]
+    },
+    {
+      "name": "Creation in Study",
+      "category": "Production",
+      "domain": "STUDY",
+      "mode": "CREATE",
+      "axis_kind": "process",
+      "axis_name": "create",
+      "unit": "artifact",
+      "hints": [
+        "creating something new (study)",
+        "making an artifact (study)",
+        "producing (study)",
+        "composing (study)",
+        "building a new thing (study)",
+        "generating (study)",
+        "crafting (study)",
+        "authoring (study)",
+        "manufacturing a new output (study)"
+      ]
+    },
+    {
+      "name": "Possession in Study",
+      "category": "Ownership",
+      "domain": "STUDY",
+      "mode": "POSSESS",
+      "axis_kind": "process",
+      "axis_name": "possess",
+      "unit": "asset",
+      "hints": [
+        "having (study)",
+        "owning (study)",
+        "acquiring (study)",
+        "transferring possession (study)",
+        "holding an asset (study)",
+        "receiving (study)",
+        "giving (study)",
+        "buying or selling (study)",
+        "keeping possession (study)"
+      ]
+    },
+    {
+      "name": "State in Study",
+      "category": "Condition",
+      "domain": "STUDY",
+      "mode": "STATIVE",
+      "axis_kind": "process",
+      "axis_name": "stative",
+      "unit": "state",
+      "hints": [
+        "being in a state (study)",
+        "remaining (study)",
+        "consisting of (study)",
+        "depending on (study)",
+        "resembling (study)",
+        "being located (study)",
+        "measuring (study)",
+        "standing in a relation (study)",
+        "state rather than action (study)"
+      ]
+    }
+  ]
+}

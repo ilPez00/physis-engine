@@ -1,0 +1,14 @@
+[package]
+name = "physis-delta"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Delta detection layer: structural, semantic, and entity-level change detection."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-query = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }

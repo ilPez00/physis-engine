@@ -1,0 +1,16 @@
+[package]
+name = "physis-steer"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "SteeringIR: typed direct-manipulation steering over the existing fold — branches are pure counterfactual refolds, constraints are checked with receipts, nothing canonical is written."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-query = { workspace = true }
+physis-ontology = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]

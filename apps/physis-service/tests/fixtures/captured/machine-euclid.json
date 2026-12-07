@@ -1,0 +1,36 @@
+{
+  "input": {
+    "circularity_limit": 0.95,
+    "near": 2.0,
+    "primitives": [
+      {
+        "aspect_ratio": 1.0,
+        "bbox": [
+          0.0,
+          0.0,
+          10.0,
+          10.0
+        ],
+        "circularity": 0.9,
+        "color": [
+          200,
+          200,
+          200
+        ],
+        "texture": 0.1,
+        "vertices": 4
+      }
+    ]
+  },
+  "output": {
+    "primitives": [
+      {
+        "coherence": 1.0,
+        "hash": "quad_r4_a2_cc8c8c8_t0",
+        "shape": "quad",
+        "status": "form"
+      }
+    ],
+    "relations": []
+  }
+}

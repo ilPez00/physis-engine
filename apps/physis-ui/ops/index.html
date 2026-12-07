@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Operations</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2338BDF8%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root { --bg:#020617; --surface:#0F172A; --surface2:#1E293B; --border:#334155;
+    --fg:#F8FAFC; --muted:#94A3B8; --accent:#38BDF8; --ok:#22D3EE; --due:#F59E0B;
+    --urgent:#F43F5E; --restricted:#D946EF; --ring:#38BDF8;
+    --font-sans:"Fira Sans",system-ui,sans-serif; --font-mono:"Fira Code",ui-monospace,monospace; --radius:6px; }
+  * { box-sizing:border-box; } html,body { margin:0; height:100%; }
+  body { font-family:var(--font-sans); background:var(--bg); color:var(--fg); font-size:14px; display:flex; flex-direction:column; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--border); }
+  h1 { font-family:var(--font-mono); font-size:.9rem; margin:0; color:var(--accent); letter-spacing:.05em; }
+  .badge { font-family:var(--font-mono); font-size:.6rem; color:var(--due); border:1px solid var(--due); border-radius:999px; padding:2px 7px; }
+  .spacer { flex:1; }
+  label { font-size:.72rem; color:var(--muted); display:inline-flex; gap:5px; align-items:center; }
+  select,button,input,textarea { font-family:var(--font-mono); background:var(--surface); color:var(--fg);
+    border:1px solid var(--border); border-radius:var(--radius); padding:6px 8px; min-height:34px; font-size:.76rem; }
+  button { background:var(--accent); color:var(--bg); font-weight:600; cursor:pointer; border:none; }
+  button.ghost { background:var(--surface2); color:var(--fg); border:1px solid var(--border); }
+  button:disabled { opacity:.5; cursor:wait; }
+  button:focus-visible,select:focus,input:focus,textarea:focus { outline:2px solid var(--ring); outline-offset:2px; }
+  #status { font-family:var(--font-mono); font-size:.7rem; color:var(--muted); padding:0 14px; min-height:1.2em; }
+  #status.err { color:var(--urgent); }
+  #timebar { display:flex; align-items:center; gap:10px; padding:4px 14px; border-bottom:1px solid var(--border); }
+  #timebar input[type=range] { flex:1; accent-color:var(--accent); }
+  #timebar .mono { font-size:.68rem; color:var(--muted); font-family:var(--font-mono); }
+  main { flex:1; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(380px,1fr); min-height:0; }
+  #mapwrap { position:relative; border-right:1px solid var(--border); min-height:0; }
+  #map { position:absolute; inset:0; }
+  #schematic { position:absolute; inset:0; display:none; width:100%; height:100%; }
+  #mapmode { position:absolute; left:10px; bottom:10px; font-family:var(--font-mono); font-size:.62rem; color:var(--muted);
+    background:rgba(2,6,23,.8); border:1px solid var(--border); border-radius:var(--radius); padding:3px 7px; }
+  aside { padding:8px 14px; overflow:auto; min-height:0; }
+  h2 { font-size:.66rem; text-transform:uppercase; letter-spacing:.12em; color:var(--muted); margin:12px 0 5px; font-weight:600; }
+  .kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:6px 7px; }
+  .kpi b { display:block; font-family:var(--font-mono); font-size:.95rem; }
+  .kpi span { font-size:.55rem; color:var(--muted); text-transform:uppercase; }
+  .kpi .ev { display:block; margin-top:2px; font-family:var(--font-mono); font-size:.52rem; font-style:normal; color:var(--muted); }
+  .kpi.hot b { color:var(--urgent); }
+  table { border-collapse:collapse; width:100%; font-family:var(--font-mono); font-size:.68rem; }
+  th,td { text-align:left; padding:3px 5px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-weight:500; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:5px; }
+  .muted { color:var(--muted); font-size:.7rem; }
+  .mono { font-family:var(--font-mono); }
+  .chip { font-family:var(--font-mono); font-size:.62rem; color:var(--muted); border:1px solid var(--border); border-radius:999px; padding:1px 6px; }
+  .chip.bad { color:var(--urgent); border-color:var(--urgent); }
+  tr.stale td { color:var(--urgent); }
+  .task { display:flex; gap:6px; align-items:center; border-bottom:1px dashed var(--border); padding:3px 0; font-family:var(--font-mono); font-size:.68rem; }
+  .task.done { opacity:.45; text-decoration:line-through; }
+  #drawer { position:absolute; top:0; right:0; width:min(430px,92%); height:100%; background:rgba(15,23,42,.97);
+    border-left:1px solid var(--accent); transform:translateX(102%); transition:transform .18s ease; z-index:20;
+    overflow:auto; padding:12px 14px; }
+  #drawer.open { transform:none; }
+  #drawer h3 { margin:0 0 2px; font-size:.95rem; }
+  #drawer .close { position:absolute; top:8px; right:10px; padding:4px 10px; font-size:.72rem; }
+  dialog { background:var(--surface); color:var(--fg); border:1px solid var(--border); border-radius:8px; padding:12px; max-width:92vw; max-height:86vh; }
+  dialog::backdrop { background:rgba(2,6,23,.7); }
+  footer { padding:5px 14px; border-top:1px solid var(--border); font-family:var(--font-mono); font-size:.62rem; color:var(--muted); }
+  @media (max-width:980px){ main { grid-template-columns:1fr; grid-template-rows:48vh auto; } #mapwrap { border-right:none; border-bottom:1px solid var(--border); } }
+  @media (prefers-reduced-motion: reduce){ * { transition:none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>PHYSIS // OPERATIONS</h1>
+  <span class="badge">INDUSTRIAL · MANAGEMENT · LOGISTICS</span>
+  <div class="spacer"></div>
+  <label data-tip="Engine endpoint (MCP JSON-RPC over HTTP)">Engine <input id="url" placeholder="same origin" style="width:170px"></label>
+  <label data-tip="Rows above this class are withheld; the count is reported">Clearance
+    <select id="clr"><option>public</option><option selected>internal</option><option>restricted</option><option>secret</option></select>
+  </label>
+  <label data-tip="Bearer token, only when the engine runs with PHYSIS_TOKEN">Token <input id="token" type="password" placeholder="if required" autocomplete="off" style="width:100px"></label>
+  <label data-tip="Search a store by name/city/id, or jump to coordinates (45.56,12.24)">Search
+    <input id="search" placeholder="name, city or lat,lon" style="width:150px">
+  </label>
+  <button id="btnSearch" class="ghost" onclick="doSearch()" data-tip="Filter markers or fly to coordinates">Go</button>
+  <button id="btnRefresh" onclick="busy('btnRefresh', loadAll)" data-tip="Reload the world at the timeline cut">Refresh</button>
+</header>
+<div id="status" role="status" aria-live="polite">not connected</div>
+<div id="timebar">
+  <span class="mono" data-tip="Replay the append-only log up to a sequence; nothing is rewritten">TIMELINE</span>
+  <input id="timeline" type="range" min="1" max="1" value="1" aria-label="As-of sequence">
+  <span class="mono" id="asof">–</span>
+  <button class="ghost" onclick="timelineHead()" data-tip="Jump back to the newest row">Head</button>
+</div>
+<div id="askbar" style="display:flex;gap:8px;align-items:center;padding:4px 14px;border-bottom:1px solid var(--border)">
+  <input id="askInput" placeholder="agent box: set store:s1 sales_90d=6100 · link a b label · promote sells · proposals · visit store:s1 · price OUT-100 179 5 · fuel 1.8 · task … · or search evidence" style="flex:1" data-tip="Explicit commands write observations; other text compiles a bounded evidence packet, not a model answer">
+  <button class="ghost" onclick="agentRun()" data-tip="Run the line: command → append; question → query">Run</button>
+  <span class="muted mono" id="askOut" style="max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+</div>
+<main>
+  <div id="mapwrap">
+    <div id="map"></div>
+    <canvas id="schematic" aria-label="Offline schematic map"></canvas>
+    <div id="mapmode">real geodata: © OpenStreetMap contributors</div>
+    <aside id="drawer" aria-label="Place context">
+      <button class="ghost close" onclick="closeDrawer()" aria-label="Close context" data-tip="Close this panel (Esc)">Close ✕</button>
+      <div id="drawerBody"></div>
+    </aside>
+  </div>
+  <aside>
+    <h2 data-tip="Which sources fed this world; age vs expected cadence">Ingestion pipelines</h2>
+    <table id="pipelines"><thead><tr><th>source</th><th>obs</th><th>seq</th><th>age</th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:5px">
+      <label data-tip="Local fallback threshold; an engine expectation overrides it">Stale after h <input id="staleH" type="number" value="24" min="0" style="width:60px"></label>
+      <span class="muted" id="staleNote"></span>
+      <button class="ghost" onclick="busy('btnEnforce', enforcePipelines)" id="btnEnforce" data-tip="Append one open task per late source (idempotent)">Raise tasks</button>
+    </div>
+    <div class="row">
+      <label>Expect <select id="expSource"></select></label>
+      <label>every h <input id="expCadence" type="number" value="24" min="0.1" step="0.1" style="width:60px"></label>
+      <label>Owner <input id="expOwner" placeholder="optional" style="width:80px"></label>
+      <button id="btnExpect" class="ghost" onclick="busy('btnExpect', setExpectation)" data-tip="Record the cadence+owner this source is held to">Set</button>
+    </div>
+    <h2 data-tip="Declared fields the export did not supply — shown, never zero-filled">Integrity</h2>
+    <div class="muted mono" id="integrity">–</div>
+    <h2 data-tip="Store KPIs at the timeline cut; withheld counted separately">Management</h2>
+    <div class="kpis">
+      <div class="kpi"><b id="kStores">–</b><span>stores</span></div>
+      <div class="kpi"><b id="kGap">–</b><span>open opp</span></div>
+      <div class="kpi hot"><b id="kUrgent">–</b><span>urgent</span></div>
+      <div class="kpi"><b id="kWithheld">–</b><span>withheld</span></div>
+    </div>
+    <h2 data-tip="Meter rows from props; out-of-range named; cost from tariff">Industrial</h2>
+    <div class="muted mono" id="industrial">–</div>
+    <div class="row" style="margin-top:4px">
+      <label data-tip="Energy price used for the cost line">Tariff €/kWh <input id="tariff" type="number" step="0.01" value="0.25" style="width:70px"></label>
+      <span class="muted" id="industrialCost"></span>
+    </div>
+    <h2 data-tip="Stock objects and visits observed in the log">Logistics & visits</h2>
+    <div class="muted mono" id="logistics">–</div>
+    <div class="muted mono" id="visits">–</div>
+    <h2 data-tip="Products, price and discount. Saving appends a correction — the old price stays in the log">Catalogue</h2>
+    <table id="skus"><thead><tr><th>sku</th><th>price €</th><th>disc %</th><th></th></tr></thead><tbody></tbody></table>
+    <div class="row" style="margin-top:5px">
+      <label data-tip="Fuel €/litre, used for route cost">Fuel €/l <input id="fuel" type="number" step="0.01" value="1.75" style="width:70px"></label>
+      <label data-tip="Vehicle consumption">l/100km <input id="cons" type="number" step="0.1" value="7.5" style="width:60px"></label>
+      <button class="ghost" onclick="saveFuel()" data-tip="Append the fuel price as a correction">Save fuel</button>
+    </div>
+    <h2 data-tip="Append-only tasks: create, delegate, complete">Tasks (delegation)</h2>
+    <div id="tasks"></div>
+    <div class="row" style="margin-top:4px">
+      <input id="taskText" placeholder="task (visit, call, stock…)" style="width:150px">
+      <select id="taskAssignee"></select>
+      <select id="taskStore"></select>
+      <button id="btnTask" class="ghost" onclick="busy('btnTask', createTask)" data-tip="Create a task row (open)">Add</button>
+    </div>
+    <h2 data-tip="Heuristic proposal, not an optimizer">Route proposal</h2>
+    <div class="row">
+      <label>Rep <select id="rep"></select></label>
+      <label>Stops <input id="maxStops" type="number" value="6" min="1" max="20" style="width:56px"></label>
+      <label>Day <input id="dayStart" value="08:00" style="width:64px" aria-label="Day start"></label>
+      <label>– <input id="dayEnd" value="18:00" style="width:64px" aria-label="Day end"></label>
+      <label>Visit min <input id="svcMin" type="number" value="30" style="width:56px" aria-label="Default service minutes"></label>
+      <button id="btnRoute" onclick="busy('btnRoute', planRoute)" data-tip="Nearest-neighbour + 2-opt with opening windows and day capacity">Plan</button>
+    </div>
+    <div id="routeList"></div>
+    <div class="note muted mono" id="routeNote"></div>
+    <h2 data-tip="Amendments are new rows; the past stays">Append correction</h2>
+    <div class="row">
+      <select id="corrStore"></select>
+      <label>Supersedes # <input id="supersedes" type="number" placeholder="seq" style="width:66px"></label>
+      <label>Set <input id="fields" placeholder="sales_90d=6100" style="width:150px"></label>
+    </div>
+    <textarea id="noteText" placeholder="what happened (visit done, price change, stock recount…)" style="width:100%;min-height:52px"></textarea>
+    <div class="row">
+      <label>Actor <input id="actor" value="ops-demo" style="width:100px"></label>
+      <label>Outcome <select id="outcome"><option>success</option><option>failure</option><option>inconclusive</option><option>unverified</option></select></label>
+      <button id="btnNote" class="ghost" onclick="busy('btnNote', appendNote)">Append</button>
+    </div>
+    <div class="note muted mono" id="noteStatus">a correction is a new observation; the past stays intact.</div>
+    <div class="note muted mono" id="corrections"></div>
+  </aside>
+</main>
+<footer>
+  rows are observations (seq · at · class) · withheld counts rows above your clearance ·
+  energy/cost derived from meter bodies · route is HEURISTIC · timeline replays the log ·
+  every edit appends, never rewrites
+</footer>
+<dialog id="sheet"><div class="row"><b class="mono" style="flex:1">Stores — spreadsheet</b><button class="ghost" onclick="document.getElementById('sheet').close()">Close</button></div><div id="sheetBody"></div></dialog>
+<dialog id="graph"><div class="row"><b class="mono" style="flex:1" id="graphTitle">Graph</b><button class="ghost" onclick="document.getElementById('graph').close()">Close</button></div><div id="graphBody"></div></dialog>
+<script>
+const state = { stores: [], route: null, map: null, fallback: false, allRows: [], pipelines: [], visitsByStore: {},
+  skus: [], tasks: [], filtered: null, selected: null, untilSeq: null, highest: 1,
+  empByStore: {}, skuByStore: {}, corrByRef: {} };
+window.physisOps = state;
+const VENETO = { lon0: 10.85, lon1: 13.05, lat0: 44.95, lat1: 46.55 };
+const CITIES = [['Verona',10.992,45.438],['Vicenza',11.548,45.549],['Padova',11.876,45.407],
+  ['Venezia',12.335,45.44],['Treviso',12.243,45.667],['Belluno',12.217,46.142],
+  ['Rovigo',11.79,45.07],['Mogliano V.',12.235,45.561]];
+
+async function rpc(method, params) {
+  const url = (document.getElementById('url').value.trim() || location.origin).replace(/\/(?:mcp\/?)?$/, '') + '/mcp';
+  const headers = { 'Content-Type': 'application/json' };
+  const token = document.getElementById('token').value.trim();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const id = Math.random();
+  let r;
+  try { r = await fetch(url, { method: 'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  return j;
+}
+async function busy(id, fn) { const b = document.getElementById(id); const old = b.textContent;
+  b.disabled = true; b.textContent = '…'; try { await fn(); } finally { b.disabled = false; b.textContent = old; } }
+function tok(b) { const o = {}; for (const t of String(b||'').split(/\s+/)) { let i = t.indexOf('='); if (i < 1) i = t.indexOf(':'); if (i > 0) o[t.slice(0,i)] = t.slice(i+1); } return o; }
+const num = v => (v === undefined || v === 'none' || v === null || v === '') ? null : Number(v);
+const cls = s => s === 'urgent' ? '#F43F5E' : s === 'due' ? '#F59E0B' : s === 'uncovered' ? '#F8FAFC' : '#22D3EE';
+function setStatus(t, err) { const el = document.getElementById('status'); el.textContent = t; el.className = err ? 'err' : ''; }
+function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+const jsArg = value => esc(JSON.stringify(value));
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+
+async function callChanges(extra) {
+  const args = Object.assign({ since_seq: 0, limit: 5000, include_bodies: true, body_cap: 4096,
+    clearance: document.getElementById('clr').value }, extra);
+  const r = await rpc('tools/call', { name: 'physis.changes', arguments: args });
+  const sc = r.result?.structuredContent || {};
+  if (sc.error) throw new Error(sc.error);
+  return sc;
+}
+function applySets(target, rows, ref) {
+  // typed corrections: set:<field> props on corrections naming this ref
+  for (const c of rows) {
+    if (c.props?.kind !== 'correction' || c.props?.ref !== ref) continue;
+    for (const [k, v] of Object.entries(c.props)) {
+      if (k.startsWith('set:')) target[k.slice(4)] = (v === 'none' ? null : v);
+    }
+  }
+  return target;
+}
+
+async function loadAll() {
+  try {
+    const p = (await rpc('tools/call', { name: 'physis.pipelines', arguments: {} })).result.structuredContent;
+    state.pipelines = p.pipelines || [];
+    renderPipelines();
+    state.highest = p.highest_seq || 1;
+    const tl = document.getElementById('timeline');
+    tl.max = state.highest;
+    if (state.untilSeq === null || state.untilSeq >= state.highest) { state.untilSeq = state.highest; tl.value = state.highest; }
+    document.getElementById('asof').textContent = 'as of seq ' + state.untilSeq + ' / ' + state.highest;
+    await loadWorld();
+    const all = await callChanges({ include_props: true });
+    state.allRows = all.changes || [];
+    renderIndustrial(); renderLogistics(state.allRows); renderVisits(state.allRows);
+    renderCorrections(state.allRows); renderIntegrity(); renderTasks();
+    setStatus('connected · revision ' + (all.revision || '—') + ' · ' + state.stores.length + ' stores as of seq ' + state.untilSeq +
+      (all.audit_enabled ? ' · read-audit on' : ''));
+  } catch (e) { setStatus('error: ' + e.message, true); }
+}
+
+async function loadWorld() {
+  const sc = await callChanges({ source: 'distribution', until_seq: state.untilSeq, include_props: true });
+  const rows = sc.changes || [];
+  const corr = rows; // corrections live in mcp source; loaded below
+  state.stores = rows.filter(x => x.subject.startsWith('store:')).map(x => {
+    const p = Object.assign(tok(x.body), x.props || {});
+    const sales = num(p.sales_90d), pot = num(p.potential_90d), visit = num(p.last_visit_days), led = num(p.outdoor_led_pct);
+    const opp = (sales !== null && pot !== null) ? Math.max(0, pot - sales) : null;
+    const rep = p.rep && p.rep !== 'none' ? p.rep : null;
+    return { id: x.subject, seq: x.seq, lat: num(p.lat), lon: num(p.lon), rep, status: '',
+      name: (p.name || '').replace(/_/g, ' '), city: (p.city || '').replace(/_/g, ' '),
+      opp, visit, led, sales, potential: pot,
+      open: p.open && p.open !== 'none' ? p.open : null,
+      close: p.close && p.close !== 'none' ? p.close : null,
+      service: num(p.service_minutes), amended: [] };
+  });
+  state.visitsByStore = {}; state.empByStore = {}; state.skuByStore = {};
+  for (const r of rows) {
+    if (r.subject.startsWith('visit:')) { const p = Object.assign(tok(r.body), r.props || {});
+      if (p.store) (state.visitsByStore[p.store] = state.visitsByStore[p.store] || []).push({ seq: r.seq, days: num(p.days_ago), outcome: p.outcome || '?' });
+    } else if (r.subject.startsWith('employee:')) { const p = Object.assign(tok(r.body), r.props || {});
+      if (p.store) (state.empByStore[p.store] = state.empByStore[p.store] || []).push({ name: (p.name||'').replace(/_/g,' '), role: p.role || '?', skills: p.skills || '', hours: num(p.hours_week) });
+    } else if (r.subject.startsWith('store-sku:')) { const p = Object.assign(tok(r.body), r.props || {});
+      if (p.store) (state.skuByStore[p.store] = state.skuByStore[p.store] || []).push({ sku: p.sku, units: num(p.units_90d) });
+    }
+  }
+  // SKUs + prices, with typed corrections applied
+  const skuRows = rows.filter(x => x.subject.startsWith('sku:'));
+  const mcpRows = (await callChanges({ source: 'mcp', until_seq: state.untilSeq, include_props: true })).changes || [];
+  state.skus = skuRows.map(x => {
+    const p = applySets(Object.assign(tok(x.body), x.props || {}), mcpRows, x.subject);
+    return { id: x.subject.slice(4), seq: x.seq, name: (p.name||'').replace(/_/g,' '), family: p.family || '—',
+      price: num(p.price_eur), discount: num(p.discount_pct) ?? 0 };
+  }).sort((a,b) => a.id.localeCompare(b.id));
+  // fuel parameter (default; corrections override)
+  const fuelBase = mcpRows.filter(r => r.props?.ref === 'param:fuel').map(r => r.props);
+  let fuel = 1.75;
+  for (const p of fuelBase) if (p['set:price_eur_l']) fuel = Number(p['set:price_eur_l']);
+  state.fuel = fuel;
+  document.getElementById('fuel').value = fuel;
+  // store-level typed corrections (sales/visit/rep/…) applied in seq order
+  for (const c of mcpRows.filter(r => r.props?.kind === 'correction' && (r.props?.ref || '').startsWith('store:'))) {
+    const s = state.stores.find(x => x.id === c.props.ref); if (!s) continue;
+    let touched = false;
+    for (const [k, v] of Object.entries(c.props)) { if (!k.startsWith('set:')) continue;
+      const f = k.slice(4);
+      if (f === 'sales_90d') s.sales = num(v); else if (f === 'potential_90d') s.potential = num(v);
+      else if (f === 'last_visit_days') s.visit = num(v); else if (f === 'outdoor_led_pct') s.led = num(v);
+      else if (f === 'rep') s.rep = v === 'none' ? null : v; else continue;
+      touched = true; }
+    if (touched) s.amended.push(c.seq);
+  }
+  for (const s of state.stores) {
+    s.opp = (s.sales !== null && s.potential !== null) ? Math.max(0, s.potential - s.sales) : null;
+    s.status = !s.rep ? 'uncovered' : (s.visit !== null && s.visit >= 90 && s.opp !== null && s.opp >= 3000) ? 'urgent'
+      : (s.visit !== null && s.visit >= 60) ? 'due' : 'covered';
+  }
+  // tasks: latest row per id
+  const tasks = {};
+  for (const r of mcpRows.filter(r => r.subject.startsWith('task:'))) {
+    const p = Object.assign(tok(r.body), r.props || {});
+    tasks[r.subject.slice(5)] = { id: r.subject.slice(5), seq: r.seq, text: (p.text||'').replace(/_/g,' '), assignee: p.assignee||'', store: p.store||'', status: p.status||'open', due: num(p.due_days) };
+  }
+  state.tasks = Object.values(tasks).sort((a,b) => (a.status === 'open' ? -1 : 1) - (b.status === 'open' ? -1 : 1) || b.seq - a.seq);
+  renderSkus(); renderTasksSelects();
+  const reps = rows.filter(x => x.subject.startsWith('rep:')).map(x => ({ id: x.subject.slice(4), name: (tok(x.body).name||'').replace(/_/g,' ') }));
+  const sel = document.getElementById('rep');
+  const prev = sel.value;
+  sel.innerHTML = reps.map(r => `<option value="${esc(r.id)}">${esc(r.name)} (${esc(r.id)})</option>`).join('');
+  if (prev) sel.value = prev;
+  const cs = document.getElementById('corrStore');
+  cs.innerHTML = '<option value="">— none —</option>' + state.stores.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (${esc(s.city)})</option>`).join('');
+  const gap = state.stores.reduce((a, s) => a + (s.opp || 0), 0);
+  document.getElementById('kStores').textContent = state.stores.length;
+  document.getElementById('kGap').textContent = '€' + Math.round(gap).toLocaleString('it-IT');
+  document.getElementById('kUrgent').textContent = state.stores.filter(s => s.status === 'urgent').length;
+  document.getElementById('kWithheld').textContent = sc.withheld_by_clearance ?? 0;
+  if (state.selected) openStore(state.selected);
+  drawStores();
+}
+
+function renderPipelines() {
+  const h = Number(document.getElementById('staleH').value) || 0;
+  const now = Date.now();
+  document.querySelector('#pipelines tbody').innerHTML = state.pipelines.map(r => {
+    const ageH = typeof r.age_h === 'number' ? r.age_h : Math.max(0, (now - Date.parse(r.last_at)) / 3.6e6);
+    const stale = typeof r.stale === 'boolean' ? r.stale : (h > 0 && ageH > h);
+    const cadence = r.expected_cadence_h ? ` / ${esc(r.expected_cadence_h)}h` : '';
+    return `<tr class="${stale ? 'stale' : ''}"><td>${esc(r.source)}</td><td>${esc(r.observations)}</td>
+      <td>${esc(r.first_seq)}..${esc(r.last_seq)}</td><td>${ageH < 1 ? '&lt;1' : Math.round(ageH)}h${cadence}${stale ? ' STALE' : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">no observations</td></tr>';
+  const staleN = state.pipelines.filter(r => typeof r.stale === 'boolean' ? r.stale : (h > 0 && (now - Date.parse(r.last_at)) / 3.6e6 > h)).length;
+  document.getElementById('staleNote').textContent = !state.pipelines.length ? 'No observed sources; freshness unavailable' : staleN ? `${staleN} source(s) late` : 'No late sources in loaded observations';
+  const sel = document.getElementById('expSource');
+  const sources = state.pipelines.map(r => r.source);
+  if (sel.options.length !== sources.length) sel.innerHTML = sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+}
+async function enforcePipelines() {
+  const r = await rpc('tools/call', { name: 'physis.pipeline.enforce', arguments: {} });
+  const sc = r.result?.structuredContent || {};
+  if (sc.error) throw new Error(sc.error);
+  const n = (sc.created || []).length;
+  setStatus(`pipeline enforce: ${n} task(s) raised${n ? ' — ' + sc.created.map(c => c.task).join(', ') : ''}`);
+  setTimeout(loadAll, 300);
+}
+async function setExpectation() {
+  const source = document.getElementById('expSource').value;
+  const cadence_h = Number(document.getElementById('expCadence').value);
+  const owner = document.getElementById('expOwner').value || undefined;
+  if (!source || !(cadence_h > 0)) { document.getElementById('staleNote').textContent = 'source and cadence > 0 required'; return; }
+  const r = await rpc('tools/call', { name: 'physis.pipeline.expect', arguments: { source, cadence_h, ...(owner ? { owner } : {}) } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  document.getElementById('staleNote').textContent = `expectation #${sc.seq}: ${source} every ${cadence_h}h`;
+  setTimeout(loadAll, 300);
+}
+function renderIntegrity() {
+  const gaps = state.allRows.filter(r => r.subject.startsWith('gap:'));
+  const el = document.getElementById('integrity');
+  if (!gaps.length) { el.textContent = 'no declared-field gaps'; return; }
+  const byField = {}; for (const g of gaps) { const f = g.props?.field || tok(g.body).field || g.subject.split(':').pop(); byField[f] = (byField[f]||0)+1; }
+  el.textContent = `∅ unavailable · ${gaps.length} gap receipt(s) — ` + Object.entries(byField).map(([f,n]) => `${f} ×${n}`).join(' · ');
+}
+function renderIndustrial() {
+  let kwh = 0, power = [], n = 0; const violations = [];
+  for (const r of state.allRows) {
+    const p = r.props || tok(r.body); const v = num(p.value), u = p.unit;
+    if (v === null || !u) continue; n++;
+    if (u === 'kWh') kwh += v; else if (u === 'J') kwh += v / 3.6e6; else if (u === 'W') power.push(v);
+    const mn = num(p.min), mx = num(p.max);
+    if ((mn !== null && v < mn) || (mx !== null && v > mx)) violations.push(`${r.subject} ${v}${u} outside [${mn ?? '–'}, ${mx ?? '–'}]`);
+  }
+  const el = document.getElementById('industrial'), costEl = document.getElementById('industrialCost');
+  if (!n) { el.textContent = 'INCONCLUSIVE — no meter observations'; costEl.textContent = ''; return; }
+  const avgW = power.length ? (power.reduce((a,b)=>a+b,0)/power.length).toFixed(0) : '—';
+  el.textContent = `${kwh.toFixed(2)} kWh · ${avgW} W mean · ${n} rows · ${violations.length} out of range` + (violations.length ? ' — ' + violations.slice(0,2).join('; ') : '');
+  const tariff = Number(document.getElementById('tariff').value) || 0;
+  costEl.textContent = kwh > 0 ? `≈ €${(kwh*tariff).toFixed(2)} @ ${tariff}` : 'no energy rows → no cost claim';
+}
+function renderLogistics(rows) {
+  const c = { item:0, location:0, shipment:0, rel:0 };
+  for (const r of rows) { if (r.subject.startsWith('item:')) c.item++; else if (r.subject.startsWith('location:')) c.location++; else if (r.subject.startsWith('shipment:')) c.shipment++; else if (r.subject.startsWith('rel|')) c.rel++; }
+  document.getElementById('logistics').textContent = (c.item+c.location+c.shipment) === 0
+    ? 'INCONCLUSIVE — no logistics observations' : `${c.item} items · ${c.location} locations · ${c.shipment} shipments · ${c.rel} relations`;
+}
+function renderVisits(rows) {
+  const visits = (rows||[]).filter(r => r.subject.startsWith('visit:'));
+  const el = document.getElementById('visits');
+  if (!visits.length) { el.textContent = 'INCONCLUSIVE — no visits'; return; }
+  const last = visits.slice(-2).map(v => { const p = Object.assign(tok(v.body), v.props||{}); return `${esc(p.store||'?')} ${esc(p.days_ago??'?')}d ${esc(p.outcome||'?')}`; }).join(' · ');
+  el.textContent = `${visits.length} visits · ${last}`;
+}
+function renderSkus() {
+  document.querySelector('#skus tbody').innerHTML = state.skus.map(s => `
+    <tr><td data-tip="${esc(s.name)}">${esc(s.id)}</td>
+      <td><input id="p_${esc(s.id)}" type="number" step="0.5" value="${s.price ?? ''}" style="width:70px" aria-label="Price ${esc(s.id)}"></td>
+      <td><input id="d_${esc(s.id)}" type="number" step="0.5" value="${s.discount ?? 0}" style="width:56px" aria-label="Discount ${esc(s.id)}"></td>
+      <td><button class="ghost" onclick="saveSku(${jsArg(s.id)})" data-tip="Append price/discount correction for ${esc(s.id)}">Save</button></td></tr>`).join('') || '<tr><td colspan="4">No recorded SKU evidence.</td></tr>';
+}
+async function saveSku(id) {
+  const price = document.getElementById('p_' + id).value;
+  const disc = document.getElementById('d_' + id).value;
+  const r = await rpc('tools/call', { name: 'physis.remember', arguments: {
+    text: `price update ${id}: €${price}, discount ${disc}%`, actor: 'pricing', outcome: 'success',
+    subject: 'sku:' + id, fields: { price_eur: price, discount_pct: disc } } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  setStatus(`sku ${id} corrected at #${sc.seq} — old price stays in the log`);
+  setTimeout(loadAll, 300);
+}
+async function saveFuel() {
+  const price = document.getElementById('fuel').value;
+  const r = await rpc('tools/call', { name: 'physis.remember', arguments: {
+    text: `fuel price ${price} €/l`, actor: 'pricing', outcome: 'success',
+    subject: 'param:fuel', fields: { price_eur_l: price } } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  state.fuel = Number(price);
+  setStatus(`fuel price #${sc.seq}: €${price}/l (applied to route cost)`);
+}
+function renderTasks() {
+  document.getElementById('tasks').innerHTML = state.tasks.length ? state.tasks.slice(0, 8).map(t => `
+    <div class="task ${t.status === 'done' ? 'done' : ''}">
+      <span style="flex:1">${esc(t.text || t.id)} <span class="muted">${esc(t.assignee||'')}${t.store ? ' @ ' + esc(t.store) : ''}</span></span>
+      <span class="chip ${t.status === 'blocked' ? 'bad' : ''}">${esc(t.status)}</span>
+      ${t.status !== 'done' ? `<button class="ghost" onclick="closeTask(${jsArg(t.id)})" data-tip="Append status=done for task ${esc(t.id)}">done</button>` : ''}
+    </div>`).join('') : '<div class="muted">no tasks yet — add one below</div>';
+}
+function renderTasksSelects() {
+  const people = [...new Set([].concat(...Object.values(state.empByStore).map(list => list.map(e => e.name))))];
+  const reps = state.stores.length ? [] : [];
+  const opts = ['<option value="">assignee…</option>']
+    .concat(people.map(n => `<option>${esc(n)}</option>`))
+    .join('');
+  document.getElementById('taskAssignee').innerHTML = opts;
+  document.getElementById('taskStore').innerHTML = '<option value="">store…</option>' +
+    state.stores.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+}
+async function createTask() {
+  const text = document.getElementById('taskText').value.trim();
+  if (!text) { setStatus('task text required', true); return; }
+  const args = { text, status: 'open' };
+  const a = document.getElementById('taskAssignee').value; if (a) args.assignee = a;
+  const s = document.getElementById('taskStore').value; if (s) args.store = s;
+  const r = await rpc('tools/call', { name: 'physis.task.plan', arguments: args });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  document.getElementById('taskText').value = '';
+  setStatus(`task ${sc.id} created at #${sc.seq}`);
+  setTimeout(loadAll, 300);
+}
+async function closeTask(id) {
+  const r = await rpc('tools/call', { name: 'physis.task.plan', arguments: { id, status: 'done' } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  setStatus(`task ${id} done at #${sc.seq}`);
+  setTimeout(loadAll, 300);
+}
+
+async function planRoute() {
+  try {
+    const rep = document.getElementById('rep').value;
+    const max = Number(document.getElementById('maxStops').value) || 6;
+    const r = await rpc('tools/call', { name: 'physis.route', arguments: {
+      rep, max_stops: max,
+      day_start: document.getElementById('dayStart').value,
+      day_end: document.getElementById('dayEnd').value,
+      service_min: Number(document.getElementById('svcMin').value) || 30 } });
+    const plan = r.result?.structuredContent;
+    if (!plan || plan.code) throw new Error(plan?.error || 'no plan');
+    state.route = plan;
+    document.getElementById('routeList').innerHTML = plan.stops.map((s, i) =>
+      `<div class="task"><span class="mono">${String(i+1).padStart(2,'0')}</span><span class="mono">${s.leg_km.toFixed(1)} km</span>
+       <span class="mono">${esc(s.arrive || '')}</span><span style="flex:1">${esc(s.city)}${s.late ? ' <span class="chip bad">LATE</span>' : ''}${s.wait_min ? ` <span class="muted">wait ${esc(s.wait_min)}m</span>` : ''}</span>
+       <span class="muted">€${Math.round(s.opportunity).toLocaleString('it-IT')}</span></div>`).join('')
+      + (plan.unplaced ? `<div class="muted">${esc(plan.unplaced)} stop(s) did not fit the day</div>` : '');
+    const cons = Number(document.getElementById('cons').value) || 7.5;
+    const fuel = Number(document.getElementById('fuel').value) || state.fuel || 1.75;
+    const fuelCost = plan.total_km / 100 * cons * fuel;
+    document.getElementById('routeNote').textContent =
+      `? inferred · ${plan.total_km} km · ~${plan.drive_hours} h · day ${plan.day_start}–${plan.day_end} · ${plan.used_minutes}/${plan.capacity_minutes} min · ${plan.late_stops} late · ${plan.unplaced} unplaced · fuel ≈ €${fuelCost.toFixed(2)} (${cons} l/100km @ €${fuel}/l) · ${plan.method}`;
+    drawStores();
+  } catch (e) { setStatus('route error: ' + e.message, true); }
+}
+async function appendNote() {
+  const text = document.getElementById('noteText').value.trim();
+  if (!text) { document.getElementById('noteStatus').textContent = 'nothing to append'; return; }
+  const subject = document.getElementById('corrStore').value || undefined;
+  const supersedes = document.getElementById('supersedes').value;
+  const fieldsRaw = document.getElementById('fields').value.trim();
+  const fields = {};
+  if (fieldsRaw) { for (const part of fieldsRaw.split(',')) { const [k, ...rest] = part.split('=');
+    if (!k || !rest.length) { document.getElementById('noteStatus').textContent = 'fields must be k=v'; return; }
+    fields[k.trim()] = rest.join('=').trim(); } }
+  try {
+    const args = { text, actor: document.getElementById('actor').value || 'ops-demo',
+      outcome: document.getElementById('outcome').value };
+    if (subject) args.subject = subject;
+    if (supersedes) args.supersedes = Number(supersedes);
+    if (Object.keys(fields).length) args.fields = fields;
+    const r = await rpc('tools/call', { name: 'physis.remember', arguments: args });
+    const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+    document.getElementById('noteText').value = ''; document.getElementById('supersedes').value = ''; document.getElementById('fields').value = '';
+    document.getElementById('noteStatus').textContent = 'appended #' + sc.seq + (subject ? ` about ${subject}` : '') +
+      (supersedes ? ` supersedes #${supersedes}` : '') + (Object.keys(fields).length ? ` sets ${Object.keys(fields).join(', ')}` : '') +
+      ' — timeline grows; past unchanged';
+    state.untilSeq = null;
+    setTimeout(loadAll, 300);
+  } catch (e) { document.getElementById('noteStatus').textContent = 'error: ' + e.message; }
+}
+function renderCorrections(rows) {
+  const refs = {}; const bySeq = {};
+  for (const r of rows || []) { bySeq[r.seq] = r;
+    const isCorr = r.props?.kind === 'correction' || r.subject.startsWith('note:');
+    if (!r.ref || !isCorr) continue; (refs[r.ref] = refs[r.ref] || []).push(r); }
+  state.corrByRef = refs;
+  const list = Object.entries(refs).map(([ref, rs]) => ({ ref, n: rs.length, last: rs[rs.length-1] }))
+    .sort((a,b) => b.last.seq - a.last.seq).slice(0, 5);
+  document.getElementById('corrections').innerHTML = list.length
+    ? 'corrections: ' + list.map(c => { const prev = c.last.supersedes ? bySeq[c.last.supersedes] : null;
+        const before = prev ? ` (before: “${esc(String(prev.body||'').slice(0,60))}…”)` : '';
+        return `${esc(c.ref)} ×${c.n} (#${c.last.seq}${c.last.supersedes ? ` supersedes #${c.last.supersedes}` : ''})${before}`; }).join(' · ')
+    : 'corrections: none yet';
+  drawStores();
+}
+
+/* map */
+function initMap() {
+  if (typeof maplibregl === 'undefined') { enableFallback(); return; }
+  try {
+    state.map = new maplibregl.Map({ container: 'map',
+      style: { version: 8, glyphs: 'https://fonts.openmaptiles.org/{fontstack}/{range}.pbf',
+        sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } },
+        layers: [{ id: 'osm', type: 'raster', source: 'osm' }] },
+      center: [11.9, 45.65], zoom: 8.1 });
+    state.map.on('load', () => {
+      state.map.addSource('stores', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      state.map.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      state.map.addSource('search', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      state.map.addSource('hq', { type: 'geojson', data: { type: 'FeatureCollection', features: [{ type: 'Feature',
+        geometry: { type: 'Point', coordinates: [12.235, 45.561] }, properties: { name: 'HQ Mogliano' } }] } });
+      state.map.addLayer({ id: 'halo', type: 'circle', source: 'stores',
+        paint: { 'circle-radius': ['interpolate', ['linear'], ['get','opp'], 0, 7, 30000, 30], 'circle-color': ['get','color'], 'circle-opacity': .16 } });
+      state.map.addLayer({ id: 'stops', type: 'circle', source: 'stores',
+        paint: { 'circle-radius': 5, 'circle-color': ['get','color'], 'circle-stroke-width': ['case', ['==', ['get','status'], 'uncovered'], 2, 0], 'circle-stroke-color': '#0F172A' } });
+      state.map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-color': '#F8FAFC', 'line-width': 5, 'line-opacity': .7 } });
+      state.map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#1D4ED8', 'line-width': 2.5, 'line-dasharray': [2,1] } });
+      state.map.addLayer({ id: 'searchdot', type: 'circle', source: 'search', paint: { 'circle-radius': 9, 'circle-color': '#FACC15', 'circle-stroke-width': 2, 'circle-stroke-color': '#0F172A' } });
+      state.map.addLayer({ id: 'hqdot', type: 'circle', source: 'hq', paint: { 'circle-radius': 7, 'circle-color': '#F8FAFC', 'circle-stroke-width': 2, 'circle-stroke-color': '#38BDF8' } });
+      state.map.addLayer({ id: 'stopnum', type: 'symbol', source: 'stores',
+        layout: { 'text-field': ['get','order'], 'text-font': ['Open Sans Regular'], 'text-size': 11, 'text-offset': [0,-1.4] }, paint: { 'text-color': '#F8FAFC' } });
+      state.map.on('click', 'stops', (e) => {
+        const p = e.features?.[0]?.properties || {};
+        const s = state.stores.find(x => x.id === p.id);
+        if (s) {
+          state.opening = true;
+          setTimeout(() => { state.opening = false; }, 0);
+          openStore(s);
+        }
+      });
+      // Clicking the map away from a marker closes the place panel; Esc does
+      // the same. A panel without both is a trap, not a drawer.
+      state.map.on('click', () => { if (!state.opening) closeDrawer(); });
+      drawStores();
+    });
+    let loadedOnce = false;
+    state.map.on('load', () => { loadedOnce = true; });
+    setTimeout(() => { if (!loadedOnce) enableFallback(); }, 12000);
+  } catch (_) { enableFallback(); }
+}
+function enableFallback() {
+  if (state.fallback) return; state.fallback = true;
+  document.getElementById('map').style.display = 'none';
+  document.getElementById('schematic').style.display = 'block';
+  document.getElementById('mapmode').textContent = 'offline schematic (tiles unreachable)';
+  drawStores();
+}
+function drawStores() {
+  const filtered = state.filtered;
+  const stores = filtered ? state.stores.filter(s => filtered.includes(s.id)) : state.stores;
+  if (state.map && !state.fallback) {
+    const feats = stores.filter(s => s.lat !== null && s.lon !== null).map(s => ({
+      type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+      properties: { id: s.id, color: cls(s.status), status: s.status, opp: s.opp || 0, name: s.name, city: s.city,
+        visit: s.visit, led: s.led, rep: s.rep, seq: s.seq, cls: s.cls || 'internal',
+        corr: (state.corrByRef[s.id] || []).length, order: state.route ? String((state.route.stops.findIndex(x => x.id === s.id) + 1) || '') : '' } }));
+    const routeCoords = state.route ? [[state.route.hq[1], state.route.hq[0]], ...state.route.stops.map(s => [s.lon, s.lat])] : [];
+    const src = state.map.getSource('stores'); if (src) src.setData({ type: 'FeatureCollection', features: feats });
+    const rsrc = state.map.getSource('route'); if (rsrc) rsrc.setData({ type: 'FeatureCollection', features: state.route ? [{ type: 'Feature', geometry: { type: 'LineString', coordinates: routeCoords }, properties: {} }] : [] });
+    return;
+  }
+  const cv = document.getElementById('schematic'); const w = cv.clientWidth || 600, h = cv.clientHeight || 500;
+  const dpr = window.devicePixelRatio || 1; cv.width = w*dpr; cv.height = h*dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle = '#020617'; g.fillRect(0,0,w,h);
+  const pr = (lon,lat) => [30 + (lon-VENETO.lon0)/(VENETO.lon1-VENETO.lon0)*(w-60), 30 + (VENETO.lat1-lat)/(VENETO.lat1-VENETO.lat0)*(h-60)];
+  g.strokeStyle = 'rgba(148,163,184,.12)';
+  for (let lon=11; lon<=13; lon+=0.25){ const [x]=pr(lon,45); g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
+  for (let lat=45; lat<=46.5; lat+=0.25){ const [,y]=pr(11,lat); g.beginPath(); g.moveTo(0,y); g.lineTo(w,y); g.stroke(); }
+  g.font = '11px "Fira Code", monospace';
+  for (const [name,lon,lat] of CITIES){ const [x,y]=pr(lon,lat); g.fillStyle='rgba(148,163,184,.4)'; g.beginPath(); g.arc(x,y,2,0,7); g.fill(); g.fillStyle='rgba(148,163,184,.6)'; g.fillText(name,x+5,y+3); }
+  for (const s of stores) { if (s.lat===null) continue; const [x,y]=pr(s.lon,s.lat);
+    if (s.opp){ const r=Math.min(40,8+Math.sqrt(s.opp)/14); const gr=g.createRadialGradient(x,y,0,x,y,r);
+      gr.addColorStop(0, cls(s.status)+'33'); gr.addColorStop(1,'transparent'); g.fillStyle=gr; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); }
+    g.beginPath(); g.arc(x,y,4.5,0,7); g.fillStyle=cls(s.status); g.fill(); }
+  if (state.route){ g.strokeStyle='#38BDF8'; g.setLineDash([4,3]); g.lineWidth=2; g.beginPath();
+    const [hx,hy]=pr(12.235,45.561); g.moveTo(hx,hy);
+    state.route.stops.forEach(s=>{ const [x,y]=pr(s.lon,s.lat); g.lineTo(x,y); }); g.stroke(); g.setLineDash([]); }
+}
+function doSearch() {
+  const q = document.getElementById('search').value.trim(); if (!q) { state.filtered = null; drawStores(); return; }
+  const m = q.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+  if (m) {
+    const lat = Number(m[1]), lon = Number(m[2]);
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) { setStatus('coordinates out of range', true); return; }
+    state.filtered = null; drawStores();
+    if (state.map) { state.map.flyTo({ center: [lon, lat], zoom: 11 });
+      state.map.getSource('search')?.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: {} }] }); }
+    setStatus(`map centred on ${lat.toFixed(4)}, ${lon.toFixed(4)}`);
+    return;
+  }
+  const s = q.toLowerCase();
+  const hits = state.stores.filter(x => (x.name + ' ' + x.city + ' ' + x.id).toLowerCase().includes(s));
+  state.filtered = hits.length ? hits.map(h => h.id) : null;
+  drawStores();
+  setStatus(hits.length ? `${hits.length} store(s) match “${q}” — click a marker` : `no store matches “${q}”`);
+}
+
+/* drawer context page */
+function openStore(s) {
+  state.selected = s.id;
+  const skus = state.skuByStore[s.id] || [];
+  const staff = state.empByStore[s.id] || [];
+  const visits = state.visitsByStore[s.id] || [];
+  const corr = (state.corrByRef[s.id] || []);
+  const mrr = s.sales !== null ? Math.round(s.sales / 3) : null;
+  document.getElementById('drawerBody').innerHTML = `
+    <h3>${esc(s.name)}</h3>
+    <div class="muted mono">${esc(s.city)} · ${esc(s.id)} · seq ${esc(s.seq)}${s.amended?.length ? ' · amended by #' + esc(s.amended.join(',')) : ''}</div>
+    <div class="kpis" style="margin-top:8px">
+      <div class="kpi"><b>${s.sales !== null ? '€' + Math.round(s.sales).toLocaleString('it-IT') : '—'}</b><span>sales 90d</span><em class="ev">${s.sales !== null ? '● observed · seq ' + s.seq + (s.amended?.length ? ' +#' + s.amended.join(',') : '') : '∅ unavailable · gap receipt'}</em></div>
+      <div class="kpi"><b>${s.opp !== null ? '€' + Math.round(s.opp).toLocaleString('it-IT') : '—'}</b><span>open opp</span><em class="ev">${s.opp !== null ? '✓ exact · potential − sales' : '∅ unavailable · missing input'}</em></div>
+      <div class="kpi"><b>${mrr !== null ? '€' + mrr.toLocaleString('it-IT') : '—'}</b><span>MRR run-rate</span><em class="ev">${mrr !== null ? '? inferred · sales / 3' : '∅ unavailable · no sales'}</em></div>
+      <div class="kpi"><b>${s.visit ?? '—'}d</b><span>last visit</span><em class="ev">${s.visit !== null ? '● observed · seq ' + s.seq : '∅ unavailable · gap receipt'}</em></div>
+    </div>
+    <h2>Products sold (90d units)</h2>
+    ${skus.length ? '<table><tbody>' + skus.sort((a,b)=>(b.units||0)-(a.units||0)).map(x => `<tr><td>${esc(x.sku)}</td><td>${x.units ?? '—'}</td><td>${esc((state.skus.find(k=>k.id===x.sku)?.name)||'')}</td></tr>`).join('') + '</tbody></table>' : '<div class="muted">no catalogue rows for this store</div>'}
+    <h2>People</h2>
+    ${staff.length ? staff.map(p => `<div class="task"><span style="flex:1">${esc(p.name)} <span class="muted">${esc(p.role)}</span></span><span class="chip">${p.hours ?? '—'}h/w</span></div><div class="muted mono" style="margin:-2px 0 4px 0">${esc(p.skills || '')}</div>`).join('') : '<div class="muted">no staff recorded</div>'}
+    <h2>Visits</h2>
+    ${visits.length ? visits.slice(-6).reverse().map(v => `<div class="task"><span style="flex:1">${esc(v.days ?? '?')} days ago</span><span class="chip">${esc(v.outcome)}</span><span class="muted mono">#${esc(v.seq)}</span></div>`).join('') : '<div class="muted">no visit rows</div>'}
+    <h2>Amendments</h2>
+    ${corr.length ? corr.slice(-4).reverse().map(c => `<div class="task"><span style="flex:1">#${esc(c.seq)} ${esc(String(c.body||'').slice(0,56))}</span>${c.supersedes ? `<span class="chip">supersedes #${esc(c.supersedes)}</span>` : ''}</div>`).join('') : '<div class="muted">none</div>'}
+    <h2>Edit fields</h2>
+    <div class="row">
+      <label>name <input id="e_name" value="${esc(s.name)}" style="width:150px"></label>
+      <label>rep <input id="e_rep" value="${esc(s.rep||'none')}" style="width:60px"></label>
+      <label>sales <input id="e_sales" type="number" value="${s.sales??''}" style="width:80px"></label>
+      <label>potential <input id="e_pot" type="number" value="${s.potential??''}" style="width:80px"></label>
+      <label>visit d <input id="e_visit" type="number" value="${s.visit??''}" style="width:60px"></label>
+      <label>LED % <input id="e_led" type="number" value="${s.led??''}" style="width:60px"></label>
+      <label>open <input id="e_open" value="${esc(s.open||'')}" style="width:64px"></label>
+      <label>close <input id="e_close" value="${esc(s.close||'')}" style="width:64px"></label>
+      <label>visit min <input id="e_svc" type="number" value="${s.service??''}" style="width:64px"></label>
+      <button class="ghost" onclick="saveStore(${jsArg(s.id)})" data-tip="Append a correction with the changed fields — old values stay in the log">Save fields</button>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" onclick="logVisit(${jsArg(s.id)})" data-tip="Append a correction: last_visit_days=0">Log visit</button>
+      <button class="ghost" onclick="planFor(${jsArg(s.rep||'')})" data-tip="Prefill the route planner for this rep">Plan route</button>
+      <button class="ghost" onclick="followUp(${jsArg(s.id)})" data-tip="Append a follow-up task for this store">Follow-up task</button>
+      <button class="ghost" onclick="showSheet()" data-tip="Open all stores as a spreadsheet">Spreadsheet</button>
+      <button class="ghost" onclick="showGraph(${jsArg(s.id)})" data-tip="Show this place as a graph: rep, products, visits">Graph</button>
+    </div>`;
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() { state.selected = null; document.getElementById('drawer').classList.remove('open'); }
+async function saveStore(id) {
+  const s = state.stores.find(x => x.id === id); if (!s) return;
+  const fields = {};
+  const put = (k, el, cur) => { const v = document.getElementById(el).value; if (v !== '' && numberOrNull(v) !== cur) fields[k] = v; };
+  const numberOrNull = v => v === '' ? null : Number(v);
+  put('name', 'e_name', s.name);
+  put('rep', 'e_rep', s.rep || 'none');
+  put('sales_90d', 'e_sales', s.sales);
+  put('potential_90d', 'e_pot', s.potential);
+  put('last_visit_days', 'e_visit', s.visit);
+  put('outdoor_led_pct', 'e_led', s.led);
+  put('open', 'e_open', s.open || '');
+  put('close', 'e_close', s.close || '');
+  put('service_minutes', 'e_svc', s.service);
+  if (!Object.keys(fields).length) { setStatus('no field changed'); return; }
+  const r = await rpc('tools/call', { name: 'physis.remember', arguments: {
+    text: 'field edit from ops console', actor: 'ops-demo', outcome: 'success', subject: id, fields } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  setStatus(`store ${id} amended at #${sc.seq}: ${Object.keys(fields).join(', ')}`);
+  state.untilSeq = null; setTimeout(loadAll, 300);
+}
+async function agentRun() {
+  const line = document.getElementById('askInput').value.trim(); if (!line) return;
+  const out = document.getElementById('askOut');
+  const [verb, ...rest] = line.split(/\s+/);
+  const say = (t, err) => { out.textContent = String(t).slice(0, 220); if (err) setStatus(String(t), true); };
+  try {
+    if (verb === 'set') {
+      const [subject, ...kv] = rest;
+      if (!subject || !kv.length) { say('usage: set <subject> field=value …', true); return; }
+      const fields = {};
+      for (const part of kv) { const [k, ...v] = part.split('='); if (!k || !v.length) { say('fields must be k=v', true); return; } fields[k] = v.join('='); }
+      const r = await rpc('tools/call', { name: 'physis.remember', arguments: { text: 'agent box edit', actor: 'agent-box', outcome: 'success', subject, fields } });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`set ${subject} → #${sc.seq} (${Object.keys(fields).join(', ')})`); state.untilSeq = null; setTimeout(loadAll, 300); return;
+    }
+    if (verb === 'visit') {
+      const subject = rest[0]; if (!subject) { say('usage: visit <store-id>', true); return; }
+      const r = await rpc('tools/call', { name: 'physis.remember', arguments: { text: 'visit logged via agent box', actor: 'agent-box', outcome: 'success', subject, fields: { last_visit_days: 0 } } });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`visit ${subject} → #${sc.seq}`); state.untilSeq = null; setTimeout(loadAll, 300); return;
+    }
+    if (verb === 'price') {
+      const [sku, price, disc] = rest;
+      if (!sku || !price) { say('usage: price <sku> <price> [discount]', true); return; }
+      const fields = { price_eur: price }; if (disc !== undefined) fields.discount_pct = disc;
+      const r = await rpc('tools/call', { name: 'physis.remember', arguments: { text: `price ${sku}`, actor: 'agent-box', outcome: 'success', subject: 'sku:' + sku, fields } });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`price ${sku} → #${sc.seq}`); setTimeout(loadAll, 300); return;
+    }
+    if (verb === 'fuel') {
+      const price = rest[0]; if (!price) { say('usage: fuel <€/l>', true); return; }
+      const r = await rpc('tools/call', { name: 'physis.remember', arguments: { text: `fuel ${price}`, actor: 'agent-box', outcome: 'success', subject: 'param:fuel', fields: { price_eur_l: price } } });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`fuel → #${sc.seq}`);
+      return;
+    }
+    if (verb === 'link') {
+      const [from, to, ...label] = rest;
+      if (!from || !to) { say('usage: link <from> <to> [label]', true); return; }
+      const r = await rpc('tools/call', { name: 'physis.link.assert', arguments: { from, to, label: label.join(' ') } });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`link ${from} → ${to} at #${sc.seq}`); setTimeout(loadAll, 300); return;
+    }
+    if (verb === 'task') {
+      const text = rest.join(' ').replace(/[#@]\S+/g, '').trim();
+      if (!text) { say('usage: task <text> [#store] [@assignee]', true); return; }
+      const store = (line.match(/#([^\s]+)/) || [])[1];
+      const assignee = (line.match(/@([^\s]+)/) || [])[1];
+      const args = { text, status: 'open' }; if (store) args.store = store; if (assignee) args.assignee = assignee;
+      const r = await rpc('tools/call', { name: 'physis.task.plan', arguments: args });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`task ${sc.id} → #${sc.seq}`); setTimeout(loadAll, 300); return;
+    }
+    if (verb === 'proposals') {
+      const r = await rpc('tools/call', { name: 'physis.ontology.proposals', arguments: {} });
+      const sc = r.result?.structuredContent || {};
+      const list = (sc.proposals || []).map(p => `${p.status}:${p.verb}×${p.count}`);
+      say(list.join(' · ') || 'no proposals');
+      return;
+    }
+    if (verb === 'promote') {
+      const label = rest.join(' ').trim();
+      if (!label) { say('usage: promote <label>', true); return; }
+      const verbWanted = label.toUpperCase().replace(/[ -]/g, '_');
+      const r = await rpc('tools/call', { name: 'physis.ontology.proposals', arguments: {} });
+      const sc = r.result?.structuredContent || {};
+      const p = (sc.proposals || []).find(x => x.verb === verbWanted);
+      if (!p) { say('no proposal for ' + verbWanted + ' (needs ≥2 asserted links)', true); return; }
+      if (p.status !== 'ready') { say(`proposal ${p.verb} is ${p.status}: ${p.diff}`); return; }
+      const w = await rpc('tools/call', { name: 'physis.ontology.promote', arguments: { from: p.sample.from, to: p.sample.to, label: p.verb, evidence: p.evidence } });
+      const ws = w.result?.structuredContent || {};
+      if (ws.error) throw new Error(ws.error);
+      say(`promoted ${ws.relation} with ${ws.count} evidence link(s) → #${ws.seq}`);
+      return;
+    }
+    if (verb === 'note') {
+      const text = rest.join(' '); if (!text) { say('usage: note <text>', true); return; }
+      const r = await rpc('tools/call', { name: 'physis.remember', arguments: { text, actor: 'agent-box', outcome: 'success' } });
+      const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+      say(`note → #${sc.seq}`); return;
+    }
+    const r = await rpc('tools/call', { name: 'physis.context_stats', arguments: {
+      query: line, budget: 800, clearance: document.getElementById('clr').value } });
+    out.textContent = JSON.stringify(r.result?.structuredContent, null, 2);
+    setStatus('Bounded evidence packet; not a model answer or an executed action.');
+  } catch (e) { say('error: ' + e.message, true); }
+}
+async function logVisit(id) {
+  const s = state.stores.find(x => x.id === id);
+  const r = await rpc('tools/call', { name: 'physis.remember', arguments: { text: 'visit logged from ops console', actor: 'field-demo', outcome: 'success', subject: id, supersedes: s?.seq, fields: { last_visit_days: 0 } } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  setStatus(`visit logged at #${sc.seq} for ${id}`); state.untilSeq = null; setTimeout(loadAll, 300);
+}
+function planFor(rep) { if (rep) document.getElementById('rep').value = rep; planRoute(); }
+async function followUp(id) {
+  const r = await rpc('tools/call', { name: 'physis.task.plan', arguments: { text: 'follow-up after visit', store: id, status: 'open', due_days: 7 } });
+  const sc = r.result?.structuredContent || {}; if (sc.error) throw new Error(sc.error);
+  setStatus(`task ${sc.id} created for ${id}`); setTimeout(loadAll, 300);
+}
+function showSheet() {
+  const rows = [...state.stores].sort((a,b) => (b.opp||0)-(a.opp||0));
+  document.getElementById('sheetBody').innerHTML = `<table><thead><tr><th>id</th><th>name</th><th>city</th><th>rep</th><th>sales</th><th>potential</th><th>gap</th><th>visit d</th><th>LED %</th><th>status</th></tr></thead><tbody>` +
+    rows.map(s => `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.city)}</td><td>${esc(s.rep||'—')}</td>
+      <td>${s.sales ?? '—'}</td><td>${s.potential ?? '—'}</td><td>${s.opp ?? '—'}</td><td>${s.visit ?? '—'}</td><td>${s.led ?? '—'}</td><td>${esc(s.status)}</td></tr>`).join('') + '</tbody></table>';
+  document.getElementById('sheet').showModal();
+}
+function showGraph(id) {
+  const s = state.stores.find(x => x.id === id); if (!s) return;
+  document.getElementById('graphTitle').textContent = 'Graph — ' + s.name;
+  const skus = state.skuByStore[id] || [];
+  const visits = state.visitsByStore[id] || [];
+  const w = 640, h = 420, cx = w/2, cy = h/2;
+  const nodes = [
+    { x: cx, y: cy, r: 12, color: cls(s.status), label: s.name },
+    { x: cx, y: 40, r: 8, color: '#38BDF8', label: s.rep || 'unassigned' },
+    ...skus.slice(0, 6).map((k, i) => ({ x: 80 + i * (w - 160) / Math.max(1, skus.length - 1 || 1), y: h - 60, r: 6, color: '#A78BFA', label: k.sku })),
+  ];
+  const edges = nodes.slice(2).map(n => [[cx, cy], [n.x, n.y]]);
+  document.getElementById('graphBody').innerHTML = `<svg width="${w}" height="${h}" role="img" aria-label="Store graph">
+    <rect width="${w}" height="${h}" fill="#020617"/>
+    ${edges.map(([[x1,y1],[x2,y2]]) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-dasharray="3,3"/>`).join('')}
+    <line x1="${cx}" y1="${cy}" x2="${cx}" y2="40" stroke="#38BDF8" stroke-width="2"/>
+    ${nodes.map((n, i) => `<circle cx="${n.x}" cy="${n.y}" r="${n.r}" fill="${n.color}"/>
+      <text x="${n.x + n.r + 4}" y="${n.y + 4}" fill="#F8FAFC" font-family="Fira Code" font-size="11">${esc(n.label).slice(0,28)}</text>`).join('')}
+    ${visits.length ? `<text x="12" y="18" fill="#94A3B8" font-family="Fira Code" font-size="11">${visits.length} visits · last ${visits[visits.length-1].days ?? '?'}d ago</text>` : ''}
+  </svg>`;
+  document.getElementById('graph').showModal();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeDrawer();
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  }
+});
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+});
+document.getElementById('tariff').addEventListener('input', renderIndustrial);
+document.getElementById('staleH').addEventListener('input', renderPipelines);
+document.getElementById('timeline').addEventListener('input', () => {
+  state.untilSeq = Number(document.getElementById('timeline').value);
+  document.getElementById('asof').textContent = 'as of seq ' + state.untilSeq + ' / ' + state.highest;
+  loadWorld().catch(e => setStatus('timeline error: ' + e.message, true));
+});
+function timelineHead() { state.untilSeq = null; document.getElementById('timeline').value = state.highest; loadAll(); }
+document.getElementById('clr').addEventListener('change', () => busy('btnRefresh', loadAll));
+document.getElementById('search').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+window.addEventListener('resize', () => { if (state.fallback) drawStores(); });
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+initMap();
+loadAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+[package]
+name = "physis-machines"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Domain reducers: perceive a modality, reduce it to primitives, emit observations. Concept port of the physis-pro machines."
+
+[dependencies]
+physis-kernel = { workspace = true }
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

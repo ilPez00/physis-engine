@@ -1,0 +1,22 @@
+[package]
+name = "physis-overlay"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "The modal hotkey overlay over the world: natural-language command box, semantic canvas, consequence previews and receipts (plan 2026-11-06). Snapshot-first, store-free boot."
+
+[[bin]]
+name = "physis-overlay"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { workspace = true }
+egui = { workspace = true }
+global-hotkey = { workspace = true }
+physis-runtime = { workspace = true }
+clap = { workspace = true }
+serde_json = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

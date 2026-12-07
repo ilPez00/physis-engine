@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis · Control</title>
+<style>
+  :root { --bg:#020617; --panel:#0b1220; --line:#1e293b; --fg:#F8FAFC; --dim:#94A3B8;
+          --pass:#22C55E; --fail:#F87171; --unv:#FBBF24; --accent:#38BDF8; }
+  * { box-sizing:border-box }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,sans-serif; padding:16px }
+  h1 { font:600 1.1rem/1.3 ui-monospace,monospace; color:var(--accent); margin:0 0 4px }
+  .sub { color:var(--dim); font-size:.8rem; margin-bottom:14px }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:12px }
+  h2 { font:600 .75rem/1.4 ui-monospace,monospace; color:var(--dim); text-transform:uppercase;
+       letter-spacing:.06em; margin:0 0 8px }
+  .big { font:600 1.5rem/1.2 ui-monospace,monospace }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:2px 0; align-items:center }
+  .pass { color:var(--pass) } .fail { color:var(--fail) } .unv { color:var(--unv) }
+  table { width:100%; border-collapse:collapse; font-size:.8rem }
+  th, td { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line) }
+  th { color:var(--dim); font-weight:500; cursor:pointer; user-select:none }
+  th:hover { color:var(--fg) }
+  tbody tr { cursor:pointer }
+  tbody tr:hover { background:#0f1a2e }
+  tr.sel { background:#13243d; outline:1px solid var(--accent) }
+  .mono { font-family:ui-monospace,monospace }
+  #next { color:var(--accent); font-family:ui-monospace,monospace }
+  .err { color:var(--fail); white-space:pre-wrap }
+  .dim { color:var(--dim) }
+  .alert { padding:3px 0; border-bottom:1px solid var(--line); cursor:pointer }
+  input { flex:1; background:var(--panel); border:1px solid var(--line); color:var(--fg);
+          border-radius:6px; padding:4px 8px; font:12px ui-monospace,monospace }
+</style>
+</head>
+<body>
+<h1>Physis Control</h1>
+<div class="sub">read-only projection of the loop ledgers · no writes · no model calls ·
+  <span id="stamp" class="dim">…</span></div>
+
+<div class="row" style="max-width:620px;margin-bottom:10px">
+  <label class="dim" for="token">engine token</label>
+  <input id="token" type="password" autocomplete="off" placeholder="bearer token from .physis-next/actors.json">
+  <label class="dim" for="filter">filter /</label>
+  <input id="filter" type="search" autocomplete="off" placeholder="id, kind, status, host, gate">
+</div>
+
+<div class="grid">
+  <section>
+    <h2>Next</h2>
+    <div id="next" class="big">…</div>
+    <div id="blockers" class="dim" style="margin-top:8px"></div>
+  </section>
+  <section>
+    <h2>Queue</h2>
+    <div id="queue" class="big">…</div>
+    <div class="dim">done is not PASS</div>
+  </section>
+  <section>
+    <h2>Gates</h2>
+    <div class="row"><span class="pass">PASS</span><span id="v-pass" class="mono">…</span></div>
+    <div class="row"><span class="fail">FAIL</span><span id="v-fail" class="mono">…</span></div>
+    <div class="row"><span class="unv">UNVERIFIABLE</span><span id="v-unv" class="mono">…</span></div>
+  </section>
+  <section>
+    <h2>Lab</h2>
+    <div class="big"><span id="lab-total">…</span></div>
+    <div id="lab-split" class="dim"></div>
+  </section>
+</div>
+
+<section style="margin-top:12px">
+  <h2>Needs attention <span id="alert-count" class="dim"></span></h2>
+  <div id="alerts" class="dim">…</div>
+</section>
+
+<section style="margin-top:12px">
+  <h2>Selected <span id="selected-id" class="mono dim"></span></h2>
+  <div id="detail" class="dim">click a row, an alert or a finding to explain it</div>
+</section>
+
+<section style="margin-top:12px">
+  <h2>Fleet <span id="fleet-count" class="dim"></span></h2>
+  <table>
+    <thead><tr>
+      <th data-key="id">id</th><th data-key="kind">kind</th><th data-key="status">status</th>
+      <th data-key="host">host</th><th data-key="gate">gate</th>
+    </tr></thead>
+    <tbody id="fleet"><tr><td colspan="5" class="dim">…</td></tr></tbody>
+  </table>
+</section>
+
+<section style="margin-top:12px">
+  <h2>Newest findings</h2>
+  <table><thead><tr><th>id</th><th>exit</th><th>summary</th></tr></thead>
+  <tbody id="lab"><tr><td colspan="3" class="dim">…</td></tr></tbody></table>
+</section>
+
+<div id="error" class="err"></div>
+
+<script src="/ui/shared/nav.js"></script>
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+let seq = 0;
+let explanationRequest = 0;
+
+const params = new URLSearchParams(location.search);
+// Clear credentials retained by previous versions. The field is now the only
+// token source; shareable URLs carry view state, never authentication.
+try { sessionStorage.removeItem('physis-token'); } catch {}
+$('token').addEventListener('change', refresh);
+
+// View state lives in the URL so a selected object survives a reload or a
+// pasted link: ?select=<id> and ?filter=<text>.
+const state = {
+  filter: params.get('filter') || '',
+  select: params.get('select') || location.hash.replace(/^#/, '') || '',
+  sortKey: params.get('sort') || '',
+  sortDir: params.get('dir') === 'desc' ? -1 : 1,
+  fleet: [],
+  lab: [],
+  status: {},
+  next: '',
+};
+$('filter').value = state.filter;
+
+function pushUrl() {
+  const q = new URLSearchParams();
+  if (state.filter) q.set('filter', state.filter);
+  if (state.select) q.set('select', state.select);
+  if (state.sortKey) { q.set('sort', state.sortKey); if (state.sortDir < 0) q.set('dir', 'desc'); }
+  const url = location.pathname + (q.toString() ? '?' + q.toString() : '');
+  history.replaceState(null, '', url);
+}
+if (params.has('token')) pushUrl();
+
+async function call(name, args) {
+  const headers = { 'content-type': 'application/json' };
+  const token = ($('token').value || '').trim();
+  if (token) headers.authorization = 'Bearer ' + token;
+  const r = await fetch('/mcp', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ jsonrpc: '2.0', id: ++seq, method: 'tools/call', params: { name, arguments: args || {} } }),
+    signal: AbortSignal.timeout(20000),
+  });
+  if (r.status === 401 || r.status === 403) throw new Error('Engine token missing or rejected');
+  if (!r.ok) throw new Error('Engine request failed (HTTP ' + r.status + ')');
+  const body = await r.json();
+  if (body.error) throw new Error(body.error.message || JSON.stringify(body.error));
+  const res = body.result || {};
+  if (res.isError) throw new Error((res.content && res.content[0] && res.content[0].text) || 'tool error');
+  if (res.structuredContent == null) throw new Error('Engine returned no structured evidence');
+  return res.structuredContent;
+}
+
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function matches(row) {
+  if (!state.filter) return true;
+  const hay = Object.values(row).join(' ').toLowerCase();
+  return hay.includes(state.filter.toLowerCase());
+}
+
+function select(id) {
+  state.select = state.select === id ? '' : id;
+  pushUrl();
+  drawFleet(); drawAlerts(); loadExplanation();
+}
+
+function drawBrief(brief) {
+  const s = brief.status || {};
+  state.status = s;
+  state.next = brief.next || 'no action recorded';
+  $('next').textContent = state.next;
+  const b = s.blockers || [];
+  $('blockers').textContent = b.length ? 'blocked: ' + b.join(', ') : '';
+  $('queue').textContent = (s.queue && s.queue.total) || 0;
+  const v = s.verdicts || {};
+  $('v-pass').textContent = v.pass || 0;
+  $('v-fail').textContent = v.fail || 0;
+  $('v-unv').textContent = v.unverifiable || 0;
+}
+
+function drawAlerts() {
+  const items = [];
+  for (const blocker of (state.status.blockers || [])) {
+    items.push({ id: blocker, kind: 'blocker', text: 'blocked: ' + blocker });
+  }
+  for (const f of state.lab.filter((f) => f.exit_code !== 0).slice(0, 5)) {
+    items.push({ id: f.id, kind: 'finding', text: 'finding ' + f.id + ' exited ' + f.exit_code + ': ' + (f.summary || '') });
+  }
+  if ((state.status.verdicts || {}).fail > 0) {
+    items.push({ id: '', kind: 'gate', text: (state.status.verdicts || {}).fail + ' failing gate receipt(s)' });
+  }
+  const shown = items.filter((i) => !state.filter || (i.id + ' ' + i.text).toLowerCase().includes(state.filter.toLowerCase()));
+  $('alert-count').textContent = shown.length ? '(' + shown.length + ')' : '';
+  $('alerts').innerHTML = shown.length
+    ? shown.map((i) => '<div class="alert" data-id="' + esc(i.id) + '">' +
+        '<span class="fail">' + esc(i.kind) + '</span> ' + esc(i.text) + '</div>').join('')
+    : '<span class="dim">nothing recorded — a clean ledger, not a claim about the world</span>';
+  for (const el of document.querySelectorAll('#alerts .alert')) {
+    el.addEventListener('click', () => select(el.dataset.id));
+  }
+}
+
+function drawLab(lab) {
+  state.lab = lab.newest || [];
+  $('lab-total').textContent = (lab.findings_total || 0) + ' findings';
+  $('lab-split').textContent = (lab.findings_pass || 0) + ' pass · ' + (lab.findings_fail || 0) + ' fail';
+  const rows = state.lab.filter(matches).slice(0, 8).map((f) =>
+    '<tr' + (f.id === state.select ? ' class="sel"' : '') + '><td class="mono">' + esc(f.id) + '</td>' +
+    '<td class="mono ' + (f.exit_code ? 'fail' : 'pass') + '">' + esc(f.exit_code) + '</td>' +
+    '<td>' + esc(f.summary) + '</td></tr>').join('');
+  $('lab').innerHTML = rows || '<tr><td colspan="3" class="dim">no findings match</td></tr>';
+}
+
+function drawFleet() {
+  let rows = state.fleet.filter(matches);
+  const key = state.sortKey;
+  if (key) {
+    rows = rows.slice().sort((a, b) => {
+      const x = String(a[key] == null ? '' : a[key]).toLowerCase();
+      const y = String(b[key] == null ? '' : b[key]).toLowerCase();
+      return x < y ? -state.sortDir : x > y ? state.sortDir : 0;
+    });
+  }
+  const shown = rows.slice(0, 25);
+  $('fleet-count').textContent = rows.length ? '(' + rows.length + (rows.length > 25 ? ', first 25' : '') + ')' : '';
+  $('fleet').innerHTML = shown.length
+    ? shown.map((r) =>
+        '<tr' + (r.id === state.select ? ' class="sel"' : '') + ' data-id="' + esc(r.id) + '">' +
+        '<td class="mono">' + esc(r.id) + '</td><td>' + esc(r.kind) + '</td>' +
+        '<td>' + esc(r.status) + '</td><td class="dim">' + esc(r.host) + '</td>' +
+        '<td class="mono">' + esc(r.gate) + '</td></tr>').join('')
+    : '<tr><td colspan="5" class="dim">no rows match</td></tr>';
+  for (const el of document.querySelectorAll('#fleet tr[data-id]')) {
+    el.addEventListener('click', () => select(el.dataset.id));
+  }
+}
+
+function verdictClass(v) {
+  if (v === 'PASS') return 'pass';
+  if (v === 'FAIL') return 'fail';
+  if (v === 'UNVERIFIABLE') return 'unv';
+  return 'dim';
+}
+
+function drawExplanation(ex) {
+  const rows = [];
+  rows.push('queue: <span class="mono">' + esc(ex.queue_status || '(no queue row)') + '</span>' +
+            (ex.gate ? ' · gate <span class="mono">' + esc(ex.gate) + '</span>' : ''));
+  rows.push('verdict: <span class="mono ' + verdictClass(ex.verdict) + '">' + esc(ex.verdict) + '</span>' +
+            (ex.why ? ' — ' + esc(ex.why) : ''));
+  for (const step of ex.results || []) {
+    rows.push('<span class="dim">[' + esc(step.citation || step.source) + ']</span> ' + esc(step.text));
+  }
+  for (const step of ex.findings || []) {
+    rows.push('<span class="dim">[' + esc(step.source) + ']</span> ' + esc(step.text));
+  }
+  rows.push(ex.repair
+    ? 'repair: <span class="mono">' + esc(ex.repair.source) + '</span><pre class="dim" style="margin:4px 0 0;white-space:pre-wrap">' + esc(ex.repair.text) + '</pre>'
+    : 'repair: <span class="dim">(none recorded)</span>');
+  rows.push('binding: <span class="dim">' + esc(ex.binding) + '</span>');
+  rows.push('next: <span class="mono" style="color:var(--accent)">' + esc(ex.next) + '</span>');
+  $('detail').innerHTML = rows.join('<br>');
+}
+
+async function loadExplanation() {
+  const request = ++explanationRequest;
+  const id = state.select;
+  $('selected-id').textContent = id;
+  if (!id) {
+    $('detail').innerHTML = 'click a row, an alert or a finding to explain it';
+    return;
+  }
+  try {
+    const explanation = await call('physis.control.explain', { id });
+    if (request === explanationRequest) drawExplanation(explanation);
+  } catch (e) {
+    if (request === explanationRequest) {
+      $('detail').innerHTML = '<span class="err">' + esc(e.message) + '</span>';
+    }
+  }
+}
+
+async function refresh() {
+  try {
+    const [brief, lab, fleet] = await Promise.all([
+      call('physis.control.brief'),
+      call('physis.control.lab', { tail: 8 }),
+      call('physis.control.fleet'),
+    ]);
+    state.fleet = fleet.rows || [];
+    drawBrief(brief); drawLab(lab); drawFleet(); drawAlerts();
+    $('error').textContent = '';
+    $('stamp').textContent = 'refreshed ' + new Date().toLocaleTimeString();
+    if (state.select) loadExplanation();
+  } catch (e) {
+    $('error').textContent = 'control unavailable: ' + e.message;
+  }
+}
+
+$('filter').addEventListener('input', () => {
+  state.filter = $('filter').value.trim();
+  pushUrl(); drawFleet(); drawLab(); drawAlerts();
+});
+
+for (const th of document.querySelectorAll('th[data-key]')) {
+  th.addEventListener('click', () => {
+    const key = th.dataset.key;
+    state.sortDir = state.sortKey === key ? -state.sortDir : 1;
+    state.sortKey = key;
+    pushUrl(); drawFleet();
+  });
+}
+
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>

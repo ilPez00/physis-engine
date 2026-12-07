@@ -1,0 +1,1288 @@
+{
+  "kind": "office",
+  "domains": [
+    {
+      "name": "Email Management",
+      "category": "Communication",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "communicator",
+      "unit": "messages",
+      "hints": [
+        "email",
+        "inbox",
+        "compose",
+        "reply",
+        "forward",
+        "thread",
+        "gmail",
+        "outlook"
+      ]
+    },
+    {
+      "name": "Meeting Management",
+      "category": "Communication",
+      "domain": "BOND",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "communicator",
+      "unit": "meetings",
+      "hints": [
+        "meeting",
+        "agenda",
+        "calendar",
+        "schedule",
+        "zoom",
+        "teams",
+        "conference"
+      ]
+    },
+    {
+      "name": "Instant Messaging",
+      "category": "Communication",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "communicator",
+      "unit": "chats",
+      "hints": [
+        "chat",
+        "slack",
+        "teams",
+        "instant message",
+        "dm",
+        "channel",
+        "ping"
+      ]
+    },
+    {
+      "name": "Document Collaboration",
+      "category": "Communication",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "collaborator",
+      "unit": "docs",
+      "hints": [
+        "document",
+        "google docs",
+        "confluence",
+        "share",
+        "draft",
+        "review",
+        "approve"
+      ]
+    },
+    {
+      "name": "Presentation",
+      "category": "Communication",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "communicator",
+      "unit": "slides",
+      "hints": [
+        "presentation",
+        "slide",
+        "deck",
+        "pitch",
+        "keynote",
+        "powerpoint"
+      ]
+    },
+    {
+      "name": "Phone & Calls",
+      "category": "Communication",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "communicator",
+      "unit": "calls",
+      "hints": [
+        "phone",
+        "call",
+        "voicemail",
+        "teleconference",
+        "dial",
+        "ring"
+      ]
+    },
+    {
+      "name": "Status Update",
+      "category": "Communication",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "communicator",
+      "unit": "updates",
+      "hints": [
+        "status",
+        "update",
+        "standup",
+        "sync",
+        "progress",
+        "report",
+        "daily"
+      ]
+    },
+    {
+      "name": "Budget Planning",
+      "category": "Finance",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "budget",
+      "hints": [
+        "budget",
+        "planning",
+        "allocate",
+        "forecast",
+        "annual",
+        "quarterly",
+        "spend"
+      ]
+    },
+    {
+      "name": "Revenue Tracking",
+      "category": "Finance",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "revenue",
+      "hints": [
+        "revenue",
+        "income",
+        "sales",
+        "arr",
+        "mrr",
+        "subscription",
+        "billing"
+      ]
+    },
+    {
+      "name": "Expense Management",
+      "category": "Finance",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "expenses",
+      "hints": [
+        "expense",
+        "receipt",
+        "reimbursement",
+        "travel",
+        "overhead",
+        "cost"
+      ]
+    },
+    {
+      "name": "Invoicing",
+      "category": "Finance",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "invoices",
+      "hints": [
+        "invoice",
+        "bill",
+        "send",
+        "receive",
+        "overdue",
+        "payment",
+        "net30"
+      ]
+    },
+    {
+      "name": "Payroll",
+      "category": "Finance",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "payroll",
+      "hints": [
+        "payroll",
+        "salary",
+        "wage",
+        "withhold",
+        "tax",
+        "benefits",
+        "deduction"
+      ]
+    },
+    {
+      "name": "Financial Report",
+      "category": "Finance",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "reports",
+      "hints": [
+        "p&l",
+        "balance sheet",
+        "cash flow",
+        "statement",
+        "quarterly report"
+      ]
+    },
+    {
+      "name": "Budget Variance",
+      "category": "Finance",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "variance",
+      "hints": [
+        "variance",
+        "actual vs budget",
+        "forecast",
+        "gap",
+        "analysis"
+      ]
+    },
+    {
+      "name": "Cost Analysis",
+      "category": "Finance",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "finance",
+      "unit": "costs",
+      "hints": [
+        "cost",
+        "margin",
+        "breakeven",
+        "roi",
+        "payback",
+        "unit cost"
+      ]
+    },
+    {
+      "name": "Purchase Requisition",
+      "category": "Procurement",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "procurement",
+      "unit": "requisitions",
+      "hints": [
+        "requisition",
+        "request",
+        "approve",
+        "need",
+        "order request",
+        "pr"
+      ]
+    },
+    {
+      "name": "Purchase Order",
+      "category": "Procurement",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "procurement",
+      "unit": "orders",
+      "hints": [
+        "po",
+        "purchase order",
+        "vendor order",
+        "procurement",
+        "buy"
+      ]
+    },
+    {
+      "name": "Vendor Management",
+      "category": "Procurement",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "procurement",
+      "unit": "vendors",
+      "hints": [
+        "vendor",
+        "supplier",
+        "partner",
+        "relationship",
+        "onboarding"
+      ]
+    },
+    {
+      "name": "Goods Receiving",
+      "category": "Procurement",
+      "domain": "FABRICATE",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "procurement",
+      "unit": "receipts",
+      "hints": [
+        "receive",
+        "incoming",
+        "delivery",
+        "inspect",
+        "accept",
+        "reject",
+        "grn"
+      ]
+    },
+    {
+      "name": "Inventory Control",
+      "category": "Procurement",
+      "domain": "FABRICATE",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "inventory",
+      "unit": "stock",
+      "hints": [
+        "inventory",
+        "stock",
+        "count",
+        "adjust",
+        "write-off",
+        "cycle count"
+      ]
+    },
+    {
+      "name": "Supply Forecast",
+      "category": "Procurement",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "procurement",
+      "unit": "forecast",
+      "hints": [
+        "forecast",
+        "demand",
+        "lead time",
+        "safety stock",
+        "reorder point"
+      ]
+    },
+    {
+      "name": "Contract Management",
+      "category": "Procurement",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "procurement",
+      "unit": "contracts",
+      "hints": [
+        "contract",
+        "agreement",
+        "terms",
+        "sla",
+        "renewal",
+        "signature"
+      ]
+    },
+    {
+      "name": "Hiring & Recruiting",
+      "category": "People",
+      "domain": "BOND",
+      "mode": "CREATE",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "candidates",
+      "hints": [
+        "hire",
+        "recruit",
+        "interview",
+        "offer",
+        "candidate",
+        "pipeline"
+      ]
+    },
+    {
+      "name": "Employee Onboarding",
+      "category": "People",
+      "domain": "BOND",
+      "mode": "CREATE",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "onboarding",
+      "hints": [
+        "onboard",
+        "orient",
+        "train",
+        "setup",
+        "welcome",
+        "new hire",
+        "ramp"
+      ]
+    },
+    {
+      "name": "Performance Review",
+      "category": "People",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "reviews",
+      "hints": [
+        "performance",
+        "review",
+        "feedback",
+        "360",
+        "goal",
+        "okr",
+        "rating"
+      ]
+    },
+    {
+      "name": "Time & Attendance",
+      "category": "People",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "hours",
+      "hints": [
+        "time",
+        "attendance",
+        "clock",
+        "pto",
+        "vacation",
+        "sick leave"
+      ]
+    },
+    {
+      "name": "Org Structure",
+      "category": "People",
+      "domain": "CONSTRUCT",
+      "mode": "CREATE",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "structure",
+      "hints": [
+        "org",
+        "team",
+        "reporting",
+        "hierarchy",
+        "role",
+        "title",
+        "department"
+      ]
+    },
+    {
+      "name": "Learning & Development",
+      "category": "People",
+      "domain": "STUDY",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "training",
+      "hints": [
+        "training",
+        "course",
+        "skill",
+        "certification",
+        "workshop",
+        "learn"
+      ]
+    },
+    {
+      "name": "Compensation",
+      "category": "People",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "hr",
+      "unit": "comp",
+      "hints": [
+        "salary",
+        "band",
+        "equity",
+        "bonus",
+        "raise",
+        "promotion",
+        "offer"
+      ]
+    },
+    {
+      "name": "Task Management",
+      "category": "Projects",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "tasks",
+      "hints": [
+        "task",
+        "todo",
+        "assign",
+        "status",
+        "priority",
+        "due date",
+        "owner"
+      ]
+    },
+    {
+      "name": "Milestone Tracking",
+      "category": "Projects",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "milestones",
+      "hints": [
+        "milestone",
+        "phase",
+        "gate",
+        "deliverable",
+        "complete",
+        "on track"
+      ]
+    },
+    {
+      "name": "Resource Planning",
+      "category": "Projects",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "resources",
+      "hints": [
+        "resource",
+        "allocation",
+        "capacity",
+        "utilization",
+        "team",
+        "assign"
+      ]
+    },
+    {
+      "name": "Risk & Issue Tracking",
+      "category": "Projects",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "risks",
+      "hints": [
+        "risk",
+        "issue",
+        "mitigation",
+        "blocker",
+        "dependency",
+        "contingency"
+      ]
+    },
+    {
+      "name": "Timeline & Schedule",
+      "category": "Projects",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "timeline",
+      "hints": [
+        "timeline",
+        "gantt",
+        "schedule",
+        "deadline",
+        "critical path",
+        "plan"
+      ]
+    },
+    {
+      "name": "Sprint Planning",
+      "category": "Projects",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "sprints",
+      "hints": [
+        "sprint",
+        "agile",
+        "scrum",
+        "backlog",
+        "story point",
+        "velocity"
+      ]
+    },
+    {
+      "name": "Stakeholder Comms",
+      "category": "Projects",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "updates",
+      "hints": [
+        "stakeholder",
+        "sponsor",
+        "update",
+        "escalate",
+        "report",
+        "status"
+      ]
+    },
+    {
+      "name": "Project Retrospective",
+      "category": "Projects",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "office",
+      "axis_name": "project_manager",
+      "unit": "retros",
+      "hints": [
+        "retro",
+        "reflect",
+        "improve",
+        "action items",
+        "lessons",
+        "postmortem"
+      ]
+    },
+    {
+      "name": "Support Ticket",
+      "category": "Customer",
+      "domain": "HEAL",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "support",
+      "unit": "tickets",
+      "hints": [
+        "ticket",
+        "support",
+        "issue",
+        "bug",
+        "request",
+        "help desk",
+        "case"
+      ]
+    },
+    {
+      "name": "SLA Management",
+      "category": "Customer",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "support",
+      "unit": "sla",
+      "hints": [
+        "sla",
+        "service level",
+        "response time",
+        "resolution",
+        "breach"
+      ]
+    },
+    {
+      "name": "Customer Feedback",
+      "category": "Customer",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "support",
+      "unit": "feedback",
+      "hints": [
+        "feedback",
+        "nps",
+        "survey",
+        "satisfaction",
+        "rating",
+        "review"
+      ]
+    },
+    {
+      "name": "Account Management",
+      "category": "Customer",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "support",
+      "unit": "accounts",
+      "hints": [
+        "account",
+        "relationship",
+        "qbr",
+        "review",
+        "renewal",
+        "expansion"
+      ]
+    },
+    {
+      "name": "Customer Onboarding",
+      "category": "Customer",
+      "domain": "BOND",
+      "mode": "CREATE",
+      "axis_kind": "office",
+      "axis_name": "support",
+      "unit": "onboarding",
+      "hints": [
+        "onboard",
+        "training",
+        "implementation",
+        "go-live",
+        "launch",
+        "setup"
+      ]
+    },
+    {
+      "name": "Escalation Handling",
+      "category": "Customer",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "support",
+      "unit": "escalations",
+      "hints": [
+        "escalate",
+        "urgent",
+        "critical",
+        "priority",
+        "incident",
+        "manager"
+      ]
+    },
+    {
+      "name": "Daily Operations",
+      "category": "Reporting",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "analytics",
+      "unit": "report",
+      "hints": [
+        "daily",
+        "ops",
+        "report",
+        "summary",
+        "metrics",
+        "kpi",
+        "dashboard"
+      ]
+    },
+    {
+      "name": "Weekly Review",
+      "category": "Reporting",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "analytics",
+      "unit": "report",
+      "hints": [
+        "weekly",
+        "review",
+        "wbr",
+        "metrics",
+        "trends",
+        "highlights"
+      ]
+    },
+    {
+      "name": "Monthly Business Review",
+      "category": "Reporting",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "analytics",
+      "unit": "report",
+      "hints": [
+        "mbr",
+        "monthly",
+        "board",
+        "review",
+        "results",
+        "performance"
+      ]
+    },
+    {
+      "name": "Quarterly Planning",
+      "category": "Reporting",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "analytics",
+      "unit": "plan",
+      "hints": [
+        "quarterly",
+        "planning",
+        "okr",
+        "goals",
+        "targets",
+        "strategy"
+      ]
+    },
+    {
+      "name": "Annual Report",
+      "category": "Reporting",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "analytics",
+      "unit": "report",
+      "hints": [
+        "annual",
+        "year-end",
+        "summary",
+        "achievements",
+        "financials"
+      ]
+    },
+    {
+      "name": "Ad-hoc Analysis",
+      "category": "Reporting",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "analytics",
+      "unit": "queries",
+      "hints": [
+        "ad-hoc",
+        "analysis",
+        "query",
+        "drill-down",
+        "explore",
+        "investigate"
+      ]
+    },
+    {
+      "name": "Access Management",
+      "category": "IT",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "it",
+      "unit": "access",
+      "hints": [
+        "access",
+        "permissions",
+        "role",
+        "sso",
+        "login",
+        "password"
+      ]
+    },
+    {
+      "name": "Backup & Recovery",
+      "category": "IT",
+      "domain": "HEAL",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "it",
+      "unit": "backups",
+      "hints": [
+        "backup",
+        "restore",
+        "disaster",
+        "recovery",
+        "snapshot"
+      ]
+    },
+    {
+      "name": "System Updates",
+      "category": "IT",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "it",
+      "unit": "updates",
+      "hints": [
+        "update",
+        "patch",
+        "upgrade",
+        "migrate",
+        "version",
+        "deploy"
+      ]
+    },
+    {
+      "name": "Incident Response",
+      "category": "IT",
+      "domain": "HEAL",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "it",
+      "unit": "incidents",
+      "hints": [
+        "incident",
+        "outage",
+        "downtime",
+        "sev",
+        "response",
+        "fix"
+      ]
+    },
+    {
+      "name": "Asset Management",
+      "category": "IT",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "it",
+      "unit": "assets",
+      "hints": [
+        "asset",
+        "hardware",
+        "software",
+        "license",
+        "inventory",
+        "tracking"
+      ]
+    },
+    {
+      "name": "Help Desk",
+      "category": "IT",
+      "domain": "HEAL",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "it",
+      "unit": "requests",
+      "hints": [
+        "help",
+        "request",
+        "it support",
+        "issue resolution",
+        "troubleshoot"
+      ]
+    },
+    {
+      "name": "Maintenance Request",
+      "category": "Facilities",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "facilities",
+      "unit": "tickets",
+      "hints": [
+        "maintenance",
+        "repair",
+        "fix",
+        "service",
+        "work order"
+      ]
+    },
+    {
+      "name": "Security & Access",
+      "category": "Facilities",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "facilities",
+      "unit": "security",
+      "hints": [
+        "badge",
+        "door",
+        "guard",
+        "camera",
+        "monitor",
+        "secure"
+      ]
+    },
+    {
+      "name": "Regulatory Compliance",
+      "category": "Legal",
+      "domain": "CONSTRUCT",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "legal",
+      "unit": "regulations",
+      "hints": [
+        "compliance",
+        "regulation",
+        "regulatory",
+        "mandate",
+        "requirement",
+        "standard"
+      ]
+    },
+    {
+      "name": "Policy Management",
+      "category": "Legal",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "legal",
+      "unit": "policies",
+      "hints": [
+        "policy",
+        "procedure",
+        "handbook",
+        "guideline",
+        "code of conduct"
+      ]
+    },
+    {
+      "name": "Legal Review",
+      "category": "Legal",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "legal",
+      "unit": "reviews",
+      "hints": [
+        "legal",
+        "review",
+        "counsel",
+        "attorney",
+        "ip",
+        "trademark",
+        "patent"
+      ]
+    },
+    {
+      "name": "Audit Preparation",
+      "category": "Legal",
+      "domain": "CONSTRUCT",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "legal",
+      "unit": "audits",
+      "hints": [
+        "audit",
+        "prepare",
+        "evidence",
+        "control",
+        "finding",
+        "remediate"
+      ]
+    },
+    {
+      "name": "Data Privacy",
+      "category": "Legal",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "legal",
+      "unit": "records",
+      "hints": [
+        "privacy",
+        "gdpr",
+        "data",
+        "pii",
+        "consent",
+        "breach",
+        "protect"
+      ]
+    },
+    {
+      "name": "Campaign Management",
+      "category": "Marketing",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "marketing",
+      "unit": "campaigns",
+      "hints": [
+        "campaign",
+        "marketing",
+        "ad",
+        "promotion",
+        "launch",
+        "channel"
+      ]
+    },
+    {
+      "name": "Content Creation",
+      "category": "Marketing",
+      "domain": "FABRICATE",
+      "mode": "CREATE",
+      "axis_kind": "office",
+      "axis_name": "marketing",
+      "unit": "content",
+      "hints": [
+        "content",
+        "blog",
+        "social",
+        "post",
+        "article",
+        "video",
+        "creative"
+      ]
+    },
+    {
+      "name": "Brand Management",
+      "category": "Marketing",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "marketing",
+      "unit": "brand",
+      "hints": [
+        "brand",
+        "guidelines",
+        "identity",
+        "messaging",
+        "positioning",
+        "voice"
+      ]
+    },
+    {
+      "name": "Lead Management",
+      "category": "Marketing",
+      "domain": "BOND",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "marketing",
+      "unit": "leads",
+      "hints": [
+        "lead",
+        "prospect",
+        "mql",
+        "sql",
+        "pipeline",
+        "nurture",
+        "convert"
+      ]
+    },
+    {
+      "name": "Market Research",
+      "category": "Marketing",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "marketing",
+      "unit": "research",
+      "hints": [
+        "research",
+        "market",
+        "competitor",
+        "analysis",
+        "trend",
+        "insight"
+      ]
+    },
+    {
+      "name": "Travel Booking",
+      "category": "Travel",
+      "domain": "HEAL",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "travel",
+      "unit": "trips",
+      "hints": [
+        "travel",
+        "booking",
+        "flight",
+        "hotel",
+        "rental",
+        "itinerary"
+      ]
+    },
+    {
+      "name": "Expense Report",
+      "category": "Travel",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "travel",
+      "unit": "expenses",
+      "hints": [
+        "expense report",
+        "reimbursement",
+        "receipt",
+        "per diem",
+        "mileage"
+      ]
+    },
+    {
+      "name": "Trip Planning",
+      "category": "Travel",
+      "domain": "HEAL",
+      "mode": "COGNITION",
+      "axis_kind": "office",
+      "axis_name": "travel",
+      "unit": "itinerary",
+      "hints": [
+        "trip",
+        "plan",
+        "itinerary",
+        "schedule",
+        "destination",
+        "agenda"
+      ]
+    },
+    {
+      "name": "Research Project",
+      "category": "R&D",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "rd",
+      "unit": "projects",
+      "hints": [
+        "research",
+        "experiment",
+        "study",
+        "analysis",
+        "findings",
+        "discovery"
+      ]
+    },
+    {
+      "name": "Prototype Development",
+      "category": "R&D",
+      "domain": "FABRICATE",
+      "mode": "MOTION",
+      "axis_kind": "office",
+      "axis_name": "rd",
+      "unit": "prototypes",
+      "hints": [
+        "prototype",
+        "proof of concept",
+        "mvp",
+        "pilot",
+        "experimental"
+      ]
+    },
+    {
+      "name": "IP Management",
+      "category": "R&D",
+      "domain": "STUDY",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "rd",
+      "unit": "patents",
+      "hints": [
+        "patent",
+        "invention",
+        "disclosure",
+        "prior art",
+        "filing",
+        "trademark"
+      ]
+    },
+    {
+      "name": "Technical Review",
+      "category": "R&D",
+      "domain": "CONSTRUCT",
+      "mode": "COMMUNICATION",
+      "axis_kind": "office",
+      "axis_name": "rd",
+      "unit": "reviews",
+      "hints": [
+        "technical",
+        "review",
+        "design review",
+        "code review",
+        "peer review"
+      ]
+    },
+    {
+      "name": "Lab Management",
+      "category": "R&D",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "office",
+      "axis_name": "rd",
+      "unit": "samples",
+      "hints": [
+        "lab",
+        "equipment",
+        "samples",
+        "materials",
+        "inventory",
+        "safety"
+      ]
+    }
+  ]
+}

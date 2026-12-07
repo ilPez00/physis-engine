@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Plan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2322D3EE%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{--bg:#020617;--surface:#0F172A;--border:#334155;--fg:#F8FAFC;--muted:#94A3B8;--accent:#22D3EE;--urgent:#F43F5E;--font-sans:"Fira Sans",system-ui;--font-mono:"Fira Code",monospace;--radius:6px}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);padding:14px}
+  h1{font-family:var(--font-mono);font-size:1rem;color:var(--accent);margin:0 0 4px}
+  h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:16px 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px}
+  .card b{display:block;font-family:var(--font-mono);font-size:1.2rem}
+  .card span{font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .card .note{font-size:.66rem;color:var(--muted);margin-top:4px;font-family:var(--font-mono)}
+  input,select,button{font-family:var(--font-mono);background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;min-height:34px;font-size:.76rem}
+  button{background:var(--accent);color:var(--bg);border:none;font-weight:600;cursor:pointer}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:.72rem}.mono{font-family:var(--font-mono)}
+  #status{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);min-height:1.2em}#status.err{color:var(--urgent)}
+</style>
+</head>
+<body>
+<label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label><button onclick="load()">Reconnect</button>
+<h1>PHYSIS // PLAN</h1>
+<div class="muted">One plan, derived from the log: sales gap, distribution capacity, HR load, ad budget. Every number names its formula; nothing is typed twice.</div>
+<div id="status" role="status">not connected</div>
+<div class="row" style="margin-top:10px">
+  <label class="muted">Ad budget % of gap <input id="adPct" type="number" value="5" step="0.5" style="width:70px" data-tip="Percent of open opportunity allocated to demand generation"></label>
+  <label class="muted">Stops per rep/day <input id="stops" type="number" value="4" style="width:60px" data-tip="Visits a rep can complete in a day"></label>
+  <label class="muted">Days/week <input id="days" type="number" value="4.5" step="0.5" style="width:60px" data-tip="Field days per week"></label>
+  <button class="ghost" onclick="load()" data-tip="Recompute from the log">Recompute</button>
+</div>
+<h2>Sales & distribution</h2>
+<div class="grid">
+  <div class="card"><b id="pGap">–</b><span>open opportunity (90d)</span><div class="note">Σ max(0, potential − sales)</div></div>
+  <div class="card"><b id="pUrgent">–</b><span>urgent stores</span><div class="note">visit ≥90d and gap ≥€3,000</div></div>
+  <div class="card"><b id="pDue">–</b><span>visits due (≥60d)</span><div class="note">all stores with last_visit ≥60d</div></div>
+  <div class="card"><b id="pCoverage">–</b><span>coverage (visited ≤60d)</span><div class="note">1 − due / stores</div></div>
+</div>
+<h2>HR & capacity</h2>
+<div class="grid">
+  <div class="card"><b id="pReps">–</b><span>reps</span><div class="note">rep:* observations</div></div>
+  <div class="card"><b id="pCapacity">–</b><span>visits/week capacity</span><div class="note">reps × stops/day × days/week</div></div>
+  <div class="card"><b id="pWeeks">–</b><span>weeks to clear due visits</span><div class="note">due / capacity</div></div>
+  <div class="card"><b id="pUncovered">–</b><span>stores without rep</span><div class="note">rep missing or none — assign before planning</div></div>
+</div>
+<h2>Operators — declared feasibility</h2>
+<div id="operators" class="muted">–</div>
+<div class="row" style="margin-top:6px">
+  <input id="seqNames" placeholder="sequence: reallocate_stock, big_order" style="flex:1" data-tip="physis.operator.sequence: ordered feasibility check">
+  <label class="muted"><input id="seqRecord" type="checkbox" data-tip="Append a plan-sequence receipt"> record</label>
+  <button class="ghost" onclick="runSequence()" data-tip="Predicted-state chain: declared effects apply to later steps; world not mutated">Check sequence</button>
+  <span class="muted" id="seqNote"></span>
+</div>
+
+<h2 data-tip="Append-only write forms: every save is a new observation with its seq">Write world</h2>
+<div class="grid" style="gap:10px">
+  <div class="card" id="goalCard">
+    <b style="font-size:.8rem">Set goal</b>
+    <div class="row" style="margin-top:6px"><input id="g_subject" placeholder="store:s001" style="flex:1" data-tip="Subject (store:<id>)"></div>
+    <div class="row"><input id="g_kpi" value="sales_90d" style="width:110px"><input id="g_target" type="number" placeholder="target" style="width:100px" required><input id="g_floor" type="number" placeholder="floor (optional)" style="width:100px"></div>
+    <div class="row"><button class="ghost" onclick="busy('b_goal', saveGoal)" id="b_goal" data-tip="physis.goal.set: appends goal:<kpi>:<subject>">Save goal</button><span class="muted" id="g_note"></span></div>
+  </div>
+  <div class="card" id="seriesCard">
+    <b style="font-size:.8rem">Add series point</b>
+    <div class="row" style="margin-top:6px"><input id="s_subject" placeholder="store:s001" style="flex:1" data-tip="Series subject"></div>
+    <div class="row"><label class="muted">period <input id="s_period" placeholder="2026-W12" style="width:110px"></label><label class="muted">value <input id="s_value" type="number" style="width:90px" placeholder="123" required></label><label class="muted">as of <input id="s_at" type="date" style="width:130px"></label></div>
+    <div class="row"><button class="ghost" onclick="busy('b_series', saveSeries)" id="b_series" data-tip="physis.series.put: backdated at allowed; seq stays append order">Save point</button><span class="muted" id="s_note"></span></div>
+  </div>
+  <div class="card" id="eventCard">
+    <b style="font-size:.8rem">Record event</b>
+    <div class="row" style="margin-top:6px"><label class="muted">subject <input id="e_subject" placeholder="store:s001" style="width:130px"></label><label class="muted">kind <input id="e_kind" placeholder="price-change" style="width:120px"></label></div>
+    <div class="row"><input id="e_text" placeholder="what happened" style="flex:1"><label class="muted">at <input id="e_at" type="date" style="width:130px"></label></div>
+    <div class="row"><button class="ghost" onclick="busy('b_event', saveEvent)" id="b_event" data-tip="physis.event.put: dated event row">Save event</button>
+      <button class="ghost" onclick="explainDrop()" data-tip="physis.attribution: attributed | unattributed — no event means no cause">Explain drop</button><span class="muted" id="e_note"></span></div>
+  </div>
+  <div class="card" id="operatorCard">
+    <b style="font-size:.8rem">Declare operator</b>
+    <div class="row" style="margin-top:6px"><label class="muted">name <input id="o_name" placeholder="reallocate_stock" style="width:150px"></label><label class="muted">subject <input id="o_subject" placeholder="store:s001" style="width:130px"></label></div>
+    <div class="row"><input id="o_pre" placeholder="sales_90d >= 1000, stock_units >= 10" style="flex:1" data-tip="Comma-separated field op value (>= <= > < ==)"></div>
+    <div class="row"><label class="muted">cost € <input id="o_cost" type="number" step="0.5" value="0" style="width:80px"></label><label class="muted">lead d <input id="o_lead" type="number" value="0" style="width:60px"></label><label class="muted">authority <input id="o_authority" placeholder="sales-lead" style="width:110px"></label><label class="muted">reverse <input id="o_reversible" type="checkbox" checked></label></div>
+    <div class="row"><button class="ghost" onclick="busy('b_operator', saveOperator)" id="b_operator" data-tip="physis.operator.put: declares the vocabulary">Declare</button><span class="muted" id="o_note"></span></div>
+  </div>
+  <div class="card" id="routeCard">
+    <b style="font-size:.8rem">Plan & record</b>
+    <div class="row" style="margin-top:6px"><label class="muted">rep <input id="r_rep" placeholder="r1" style="width:70px"></label><label class="muted">stops <input id="r_stops" type="number" value="4" style="width:56px"></label></div>
+    <div class="row"><label class="muted">day <input id="r_day" value="08:00" style="width:60px"></label><label class="muted">→ <input id="r_day2" value="18:00" style="width:60px"></label><label class="muted">visit min <input id="r_svc" type="number" value="30" style="width:56px"></label></div>
+    <div class="row"><button class="ghost" onclick="busy('b_route', recordRoute)" id="b_route" data-tip="physis.route with record: true — appends plan:<ms> receipt">Plan & record</button><span class="muted" id="r_note"></span></div>
+  </div>
+  <div class="card" id="verifyCard">
+    <b style="font-size:.8rem">Verify plan</b>
+    <div class="row" style="margin-top:6px"><input id="v_plan" placeholder="plan:<ms>" style="flex:1" data-tip="Written by Plan & record"><label class="muted">tol % <input id="v_tol" type="number" value="5" style="width:56px"></label></div>
+    <div class="row"><button class="ghost" onclick="busy('b_verify', verifyPlan)" id="b_verify" data-tip="physis.act_verify: met | under | over | unverifiable when a store lacks values">Verify in this world</button><span class="muted" id="v_note"></span></div>
+  </div>
+</div>
+<h2 data-tip="Derived plan numbers; every formula is printed">Plan accuracy — calibration</h2>
+<div id="accuracy" class="muted">–</div>
+<h2>Learning receipts</h2>
+<div id="learnStats" class="muted">Not loaded</div>
+<div id="learnNote" class="muted"></div>
+
+<h2>Recorded route plans</h2>
+<div id="plans" class="muted">–</div>
+
+<h2>Number quality — what kind of number is this</h2>
+<div class="row">
+  <input id="qSubject" placeholder="store:s001" style="width:180px" value="store:s001" data-tip="Any subject id">
+  <button class="ghost" onclick="checkQuality()" data-tip="physis.confidence: worst method/precision + as_of + tier">Check quality</button>
+  <span class="muted" id="qNote"></span>
+</div>
+
+<h2>Series — trend by period</h2>
+<div class="row">
+  <input id="seriesSubject" value="store:s001" style="width:180px" data-tip="Any subject with series rows (physis.series.put)">
+  <button class="ghost" onclick="loadSeries()" data-tip="physis.series: values + per-step deltas, insufficient-history below 8 periods">Load series</button>
+</div>
+<div id="series" class="muted">–</div>
+
+<h2>Goals — actual vs target</h2>
+<div id="score" class="muted">–</div>
+<h2>Ads</h2>
+<div class="grid">
+  <div class="card"><b id="pAd">–</b><span>ad budget suggestion</span><div class="note">gap × ad% (a proposal, not a forecast)</div></div>
+  <div class="card"><b id="pGapPerRep">–</b><span>gap per rep</span><div class="note">gap / reps — the sales target split</div></div>
+  <div class="card"><b id="pLtv">–</b><span>MRR run-rate</span><div class="note">Σ sales_90d / 3, labelled estimate</div></div>
+</div>
+<script>
+const base = () => (location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911') + '/mcp';
+async function call(name, args) {
+  const headers = { 'Content-Type': 'application/json' }, token = document.getElementById('token').value.trim(), id = Math.random();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let r;
+  try { r = await fetch(base(), { method:'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc:'2.0', id, method:'tools/call', params:{ name, arguments:args } }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  if (!j.result?.structuredContent) throw new Error('Engine returned no structured receipt.');
+  return j.result.structuredContent;
+}
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+const num=v=>(v===undefined||v==='none'||v===null||v==='')?null:Number(v);
+const tok=b=>{const o={};for(const t of String(b||'').split(/\s+/)){const i=t.indexOf('=');if(i>0)o[t.slice(0,i)]=t.slice(i+1);}return o;};
+function setStatus(t,err){const el=document.getElementById('status');el.textContent=t;el.className=err?'err':'';}
+function note(card, text, err) { document.getElementById(card).textContent = err ? text : (text || 'saved'); }
+async function saveGoal() {
+  const subject = document.getElementById('g_subject').value.trim();
+  const kpi = document.getElementById('g_kpi').value.trim() || 'sales_90d';
+  const target = document.getElementById('g_target').value;
+  const floor = document.getElementById('g_floor').value;
+  if (!subject) { note('g_note', 'subject required', true); return; }
+  if (!target) { note('g_note', 'target required', true); return; }
+  const args = { subject, kpi, target: Number(target) };
+  if (floor) args.floor = Number(floor);
+  const sc = await call('physis.goal.set', args);
+  if (sc.value) { } else { }
+  if (sc.error) { note('g_note', sc.error, true); return; }
+  note('g_note', `goal #${sc.seq} · ${sc.target} (floor ${sc.floor ?? '—'})`);
+  load();
+}
+async function saveSeries() {
+  const subject = document.getElementById('s_subject').value.trim();
+  const period = document.getElementById('s_period').value.trim();
+  const value = document.getElementById('s_value').value;
+  const at = document.getElementById('s_at').value ? document.getElementById('s_at').value + 'T12:00:00' : undefined;
+  if (!subject || !period || !value) { note('s_note', 'subject, period, value required', true); return; }
+  const args = { subject, period, value: Number(value) };
+  if (at) args.at = at;
+  const sc = await call('physis.series.put', args);
+  if (sc.error) { note('s_note', sc.error, true); return; }
+  note('s_note', `point #${sc.seq} · ${subject} ${period}`);
+  const subjEl = document.getElementById('seriesSubject');
+  subjEl.value = subject; loadSeries();
+    loadLearning();
+}
+async function saveEvent() {
+  const subject = document.getElementById('e_subject').value.trim();
+  const kind = document.getElementById('e_kind').value.trim() || 'event';
+  const text = document.getElementById('e_text').value.trim();
+  const at = document.getElementById('e_at').value ? document.getElementById('e_at').value + 'T12:00:00' : undefined;
+  if (!subject || !text) { note('e_note', 'subject and text required', true); return; }
+  const args = { subject, kind, text };
+  if (at) args.at = at;
+  const sc = await call('physis.event.put', args);
+  if (sc.error) { note('e_note', sc.error, true); return; }
+  note('e_note', `event #${sc.seq} · ${subject} (${kind})`);
+}
+async function explainDrop() {
+  const subject = document.getElementById('e_subject').value.trim();
+  if (!subject) { note('e_note', 'subject required', true); return; }
+  const sc = await call('physis.attribution', { subject, lag_days: 30 });
+  note('e_note', `${sc.verdict}${sc.delta != null ? ' ∆' + sc.delta.toFixed(1) : ''}` +
+    (sc.events && sc.events.length ? ' · ' + sc.events.map(e => e.kind).join(', ') : ' · no evidence'));
+}
+async function saveOperator() {
+  const name = document.getElementById('o_name').value.trim();
+  const subject = document.getElementById('o_subject').value.trim();
+  const pre = document.getElementById('o_pre').value.trim();
+  const args = { name, subject,
+    preconditions: pre ? pre.split(',').map(x => x.trim()).filter(Boolean) : null,
+    cost_eur: Number(document.getElementById('o_cost').value) || 0,
+    lead_days: Number(document.getElementById('o_lead').value) || 0,
+    authority: document.getElementById('o_authority').value.trim(),
+    reversible: document.getElementById('o_reversible').checked };
+  if (!name) { note('o_note', 'name required', true); return; }
+  const sc = await call('physis.operator.put', args);
+  if (sc.error) { note('o_note', sc.error, true); return; }
+  note('o_note', `# ${sc.seq} declared (${sc.preconditions} precondition(s))`);
+  load();
+}
+async function recordRoute() {
+  const rep = document.getElementById('r_rep').value.trim();
+  if (!rep) { note('r_note', 'rep required', true); return; }
+  const sc = await call('physis.route', { rep, max_stops: Number(document.getElementById('r_stops').value) || 4,
+    day_start: document.getElementById('r_day').value || '08:00',
+    day_end: document.getElementById('r_day2').value || '18:00',
+    service_min: Number(document.getElementById('r_svc').value) || 30, record: true });
+  if (sc.error) { note('r_note', sc.error, true); return; }
+  document.getElementById('v_plan').value = sc.plan_id;
+  note('r_note', `recorded ${sc.plan_id} (#${sc.plan_seq}) · ${sc.stops.length} stops`);
+}
+async function verifyPlan() {
+  const plan = document.getElementById('v_plan').value.trim();
+  if (!plan) { note('v_note', 'plan id required — plan & record first', true); return; }
+  const tol = Number(document.getElementById('v_tol').value) || 5;
+  const sc = await call('physis.act_verify', { plan, tolerance_pct: tol });
+  if (sc.error) { note('v_note', sc.error, true); return; }
+  note('v_note', `${sc.verdict} · visits ${sc.actual_visits}/${sc.expected_visits} · opp ${Math.round(sc.actual_opportunity).toLocaleString('it-IT')}/${Math.round(sc.expected_opportunity).toLocaleString('it-IT')}`);
+}
+async function runSequence() {
+  const names = document.getElementById('seqNames').value.split(',').map(x => x.trim()).filter(Boolean);
+  if (!names.length) { document.getElementById('seqNote').textContent = 'operator names required'; return; }
+  const sc = await call('physis.operator.sequence', { names, record: document.getElementById('seqRecord').checked });
+  document.getElementById('seqNote').textContent = `${sc.overall} · ` + (sc.steps||[]).map(x => `${x.operator}:${x.verdict}`).join(' → ') +
+    (sc.recorded?.id ? ` · ${sc.recorded.id} #${sc.recorded.seq}` : '');
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+const jsArg = value => esc(JSON.stringify(value));
+async function loadLearning() {
+  try {
+    const sc = await call('physis.learning', {});
+    document.getElementById('learnStats').innerHTML =
+      `<div class="kv"><span style="min-width:170px">transitions</span><span>${esc(sc.transitions)} (${esc(Object.entries(sc.transition_outcomes||{}).map(([k,v])=>k+' '+v).join(', ')||'none')})</span></div>` +
+      `<div class="kv"><span style="min-width:170px">runs</span><span>${esc(sc.runs)}</span></div>` +
+      `<div class="kv"><span style="min-width:170px">plan verdicts</span><span>${esc(Object.entries(sc.plan_verdicts||{}).map(([k,v])=>k+' '+v).join(', ')||'none')}</span></div>` +
+      `<div class="kv"><span style="min-width:170px">context receipts</span><span>${esc(sc.context_receipts)}</span></div>`;
+    document.getElementById('learnNote').textContent = sc.note || '';
+  } catch (e) { document.getElementById('learnStats').textContent = 'error: ' + e.message; }
+}
+async function checkQuality() {
+  const subject = document.getElementById('qSubject').value.trim();
+  if (!subject) { document.getElementById('qNote').textContent = 'subject required'; return; }
+  const sc = await call('physis.confidence', { subject });
+  document.getElementById('qNote').textContent = sc.error ? sc.error :
+    `${sc.tier} · ${sc.method} / ${sc.precision} · as_of ${sc.as_of || 'unknown'}`;
+}
+async function loadSeries() {
+  const subject = document.getElementById('seriesSubject').value.trim();
+  if (!subject) return;
+  const sc = await call('physis.series', { subject, window: 13 });
+  const rows = sc.series || [];
+  const max = Math.max(1, ...rows.map(r => r.value));
+  document.getElementById('series').innerHTML = rows.length
+    ? rows.map(r =>
+        `<div class="mono" style="font-size:.7rem;display:flex;gap:8px;align-items:center;border-bottom:1px dashed var(--border);padding:2px 0">
+           <span style="min-width:90px">${esc(r.period)}</span>
+            <span style="min-width:60px;text-align:right">${esc(r.value)}</span>
+           <span style="flex:1;background:#0B1220;border-radius:3px"><span style="display:block;height:8px;width:${Math.round(r.value / max * 100)}%;background:#22D3EE;border-radius:3px"></span></span>
+           <span class="muted" style="min-width:64px;text-align:right">${r.delta != null ? (r.delta >= 0 ? '+' : '') + r.delta.toFixed(1) : ''}</span>
+          </div>`).join('') + `<div class="muted" style="margin-top:4px">${esc(sc.status)} · ${esc(sc.periods)} periods</div>`
+    : 'no series rows for this subject';
+}
+async function load(){
+  try{
+    const sc = await call('physis.changes', { since_seq:0, limit:5000, include_bodies:true, body_cap:4096, include_props:true, clearance:'internal', source:'distribution' });
+    if(sc.error) throw new Error(sc.error);
+    const rows=sc.changes||[];
+    const stores=rows.filter(r=>r.subject.startsWith('store:')).map(r=>{const p=Object.assign(tok(r.body),r.props||{});
+      const sales=num(p.sales_90d), pot=num(p.potential_90d), visit=num(p.last_visit_days);
+      const opp=(sales!==null&&pot!==null)?Math.max(0,pot-sales):null;
+      return { rep:p.rep&&p.rep!=='none'?p.rep:null, opp, visit, sales };});
+    const reps=rows.filter(r=>r.subject.startsWith('rep:')).length;
+    const gap=stores.reduce((a,s)=>a+(s.opp||0),0);
+    const urgent=stores.filter(s=>s.visit>=90&&(s.opp||0)>=3000).length;
+    const due=stores.filter(s=>s.visit>=60).length;
+    const uncovered=stores.filter(s=>!s.rep).length;
+    const stops=Number(document.getElementById('stops').value)||4;
+    const days=Number(document.getElementById('days').value)||4.5;
+    const capacity=reps*stops*days;
+    document.getElementById('pGap').textContent='€'+Math.round(gap).toLocaleString('it-IT');
+    document.getElementById('pUrgent').textContent=urgent;
+    document.getElementById('pDue').textContent=due;
+    document.getElementById('pCoverage').textContent=stores.length?Math.round((1-due/stores.length)*100)+'%':'—';
+    document.getElementById('pReps').textContent=reps;
+    document.getElementById('pCapacity').textContent=capacity;
+    document.getElementById('pWeeks').textContent=capacity?Math.ceil(due/capacity):'—';
+    document.getElementById('pUncovered').textContent=uncovered;
+    const adPct=Number(document.getElementById('adPct').value)||5;
+    document.getElementById('pAd').textContent='€'+Math.round(gap*adPct/100).toLocaleString('it-IT');
+    document.getElementById('pGapPerRep').textContent=reps?'€'+Math.round(gap/reps).toLocaleString('it-IT'):'—';
+    const mrr=stores.reduce((a,s)=>a+(s.sales||0),0)/3;
+    document.getElementById('pLtv').textContent='€'+Math.round(mrr).toLocaleString('it-IT');
+    if (!stores.length) {
+      for (const id of ['pGap','pUrgent','pDue','pCoverage','pWeeks','pUncovered','pAd','pGapPerRep','pLtv']) document.getElementById(id).textContent = 'unavailable';
+    }
+    loadSeries();
+    loadLearning();
+    try {
+      const mc = await call('physis.changes', { since_seq:0, limit:5000, include_bodies:true, body_cap:2048, clearance:'internal', source:'mcp' });
+      const ops = {};
+      for (const r of (mc.changes||[])) if (r.subject.startsWith('operator:')) ops[r.subject] = r;
+      document.getElementById('operators').innerHTML = Object.values(ops).length ? Object.values(ops).map(r => {
+        const p = {}; for (const t of String(r.body||'').split(/\s+/)) { const i=t.indexOf('='); if (i>0) p[t.slice(0,i)]=t.slice(i+1); }
+        const name = r.subject.slice(9);
+        return `<div class="mono" style="font-size:.7rem;border-bottom:1px dashed var(--border);padding:2px 0">
+          <b>${esc(name)}</b> on ${esc(p.subject||'?')} · cost €${esc(p.cost_eur||'0')} · lead ${esc(p.lead_days||'0')}d · auth ${esc(p.authority||'—')} · pre ${esc(p.preconditions||'none')}
+          <button class="ghost" onclick="previewOperator(${jsArg(name)})" data-tip="physis.operator.preview: feasible | blocked | unverifiable">Preview</button>
+          <span id="op_${esc(name)}" class="muted"></span></div>`;
+      }).join('') : 'no operators declared — physis.operator.put';
+    } catch (e) { document.getElementById('operators').textContent = 'Operators unavailable: ' + e.message; }
+    try {
+      const acc = await call('physis.accuracy', {});
+      const counts = acc.counts || {};
+      document.getElementById('accuracy').innerHTML =
+        `<div class="mono" style="font-size:.72rem">met rate <b>${acc.met_rate != null ? (acc.met_rate*100).toFixed(1)+'%' : 'INCONCLUSIVE'}</b> · ${esc(acc.scored)} scored · ${esc(acc.unverifiable)} unverifiable</div>` +
+        Object.entries(counts).map(([k,v]) => `<span class="chip" style="margin-right:6px">${esc(k)} ${esc(v)}</span>`).join('');
+    } catch (e) { document.getElementById('accuracy').textContent = 'Accuracy unavailable: ' + e.message; }
+    try {
+      const mc = await call('physis.changes', { since_seq:0, limit:5000, include_bodies:true, body_cap:2048, clearance:'internal', source:'mcp' });
+      const plans = (mc.changes||[]).filter(r => r.subject.startsWith('plan:')).slice(-5).reverse();
+      document.getElementById('plans').innerHTML = plans.length ? plans.map(r => {
+        const p = {};
+        for (const t of String(r.body||'').split(/\s+/)) { const i=t.indexOf('='); if (i>0) p[t.slice(0,i)]=t.slice(i+1); }
+        return `<div class="mono" style="font-size:.7rem;border-bottom:1px dashed var(--border);padding:2px 0">${esc(r.subject)} · ${esc(p.expected_visits||'?')} visits · opp ${esc(p.expected_opportunity||'?')} · ${esc(p.day_start||'')}–${esc(p.day_end||'')}</div>`;
+      }).join('') : 'no recorded plans — run physis route --record';
+    } catch (e) { document.getElementById('plans').textContent = 'Plans unavailable: ' + e.message; }
+    const scoreSc = await call('physis.score', {});
+    document.getElementById('score').innerHTML = (scoreSc.goals||[]).length ? (scoreSc.goals||[]).map(g =>
+      `<div class="mono" style="font-size:.72rem;border-bottom:1px dashed var(--border);padding:2px 0">
+         <span style="color:${g.status==='met'?'#22D3EE':g.status==='at-risk'?'#F59E0B':g.status==='missed'?'#F43F5E':'#94A3B8'}">${esc(g.status)}</span>
+         ${esc(g.subject)} · actual ${esc(g.actual ?? '—')} / target ${esc(g.target)}</div>`).join('') : 'no goals — set them with physis.goal.set (agent box or API)';
+    setStatus('connected · '+stores.length+' recorded store rows in bounded window · '+(stores.length?'plan derived from observations':'distribution metrics unavailable'));
+  }catch(e){ setStatus('error: '+e.message,true); }
+}
+load();
+</script>
+</body>
+</html>

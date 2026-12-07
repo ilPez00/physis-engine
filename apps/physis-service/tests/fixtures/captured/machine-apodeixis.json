@@ -1,0 +1,30 @@
+{
+  "input": {
+    "obligations": [
+      {
+        "claim": "ls exits cleanly",
+        "id": "chk-ls",
+        "snippet": "true"
+      }
+    ],
+    "timeout_secs": 30
+  },
+  "output": {
+    "certified": [],
+    "checks": [
+      {
+        "claim": "ls exits cleanly",
+        "engine": "unavailable",
+        "exit_code": null,
+        "id": "chk-ls",
+        "verdict": "untestable",
+        "witness": "Lean 4 executable not found \u2014 install it (elan) or set LEAN_BIN"
+      }
+    ],
+    "coherence_ids": [],
+    "refuted": [],
+    "untestable": [
+      "chk-ls"
+    ]
+  }
+}

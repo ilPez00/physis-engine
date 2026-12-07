@@ -1,0 +1,19 @@
+{
+  "input": {
+    "min_count": 2,
+    "min_total": 50.0,
+    "transactions": [
+      {
+        "amount": 100.0,
+        "from": "supplier",
+        "to": "plant"
+      }
+    ]
+  },
+  "output": {
+    "balances": [],
+    "breaches": [],
+    "drains": [],
+    "flows": []
+  }
+}

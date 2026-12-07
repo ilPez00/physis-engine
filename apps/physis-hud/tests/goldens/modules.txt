@@ -1,0 +1,28 @@
+◈ physis-next — modules
+
+- [adapter:hermes] hermes (harness) — Available
+- [adapter:jev-review] jev-review (harness) — Degraded
+- [adapter:opencode] opencode (harness) — Available
+- [physis-agent] Physis Agent — Experimental
+- [physis-applications] physis-applications — Experimental
+- [physis-cli] Physis CLI — Available
+- [physis-config] Physis Config — Available
+- [physis-connectors] physis-connectors — Experimental
+- [physis-delta] Physis Delta — Available
+- [physis-discover] Physis Discover — Experimental
+- [physis-embeddings] physis-embeddings — Research
+- [physis-fleet] physis-fleet — Experimental
+- [physis-hud] Physis HUD — Experimental
+- [physis-kernel] Physis Kernel — Available
+- [physis-machines] physis-machines — Research
+- [physis-mcp] Physis MCP — Experimental
+- [physis-projection] Physis Projection — Available
+- [physis-query] Physis Query — Available
+- [physis-reasoning] Physis Reasoning — Available
+- [physis-registry] Physis Registry — Available
+- [physis-runtime] Physis Runtime — Available
+- [physis-search] Physis Search — Available
+- [physis-store] Physis Store — Available
+- [physis-task] Physis Task — Experimental
+- [physis-wiki] physis-wiki — Experimental
+- [physis-world] Physis World — Available

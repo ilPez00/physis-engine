@@ -1,0 +1,2181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Workbench</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2322D3EE%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{
+    --bg:#020617; --surface:#0A1120; --panel:#0E1729; --panel-2:#121E34;
+    --border:#1C2940; --line:#2C3D59; --fg:#F5F8FC; --muted:#A2B0C4; --faint:#7C8CA4;
+    --accent:#22D3EE; --accent-ink:#04151A; --violet:#A78BFA;
+    --ok:#4ADE80; --warn:#FBBF24; --bad:#FB7185;
+    --sans:"Fira Sans",system-ui,sans-serif; --mono:"Fira Code",ui-monospace,monospace;
+    --r:8px; --r-sm:5px; --shadow:0 12px 34px rgba(0,0,0,.42);
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}html,body{height:100%}
+  body{margin:0;color:var(--fg);font-family:var(--sans);font-size:14.5px;line-height:1.45;
+    background:radial-gradient(1100px 520px at 18% -8%,rgba(34,211,238,.055),transparent 60%),var(--bg);
+    display:flex;flex-direction:column;min-height:100vh;-webkit-font-smoothing:antialiased}
+  ::selection{background:rgba(34,211,238,.22);color:var(--fg)}
+  :root{accent-color:var(--accent)}
+  *::-webkit-scrollbar{width:10px;height:10px}
+  *::-webkit-scrollbar-thumb{background:#24344d;border-radius:99px;border:2px solid var(--bg)}
+  *::-webkit-scrollbar-track{background:transparent}
+  button,input,select,textarea{font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--r-sm);padding:7px 9px;min-height:34px}
+  input::placeholder,textarea::placeholder{color:var(--faint)}
+  button{cursor:pointer;background:var(--panel);font-weight:500;transition:background .15s ease,border-color .15s ease,color .15s ease}
+  button:hover{border-color:var(--accent);background:var(--panel-2)}
+  button:active{transform:translateY(1px)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+  button.primary:hover{background:#67E8F9;border-color:#67E8F9}
+  :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  a{color:var(--accent);text-underline-offset:2px}
+  kbd{font-family:var(--mono);font-size:.7rem;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 4px;line-height:1.5}
+  @media(pointer:coarse){button,input,select,textarea{min-height:44px}.mapctl button{width:44px;height:44px}.feedrow{min-height:44px}.chip{min-height:28px}}
+  .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--border);background:var(--panel)}
+  .brand{font-family:var(--mono);font-size:1.15rem;color:var(--accent);letter-spacing:.04em;white-space:nowrap;margin:0}
+  .brand b{color:var(--fg);font-weight:500}
+  .subject-title{font-size:1rem;color:var(--fg);letter-spacing:-.01em;margin:0}
+  .subject-title::before{display:none}
+  .cmd{position:relative;flex:1;min-width:240px;max-width:600px}
+  .cmd input{width:100%;padding-right:34px}
+  .cmd .keyhint{position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;transition:opacity .15s ease}
+  .cmd:focus-within .keyhint{opacity:0}
+  .pop{position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:60;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--r);max-height:360px;overflow:auto;box-shadow:var(--shadow)}
+  .pop button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);border-radius:0;
+    padding:9px 10px;background:transparent;font-family:var(--sans)}
+  .pop button:last-child{border-bottom:0}
+  .pop button:hover,.pop button:focus-visible{background:var(--surface)}
+  .pop .score{color:var(--muted);font-size:.75rem;font-family:var(--mono)}
+  .bar label{display:flex;gap:7px;align-items:center;color:var(--muted);font-size:.75rem;white-space:nowrap}
+  .bar input[type=number]{width:104px}.bar input[type=password]{width:132px}
+  .lenses{display:flex;gap:2px;padding:0 12px;border-bottom:1px solid var(--border);background:var(--surface);overflow-x:auto}
+  .lenses button{border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:var(--muted);
+    padding:10px 13px;font-family:var(--sans);font-size:.78rem;font-weight:500;white-space:nowrap;min-height:40px}
+  .lenses button:hover{color:var(--fg);background:rgba(255,255,255,.025);border-color:transparent}
+  .lenses button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+  main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 392px;min-height:0}
+  #stage{min-width:0;overflow:auto;padding:16px}
+  aside#ev{border-left:1px solid var(--border);background:var(--panel);overflow:auto;padding:14px;
+    font-family:var(--mono);font-size:.68rem}
+  footer{display:flex;gap:14px;justify-content:space-between;align-items:center;padding:6px 16px;border-top:1px solid var(--border);
+    color:var(--muted);font-family:var(--mono);font-size:.75rem;background:var(--surface)}
+  .skip{position:absolute;left:10px;top:-48px;z-index:100;padding:8px 12px;background:var(--accent);color:var(--accent-ink);border-radius:var(--r-sm);font-weight:600;transition:top .15s ease}
+  .skip:focus{top:10px}
+  #status.err{color:var(--bad)}
+  #evToggle{display:none}
+  h1,h2,h3{margin:0;font-weight:600}
+  h1{font-size:1rem;letter-spacing:-.01em}
+  h2{font-size:1rem;color:var(--fg);letter-spacing:-.005em}
+  h2::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);
+    margin-right:8px;vertical-align:2px}
+  h3{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:18px 0 8px}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px;min-width:0}
+  .panel-head{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:10px;
+    font-family:var(--sans);font-size:.82rem;color:var(--fg)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .row>input{min-width:0;flex:1}
+  .muted{color:var(--muted);font-size:.8rem}
+  .mono{font-family:var(--mono)}
+  .chip{display:inline-flex;gap:4px;align-items:center;font-family:var(--mono);font-size:.75rem;border:1px solid var(--line);
+    border-radius:999px;padding:1px 8px;color:var(--muted);white-space:nowrap;background:rgba(255,255,255,.015)}
+  .chip.ok{color:var(--ok);border-color:rgba(74,222,128,.45);background:rgba(74,222,128,.07)}
+  .chip.warn{color:var(--warn);border-color:rgba(251,191,36,.45);background:rgba(251,191,36,.07)}
+  .chip.bad{color:var(--bad);border-color:rgba(251,113,133,.45);background:rgba(251,113,133,.07)}
+  .empty{margin:8px 0;padding:14px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);color:var(--muted);font-size:.8rem;line-height:1.55}
+  .empty b{color:var(--fg);font-weight:600}
+  .empty.err{color:var(--bad);border-color:rgba(251,113,133,.55)}
+  .explore{display:grid;grid-template-columns:minmax(260px,390px) minmax(0,1fr);gap:14px;align-items:start}
+  @media(max-width:1180px){.explore{grid-template-columns:1fr}}
+  .list{max-height:calc(100vh - 310px);overflow:auto;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:transparent}
+  .feedrow{display:grid;grid-template-columns:56px 80px minmax(0,1fr);gap:7px;width:100%;text-align:left;border:0;
+    border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:8px 9px;font-family:var(--mono);font-size:.75rem;min-height:0}
+  .feedrow:hover{background:var(--panel-2);border-color:var(--border)}
+  .feedrow[aria-current=true],.feedrow[aria-pressed=true]{background:rgba(34,211,238,.06)}
+  .feedrow[aria-current=true]{box-shadow:inset 2px 0 0 var(--accent)}
+  .feedrow .seq{color:var(--faint)}.feedrow .src{color:var(--violet);overflow:hidden;text-overflow:ellipsis}
+  .feedrow .subj{color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .feedrow .body{grid-column:1/-1;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tablewrap{max-height:52vh;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.78rem}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:top}
+  td{overflow-wrap:break-word}
+  td.num,td.nw,th.num{white-space:nowrap}
+  th{position:sticky;top:0;z-index:1;background:var(--panel);color:var(--muted);font-family:var(--sans);font-weight:500;
+    text-transform:uppercase;letter-spacing:.06em;font-size:.76rem}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  pre{white-space:pre-wrap;word-break:break-word;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--r-sm);padding:9px;margin:7px 0;font-size:.64rem;line-height:1.5}
+  details{margin:7px 0}summary{cursor:pointer;color:var(--muted);font-size:.78rem}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;align-items:start}
+  .panes-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;align-items:start}
+  .pane .pane-body{max-height:max(260px,calc(100vh - 400px));overflow:auto}
+  .pane .chip{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  /* Long canonical ids must not push the value/seq columns off the pane. A
+     fixed layout makes the columns share the pane width; the id ellipsises
+     (full id in its title) and a long value wraps instead of scrolling. */
+  .pane .tablewrap{overflow-x:hidden}
+  .pane .tablewrap table{table-layout:fixed}
+  .pane .tablewrap th,.pane .tablewrap td{padding:6px;overflow-wrap:anywhere}
+  .pane .tablewrap th:nth-child(1),.pane .tablewrap td:nth-child(1){width:34%}
+  .pane .tablewrap th:nth-child(2),.pane .tablewrap td:nth-child(2){width:22%}
+  .pane .tablewrap th:nth-child(3),.pane .tablewrap td:nth-child(3){width:34%}
+  .pane .tablewrap th:nth-child(4),.pane .tablewrap td:nth-child(4){width:10%}
+  .pane .tablewrap .ell{display:inline-block;max-width:100%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+  .pane pre{font-size:.62rem}
+  .pane .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:860px){.pane .cmp{grid-template-columns:1fr}}
+  .statstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));border-top:1px solid var(--border);
+    border-bottom:1px solid var(--border);margin-bottom:14px;overflow:hidden}
+  .stat{padding:12px 14px;border-right:1px solid var(--border);min-width:0}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-family:var(--mono);font-size:1.2rem;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums}
+  .stat span{display:block;color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;margin-top:3px}
+  .stat .note{color:var(--faint);font-size:.75rem;margin-top:4px;font-family:var(--mono);text-transform:none;letter-spacing:0}
+  .graph-wrap{position:relative;
+    background:radial-gradient(circle at 50% 45%,#0F172A 0%,#020617 72%);overflow:hidden}
+  .graph-wrap svg{display:block;width:100%;height:auto}
+  .gnode{cursor:pointer}.gnode:hover circle{stroke:var(--fg);stroke-width:2}.gnode:focus-visible circle{stroke:var(--fg);stroke-width:3}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-family:var(--mono);font-size:.75rem;color:var(--muted);margin-top:8px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+  .verdict{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:9px 0}
+  .verdict b{font-family:var(--mono);font-size:.8rem}
+  .evmeta{color:var(--muted);font-size:.75rem;margin-bottom:7px}
+  .evargs{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:9px;
+    word-break:break-word;font-size:.75rem;color:var(--violet);padding:9px}
+  .evcopy{margin-top:9px;width:100%;font-size:.75rem}
+  .kv{display:grid;grid-template-columns:155px minmax(0,1fr);gap:6px 12px;font-family:var(--mono);font-size:.78rem}
+  .kv dt{color:var(--muted)}.kv dd{margin:0;word-break:break-word}
+  .mapwrap{position:relative;height:480px;overflow:hidden;background:#0A1020}
+  .mapwrap .tile{position:absolute;width:256px;height:256px;user-select:none;pointer-events:none}
+  .mapwrap #mapBox > svg{position:absolute;inset:0;width:100%;height:100%}
+  .mapattrib{padding:5px 2px 0;text-align:right;font-family:var(--mono);font-size:.78rem;color:var(--faint)}
+  .mapattrib a{color:#cbd5e1}
+  .mapctl{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:4px;z-index:2}
+  .mapctl button{width:32px;height:32px;min-height:0;padding:0;display:grid;place-items:center;background:rgba(10,17,32,.88)}
+  .formgrid{display:flex;flex-wrap:wrap;gap:10px}
+  .formgrid .field{flex:1 1 170px}
+  .formgrid .field.full{flex-basis:100%}
+  fieldset{border:0;border-top:1px solid var(--border);padding:12px 0 0;margin:0;min-width:0}
+  legend{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:0 10px 0 0}
+  .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .field label{font-size:.75rem;color:var(--muted);letter-spacing:.01em}
+  .field input,.field select,.field textarea{width:100%;min-width:0}
+  .vs-group{border:1px solid var(--line);border-radius:8px;margin:8px 0;padding:8px 10px}
+  .vs-group legend{font-size:12px;color:var(--muted);padding:0 4px}
+  .vs-opt{display:block;margin:4px 0}
+  .vs-opt .muted{margin-left:6px;font-size:11px}
+  .vs-verdict{padding:8px;border-radius:8px;border:1px solid var(--line)}
+  .vs-verdict.vs-refused{border-color:#b45309;background:rgba(180,83,9,.08)}
+  .vs-verdict.vs-admitted{border-color:#15803d;background:rgba(21,128,61,.08)}
+  .vs-verdict ul{margin:6px 0 0 18px;padding:0}
+  .vs-json{max-height:260px;overflow:auto;font-size:11px;white-space:pre-wrap}
+  .field .hint{font-size:.75rem;color:var(--faint)}
+  .field.check{flex-direction:row;align-items:center;gap:8px;padding-top:18px}
+  .field.check input{width:16px;min-height:16px;accent-color:var(--accent)}
+  .formactions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .formmsg{font-size:.75rem;margin-top:8px;min-height:1.2em;font-family:var(--mono)}
+  .formmsg.ok{color:var(--ok)}.formmsg.err{color:var(--bad)}
+  .skeleton{height:12px;border-radius:4px;background:linear-gradient(90deg,#152138 25%,#1C2B45 37%,#152138 63%);
+    background-size:400% 100%;animation:sk 1.4s ease infinite}
+  .loading{display:flex;flex-direction:column;gap:8px;padding:8px}
+  .loading .w60{width:60%}.loading .w80{width:80%}.loading .w40{width:40%}
+  @keyframes sk{0%{background-position:100% 0}100%{background-position:0 0}}
+  @media(max-width:1200px){main{grid-template-columns:minmax(0,1fr) 340px}}
+  @media(max-width:980px){
+    main{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr)}
+    #evToggle{display:inline-flex}
+    aside#ev{display:none;border-left:0;border-top:1px solid var(--border);max-height:40vh;overflow:auto}
+    body.ev-open main{grid-template-rows:minmax(0,1fr) auto}
+    body.ev-open aside#ev{display:block}
+    .list{max-height:44vh}.explore{grid-template-columns:1fr}
+  }
+  @media(max-width:680px){
+    body{font-size:14px}.bar{padding:9px 10px;gap:8px}.brand{font-size:1rem}
+    .cmd{order:3;flex-basis:100%;max-width:none}
+    .bar label{font-size:.7rem}.bar input[type=number]{width:84px}.bar input[type=password]{width:104px}
+    .physis-nav{flex-wrap:nowrap!important;overflow-x:auto;padding:2px 8px!important}
+    .physis-nav b{position:sticky;left:0;background:#0B1220;padding-right:8px}
+    .lenses{padding:0 6px}.lenses button{padding:9px 10px;font-size:.74rem}
+    #stage{padding:10px}.panel{padding:11px;margin-bottom:10px}
+    .statstrip{grid-template-columns:1fr 1fr}.stat{border-right:0;border-bottom:1px solid var(--border)}
+    .stat:nth-child(odd){border-right:1px solid var(--border)}
+    .mapwrap{height:360px}.grid2{grid-template-columns:1fr}
+  }
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to workbench</a>
+<header class="bar">
+  <h1 class="brand">PHYSIS <b>// WORKBENCH</b></h1>
+  <div class="cmd">
+    <input id="q" placeholder="Search canonical ids, subjects, text — Enter" aria-label="Search the world" autocomplete="off" spellcheck="false">
+    <span class="keyhint" aria-hidden="true"><kbd>/</kbd></span>
+    <div id="qResults" class="pop" hidden></div>
+  </div>
+  <label>as-of seq <input id="asof" type="number" min="1" placeholder="live" inputmode="numeric"></label>
+  <label>key <input id="token" type="password" placeholder="bearer token" autocomplete="off"></label>
+  <span id="conn" class="chip" aria-live="polite">connecting</span>
+  <button id="evToggle" type="button" aria-expanded="false" aria-controls="ev">Evidence</button>
+</header>
+<nav class="lenses" id="lenses" role="tablist" aria-label="Workbench lenses"></nav>
+<main>
+  <section id="stage" tabindex="-1" aria-live="polite"></section>
+  <aside id="ev" aria-label="Evidence"></aside>
+</main>
+<footer><span id="status" role="status">booting</span><span id="rev"></span></footer>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const stage = $('stage'), ev = $('ev');
+const S = {
+  lens: 'explore', sel: null, selSet: [], asof: null, source: '', q: '',
+  feed: null, sources: [], evidence: null, feedAt: 0,
+  mapPts: null, mapDelta: 0, panes: null,
+};
+const LENSES = [
+  ['explore', 'Explore'], ['panes', 'Panes'], ['graph', 'Graph'], ['map', 'Map'], ['timeline', 'Timeline'],
+  ['judge', 'Judge'], ['plan', 'Plan & Act'], ['data', 'Data'], ['catalog', 'Capabilities'], ['viewspec', 'ViewSpec'], ['workspace', 'Workspace'],
+];
+// One selection, many renderers (W3): the shared set is the contract; every
+// pane is a projection of it. Modes: follow = the shared set, pinned = the set
+// captured at Pin, independent = the pane's own ids, compare = pinned vs live.
+const PANE_KINDS = [['graph', 'Graph'], ['table', 'Table'], ['text', 'Text']];
+const PANE_MODES = ['follow', 'pinned', 'independent', 'compare'];
+let rpcId = 0;
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+}
+const kindOf = id => String(id || '').split(':')[0] || '—';
+const T = iso => String(iso || '').replace('T', ' ').slice(0, 19);
+const num = v => typeof v === 'number' && isFinite(v) ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : (v == null ? '—' : esc(v));
+const pct = v => typeof v === 'number' && isFinite(v) ? (v * 100).toFixed(1) + '%' : '—';
+const ago = iso => {
+  const ms = Date.parse(iso);
+  if (!isFinite(ms)) return '—';
+  const h = Math.max(0, (Date.now() - ms) / 3600000);
+  return h < 1 ? Math.round(h * 60) + 'm' : h < 48 ? h.toFixed(1) + 'h' : (h / 24).toFixed(1) + 'd';
+};
+const tone = v => ({
+  met: 'ok', feasible: 'ok', attributed: 'ok', 'no-drop': 'ok',
+  'at-risk': 'warn', unknown: 'warn', unverifiable: 'warn', insufficient: 'warn', 'insufficient-history': 'warn',
+  blocked: 'bad', missed: 'bad', under: 'bad', over: 'bad', unattributed: 'bad',
+}[v] || '');
+const chip = (text, t) => `<span class="chip ${t || tone(text)}">${esc(text)}</span>`;
+function bindSubjects(root, fn) {
+  root.querySelectorAll('[data-subject]').forEach(el => {
+    const go = () => fn(el.dataset.subject);
+    el.addEventListener('click', go);
+    if (el.getAttribute('role') === 'button') {
+      el.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+      });
+    }
+  });
+}
+
+function status(text, err) {
+  const el = $('status');
+  el.textContent = text;
+  el.className = err ? 'err' : '';
+}
+function setRev(sc) {
+  const r = sc && (sc.revision || sc.highest_seq || sc.next_seq);
+  if (r != null) $('rev').textContent = 'rev ' + r;
+}
+function base() {
+  return (location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911') + '/mcp';
+}
+function token() { return $('token').value.trim(); }
+
+async function rpc(name, args, opts) {
+  const record = !opts || opts.record !== false;
+  const requestId = ++rpcId;
+  const t0 = performance.now();
+  const headers = { 'Content-Type': 'application/json' };
+  const tok = token();
+  if (tok) headers.Authorization = 'Bearer ' + tok;
+  let res;
+  try {
+    res = await fetch(base(), {
+      method: 'POST', headers, signal: AbortSignal.timeout(20000),
+      body: JSON.stringify({ jsonrpc: '2.0', id: requestId, method: 'tools/call', params: { name, arguments: args || {} } }),
+    });
+  } catch (e) {
+    $('conn').textContent = 'offline'; $('conn').className = 'chip bad';
+    throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.');
+  }
+  const text = await res.text();
+  $('conn').textContent = res.status === 200 ? 'live' : 'http ' + res.status;
+  $('conn').className = 'chip ' + (res.status === 200 ? 'ok' : 'bad');
+  if (res.status !== 200) throw new Error('Engine HTTP ' + res.status + (res.status === 401 || res.status === 403 ? ': check engine token/clearance.' : ''));
+  const msgs = text.trim().split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+  const msg = msgs.find(x => x.id === requestId);
+  if (!msg) throw new Error('Engine returned no matching JSON-RPC response.');
+  const result = msg.result || {};
+  if (msg.error) throw new Error(msg.error.message || String(msg.error.code));
+  if (result.isError) {
+    const sc = result.structuredContent || {};
+    throw new Error(sc.error || sc.hint || (result.content && result.content[0] && result.content[0].text) || 'tool error');
+  }
+  if (!result.structuredContent) throw new Error('Engine returned no structured receipt.');
+  const sc = result.structuredContent;
+  if (sc.error) throw new Error(sc.error);
+  const ms = Math.round(performance.now() - t0);
+  setRev(sc);
+  status(name + ' · ' + ms + ' ms');
+  if (record) {
+    S.evidence = { tool: name, args: args || {}, sc, ms, at: new Date().toISOString() };
+    renderEvidence();
+  }
+  return sc;
+}
+
+function renderEvidence() {
+  const e = S.evidence;
+  if (!e) { ev.innerHTML = '<div class="empty">No call yet. Every lens records the tool, arguments and structured receipt here.</div>'; return; }
+  ev.innerHTML =
+    `<div class="panel-head"><span>Evidence</span>${chip(e.tool)}</div>
+     <div class="evmeta">${e.ms} ms · ${esc(T(e.at))}</div>
+     <div class="evargs">${esc(JSON.stringify(e.args))}</div>
+     <details open><summary>Structured receipt</summary><pre>${esc(jsonBlock(e.sc))}</pre></details>
+     <button class="evcopy" id="evCopy">Copy receipt JSON</button>`;
+  const copy = $('evCopy');
+  if (copy) copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(e.sc, null, 1));
+      status('receipt copied to clipboard');
+    } catch {
+      status('clipboard unavailable', true);
+    }
+  });
+}
+function jsonBlock(v) {
+  let s = '';
+  try { s = JSON.stringify(v, null, 1); } catch { s = String(v); }
+  return s.length > 26000 ? s.slice(0, 26000) + '\n… truncated' : s;
+}
+function loadingHTML(label) {
+  return `<div class="loading" role="status" aria-label="${esc(label || 'Loading')}">
+    <div class="skeleton w80"></div><div class="skeleton w60"></div><div class="skeleton w40"></div>
+  </div>`;
+}
+function statStrip(stats) {
+  return `<div class="statstrip">${stats.map(s => `<div class="stat">
+    <b>${s.value}</b><span>${esc(s.label)}</span>${s.note ? `<div class="note">${esc(s.note)}</div>` : ''}
+  </div>`).join('')}</div>`;
+}
+function setMsg(id, text, err) {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = text || '';
+  el.className = 'formmsg' + (err ? ' err' : text ? ' ok' : '');
+}
+async function withBusy(btn, fn) {
+  if (!btn) return fn();
+  const label = btn.textContent;
+  btn.disabled = true;
+  btn.setAttribute('aria-busy', 'true');
+  btn.textContent = 'Working…';
+  try { return await fn(); }
+  finally {
+    btn.disabled = false;
+    btn.removeAttribute('aria-busy');
+    btn.textContent = label;
+  }
+}
+
+function readHash() {
+  const p = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  const lens = p.get('lens');
+  if (lens && LENSES.some(l => l[0] === lens)) S.lens = lens;
+  S.sel = p.get('subject') || null;
+  const selSet = (p.get('sel') || '').split(',').map(s => s.trim()).filter(Boolean);
+  S.selSet = [...new Set(selSet)];
+  if (!S.selSet.length && S.sel) S.selSet = [S.sel];
+  S.asof = Number(p.get('seq')) || null;
+  S.source = p.get('source') || '';
+  S.q = p.get('q') || '';
+  if (S.asof) $('asof').value = S.asof;
+  if (S.q) $('q').value = S.q;
+}
+function writeHash() {
+  const p = new URLSearchParams();
+  if (S.lens !== 'explore') p.set('lens', S.lens);
+  if (S.sel) p.set('subject', S.sel);
+  if (S.selSet.length > 1) p.set('sel', S.selSet.join(','));
+  if (S.asof) p.set('seq', S.asof);
+  if (S.source) p.set('source', S.source);
+  if (S.q) p.set('q', S.q);
+  const h = p.toString();
+  history.replaceState(null, '', h ? '#' + h : location.pathname + location.search);
+}
+
+function renderLensNav() {
+  $('lenses').innerHTML = LENSES.map(([id, label], i) =>
+    `<button role="tab" data-lens="${id}" aria-selected="${S.lens === id}" tabindex="${S.lens === id ? 0 : -1}">${esc(label)}</button>`).join('');
+  $('lenses').querySelectorAll('button').forEach(b => b.addEventListener('click', () => setLens(b.dataset.lens)));
+  $('lenses').addEventListener('keydown', e => {
+    if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    const i = LENSES.findIndex(l => l[0] === S.lens);
+    const n = e.key === 'Home' ? 0 : e.key === 'End' ? LENSES.length - 1
+      : (i + (e.key === 'ArrowRight' ? 1 : -1) + LENSES.length) % LENSES.length;
+    setLens(LENSES[n][0]);
+    const btn = $('lenses').querySelector(`[data-lens="${LENSES[n][0]}"]`);
+    if (btn) btn.focus();
+  });
+}
+
+function setLens(lens) {
+  S.lens = lens;
+  writeHash();
+  renderLensNav();
+  ({ explore: lensExplore, panes: lensPanes, graph: lensGraph, map: lensMap, timeline: lensTimeline, judge: lensJudge, plan: lensPlan, data: lensData, catalog: lensCatalog, viewspec: lensViewspec, workspace: lensWorkspace }[lens] || lensExplore)();
+}
+
+/* ── shared index: sources + observation feed ─────────────────────────── */
+
+async function ensureFeed(force) {
+  if (S.feed && !force && Date.now() - S.feedAt < 30000) return;
+  const args = { since_seq: 0, limit: 500, include_bodies: true, include_props: true };
+  if (S.asof) args.until_seq = S.asof;
+  const sc = await rpc('physis.changes', args, { record: false });
+  S.feed = sc.changes || [];
+  S.feedAt = Date.now();
+  S.evidence = { tool: 'physis.changes', args, sc: { count: S.feed.length, revision: sc.revision, highest_seq: sc.highest_seq }, ms: 0, at: new Date().toISOString() };
+  renderEvidence();
+  status('ready · ' + S.feed.length + ' observations' + (S.asof ? ' up to seq ' + S.asof : ''));
+}
+
+async function ensureSources() {
+  if (S.sources.length) return;
+  try {
+    const sc = await rpc('physis.pipelines', {}, { record: false });
+    S.sources = (sc.rows || []).map(r => r.source);
+  } catch (e) { S.sources = []; status('Pipelines unavailable: ' + e.message, true); }
+}
+
+/* ── Explore ──────────────────────────────────────────────────────────── */
+
+async function lensExplore() {
+  stage.innerHTML =
+    `<div class="explore">
+       <div class="panel feed">
+         <div class="panel-head"><span>Observation feed</span><span class="muted" id="feedCount"></span></div>
+         <div class="row" style="margin-bottom:8px">
+           <input id="feedQ" placeholder="filter subject / body" value="${esc(S.q)}" aria-label="Filter observations">
+           <select id="feedSource" aria-label="Filter by source"><option value="">all sources</option></select>
+         </div>
+         <div id="feedList" class="list">${loadingHTML('Loading observations')}</div>
+         <div class="muted" style="margin-top:6px">Latest 500 observations${S.asof ? ' up to seq ' + S.asof : ''}. Use the command bar for full search.</div>
+       </div>
+       <div class="panel" id="detail"><div class="empty"><b>Nothing selected.</b> Pick an observation on the left, or search an id above. Selection is shareable: the URL keeps lens, subject and as-of.</div></div>
+     </div>`;
+  const src = $('feedSource');
+  src.innerHTML = '<option value="">all sources</option>' + S.sources.map(s => `<option value="${esc(s)}" ${s === S.source ? 'selected' : ''}>${esc(s)}</option>`).join('');
+  src.addEventListener('change', () => { S.source = src.value; writeHash(); renderFeed(); });
+  $('feedQ').addEventListener('input', e => { S.q = e.target.value; writeHash(); renderFeed(); });
+  try { await ensureSources(); await ensureFeed(); } catch (e) { $('feedList').innerHTML = `<div class="empty err">${esc(e.message)}</div>`; status('feed failed: ' + e.message, true); return; }
+  if (src.options.length <= 1) src.innerHTML = '<option value="">all sources</option>' + S.sources.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  renderFeed();
+  if (S.sel) inspect(S.sel);
+}
+
+function renderFeed() {
+  const list = $('feedList');
+  if (!list) return;
+  if (!S.feed) { list.innerHTML = '<div class="empty">no feed</div>'; return; }
+  const q = S.q.toLowerCase();
+  const rows = S.feed
+    .filter(r => (!S.source || r.source === S.source) && (!q || (r.subject + ' ' + (r.body || '')).toLowerCase().includes(q)))
+    .slice(-300).reverse();
+  $('feedCount').textContent = rows.length + ' shown' + (S.selSet.length > 1 ? ' · ' + S.selSet.length + ' selected' : '');
+  list.innerHTML = rows.length ? rows.map(r =>
+    `<button class="feedrow" data-subject="${esc(r.subject)}" aria-current="${r.subject === S.sel}" aria-pressed="${S.selSet.includes(r.subject)}">
+       <span class="seq">#${r.seq}</span><span class="src" title="${esc(r.source)}">${esc(r.source)}</span>
+       <span class="subj" title="${esc(r.subject)}">${esc(r.subject)}</span>
+       <span class="body">${esc(r.body || '')}</span>
+     </button>`).join('') : '<div class="empty">no observation matches this filter</div>';
+  list.querySelectorAll('.feedrow').forEach(b => b.addEventListener('click', e => {
+    if (e.shiftKey || e.metaKey || e.ctrlKey) toggleSelected(b.dataset.subject);
+    else { S.selSet = [b.dataset.subject]; writeHash(); inspect(b.dataset.subject); }
+  }));
+}
+
+async function inspect(id) {
+  if (!id) return;
+  S.sel = id;
+  writeHash();
+  document.querySelectorAll('.feedrow').forEach(b => {
+    b.setAttribute('aria-pressed', String(S.selSet.includes(b.dataset.subject)));
+    b.setAttribute('aria-current', String(b.dataset.subject === id));
+  });
+  const detail = $('detail');
+  if (!detail) { setLens('explore'); return; }
+  detail.innerHTML = loadingHTML('Reading ' + id);
+  const args = { subject: id };
+  if (S.asof) args.until_seq = S.asof;
+  const isCode = /^(file|symbol|package|module|test|dep|commit|dir):/.test(id);
+  const jobs = [
+    isCode ? rpc('physis.object.get', { id }, { record: false }).catch(e => ({ __error: e.message })) : Promise.resolve(null),
+    rpc('physis.values', args, { record: false }).catch(e => ({ __error: e.message })),
+    rpc('physis.subject', Object.assign({ limit: 50 }, args), { record: false }).catch(e => ({ __error: e.message })),
+    rpc('physis.impact', { subject: id, depth: 2 }, { record: false }).catch(e => ({ __error: e.message })),
+  ];
+  let obj, values, prov, impact;
+  try { [obj, values, prov, impact] = await Promise.all(jobs); } catch (e) {
+    if (detail) detail.innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+    return;
+  }
+  S.evidence = { tool: 'inspect ' + id, args, sc: { object: obj, values, provenance: prov, impact }, ms: 0, at: new Date().toISOString() };
+  renderEvidence();
+  if (!detail) return;
+  const fields = (values && values.fields) || [];
+  const rows = (prov && prov.rows) || [];
+  const chain = (impact && impact.chain) || [];
+  detail.innerHTML =
+    `<div class="panel-head">
+       <div><span class="chip">${esc(kindOf(id))}</span> <h2 class="subject-title">${esc(id)}</h2></div>
+       <div class="row"><button class="ghost" id="openGraph">Open in Graph</button></div>
+     </div>
+     <div class="muted" style="margin-bottom:8px">effective values as ${S.asof ? 'seq ' + S.asof : 'of now'} · corrections applied in log order</div>
+     ${values && values.__error ? (isCode ? '<div class="empty">Code object: declared values are not applicable — see the object receipt.</div>' : `<div class="empty err">values: ${esc(values.__error)}</div>`) :
+       (!fields.length ? '<div class="empty">No effective declared values for this subject.</div>' :
+         `<table><thead><tr><th>field</th><th>value</th><th class="num">seq</th></tr></thead><tbody>
+           ${fields.map(f => `<tr><td>${esc(f.field)}</td><td>${esc(f.value)}${f.overridden ? ' <span class="chip">overridden</span>' : ''}</td><td class="num">${f.seq == null ? '—' : '#' + f.seq}</td></tr>`).join('')}
+         </tbody></table>`)}
+     ${obj ? `<h3>Object</h3><pre>${esc(jsonBlock(obj))}</pre>` : ''}
+     <h3>Provenance <span class="muted">${rows.length} row(s)</span></h3>
+     ${prov && prov.__error ? `<div class="empty err">${esc(prov.__error)}</div>` :
+       (rows.length ? `<div class="tablewrap"><table><thead><tr><th class="num">seq</th><th>at</th><th>source</th><th>body</th></tr></thead><tbody>
+         ${rows.slice().reverse().map(r => `<tr><td class="num">#${r.seq}</td><td class="nw">${esc(T(r.at))}</td><td class="nw">${esc(r.source)}</td><td>${esc(r.body || '')}${r.superseded_by ? ' <span class="chip warn">superseded #' + esc(r.superseded_by) + '</span>' : ''}</td></tr>`).join('')}
+       </tbody></table></div>` : '<div class="empty">no rows name this subject</div>')}
+     <h3>Impact chain <span class="muted">depth 2 · downstream</span></h3>
+     ${impact && impact.__error ? `<div class="empty err">${esc(impact.__error)}</div>` :
+       (chain.length ? `<div class="row">${chain.map(n => `<button class="chip" data-subject="${esc(n.id)}" title="via ${esc(n.via)}">${esc(n.id)} <span class="muted">h${n.hops}</span></button>`).join('')}</div>` :
+         '<div class="empty">No downstream edges observed. Empty is an honest answer.</div>')}`;
+  const og = $('openGraph');
+  if (og) og.addEventListener('click', () => setLens('graph'));
+  bindSubjects(detail, inspect);
+  status('inspected ' + id + ' · ' + rows.length + ' provenance row(s)');
+}
+
+/* ── Panes: one selection, many renderers (W3) ────────────────────────── */
+
+function defaultPanes() {
+  return {
+    rev: null,
+    specs: [
+      { kind: 'graph', mode: 'follow', pinned: null, pinnedRev: null, own: '', rev: null },
+      { kind: 'table', mode: 'follow', pinned: null, pinnedRev: null, own: '', rev: null },
+      { kind: 'text', mode: 'follow', pinned: null, pinnedRev: null, own: '', rev: null },
+    ],
+  };
+}
+
+function paneSubject(spec) {
+  if (spec.mode === 'independent') return spec.own.split(',').map(s => s.trim()).filter(Boolean);
+  if (spec.mode === 'pinned' || spec.mode === 'compare') return spec.pinned || [];
+  return S.selSet.slice();
+}
+
+function setPrimary(id, keepSet) {
+  S.sel = id;
+  if (!keepSet) S.selSet = [id];
+  else if (!S.selSet.includes(id)) S.selSet = [id, ...S.selSet];
+  writeHash();
+  if (S.lens === 'panes' && S.panes) {
+    refreshPaneChips();
+    S.panes.specs.forEach((spec, i) => renderPane(spec, i));
+  } else inspect(id);
+}
+
+function toggleSelected(id) {
+  const i = S.selSet.indexOf(id);
+  if (i >= 0) S.selSet.splice(i, 1); else S.selSet.push(id);
+  if (!S.selSet.length) S.selSet = [id];
+  if (!S.selSet.includes(S.sel)) S.sel = S.selSet[0];
+  writeHash();
+  if (S.lens === 'panes' && S.panes) S.panes.specs.forEach((spec, i) => renderPane(spec, i));
+  else renderFeedSelection();
+  status(S.selSet.length + ' selected · ' + S.selSet.join(', '));
+}
+
+function renderFeedSelection() {
+  document.querySelectorAll('.feedrow').forEach(b => {
+    b.setAttribute('aria-pressed', String(S.selSet.includes(b.dataset.subject)));
+    b.setAttribute('aria-current', String(b.dataset.subject === S.sel));
+  });
+}
+
+function chipHTML() {
+  return S.selSet.length
+    ? S.selSet.map(id => `<button class="chip" data-unsel="${esc(id)}" title="remove ${esc(id)} from the shared selection">${esc(id)} ×</button>`).join('')
+    : '<span class="chip warn">none — pick an object in Explore</span>';
+}
+
+function bindPaneChips() {
+  stage.querySelectorAll('[data-unsel]').forEach(b => b.addEventListener('click', () => {
+    S.selSet = S.selSet.filter(id => id !== b.dataset.unsel);
+    if (S.sel === b.dataset.unsel) S.sel = S.selSet[0] || null;
+    writeHash();
+    lensPanes();
+  }));
+}
+
+function refreshPaneChips() {
+  const host = $('paneSel');
+  if (!host) return;
+  host.innerHTML = chipHTML();
+  bindPaneChips();
+}
+
+function panesControl() {
+  return `<div class="panel">
+    <div class="panel-head"><h2>Panes</h2><span class="muted">one selection · ${PANE_MODES.length} modes · revision receipts</span></div>
+    <div class="row" style="margin-bottom:8px">
+      <span class="muted">selection</span>
+      <span id="paneSel">${chipHTML()}</span>
+      <button id="pClear">Clear</button>
+    </div>
+    <div class="muted">Shift-click observations in Explore to add them; a plain click replaces the set. Every pane renders this same selection — follow uses it live, pinned freezes the set you captured, independent uses its own ids, compare shows pinned against live.</div>
+  </div>`;
+}
+
+function paneHTML(spec, i) {
+  return `<div class="panel pane" data-pane="${i}">
+    <div class="panel-head">
+      <span>${esc(spec.kind)}</span>
+      <span class="muted" data-rev="${i}">${spec.rev ? 'rev ' + esc(spec.rev) : 'no receipt yet'}</span>
+    </div>
+    <div class="row" style="margin-bottom:8px">
+      <select data-kind="${i}" aria-label="Pane ${i + 1} kind">${PANE_KINDS.map(([k, l]) => `<option value="${k}" ${spec.kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <select data-mode="${i}" aria-label="Pane ${i + 1} mode">${PANE_MODES.map(m => `<option value="${m}" ${spec.mode === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      <button data-pin="${i}" title="Capture the current shared selection in this pane">Pin</button>
+      ${spec.mode === 'independent' ? `<input data-own="${i}" placeholder="id, id, …" value="${esc(spec.own)}" aria-label="Pane ${i + 1} independent ids">` : ''}
+    </div>
+    <div class="pane-body" data-body="${i}">${loadingHTML('Rendering pane')}</div>
+  </div>`;
+}
+
+/// The revision every pane receipt is pinned to. One cheap read of the log
+/// head; a pane that loaded at a different head labels itself with that head
+/// instead, so a stale pane is visible rather than implied.
+async function panesRevision() {
+  try {
+    const sc = await rpc('physis.changes', { since_seq: 0, limit: 1 }, { record: false });
+    if (sc.revision != null) return String(sc.revision);
+    return sc.highest_seq != null ? '#' + sc.highest_seq : null;
+  } catch { return null; }
+}
+
+async function lensPanes() {
+  if (!S.panes) S.panes = defaultPanes();
+  if (!S.selSet.length && S.sel) S.selSet = [S.sel];
+  const rev = await panesRevision();
+  if (rev) {
+    S.panes.rev = rev;
+    S.panes.specs.forEach(spec => { spec.rev = rev; });
+  }
+  stage.innerHTML = panesControl() + `<div class="panes-grid">${S.panes.specs.map(paneHTML).join('')}</div>`;
+  $('pClear').addEventListener('click', () => { S.selSet = []; S.sel = null; writeHash(); lensPanes(); });
+  bindPaneChips();
+  stage.querySelectorAll('[data-kind]').forEach(sel => sel.addEventListener('change', () => {
+    const spec = S.panes.specs[Number(sel.dataset.kind)];
+    spec.kind = sel.value; spec.rev = null; lensPanes();
+  }));
+  stage.querySelectorAll('[data-mode]').forEach(sel => sel.addEventListener('change', () => {
+    S.panes.specs[Number(sel.dataset.mode)].mode = sel.value; lensPanes();
+  }));
+  stage.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
+    const spec = S.panes.specs[Number(b.dataset.pin)];
+    spec.pinned = S.selSet.slice();
+    // The receipt a pinned pane shows is the head it captured, not the head
+    // the next render happens to see.
+    spec.pinnedRev = spec.rev || S.panes.rev;
+    lensPanes();
+  }));
+  stage.querySelectorAll('[data-own]').forEach(inp => inp.addEventListener('change', () => {
+    S.panes.specs[Number(inp.dataset.own)].own = inp.value; lensPanes();
+  }));
+  await Promise.all(S.panes.specs.map((spec, i) => renderPane(spec, i)));
+}
+
+async function renderPane(spec, i) {
+  const body = stage.querySelector(`[data-body="${i}"]`);
+  if (!body) return;
+  const revEl = stage.querySelector(`[data-rev="${i}"]`);
+  const subjects = paneSubject(spec);
+  if (!subjects.length) {
+    body.innerHTML = `<div class="empty"><b>Nothing to render.</b> ${spec.mode === 'pinned' ? 'Pin a selection in this pane first.' : spec.mode === 'independent' ? 'Name ids in the pane input.' : 'Select objects in Explore (shift-click adds).'}</div>`;
+    return;
+  }
+  try {
+    if (spec.mode === 'compare') {
+      const pinned = spec.pinned || [];
+      if (!pinned.length) {
+        body.innerHTML = '<div class="empty"><b>Compare needs both sides.</b> Pin a selection in this pane, then change the shared selection.</div>';
+        return;
+      }
+      body.innerHTML = `<div class="cmp">
+        <div><h3>pinned</h3><div data-side="pinned">${loadingHTML('Rendering pinned')}</div></div>
+        <div><h3>live</h3><div data-side="live">${loadingHTML('Rendering live')}</div></div>
+      </div>`;
+      const [a, b] = await Promise.all([
+        renderBody(spec.kind, pinned),
+        renderBody(spec.kind, S.selSet.slice()),
+      ]);
+      body.querySelector('[data-side="pinned"]').innerHTML = a.html;
+      body.querySelector('[data-side="live"]').innerHTML = b.html;
+      // Each side names its own head: frozen at the pin, live now.
+      const pinRev = spec.pinnedRev || a.rev || S.panes.rev;
+      const liveRev = b.rev || S.panes.rev;
+      if (revEl) {
+        revEl.textContent = (pinRev ? 'pinned @ ' + esc(pinRev) : 'pinned @ —') +
+          (liveRev ? ' · live @ ' + esc(liveRev) : '');
+      }
+      spec.rev = liveRev || null;
+    } else {
+      const out = await renderBody(spec.kind, subjects);
+      body.innerHTML = out.html;
+      const at = out.rev || S.panes.rev;
+      if (spec.mode === 'pinned') {
+        // A frozen view must not wear the current head as if it were fresh.
+        spec.pinnedRev = spec.pinnedRev || at;
+        if (revEl) revEl.textContent = spec.pinnedRev ? 'pinned @ ' + esc(spec.pinnedRev) : 'pinned @ —';
+      } else if (revEl) {
+        revEl.textContent = at ? 'rev ' + esc(at) : 'rev —';
+      }
+      spec.rev = at || null;
+    }
+    bindSubjects(body, id => setPrimary(id, S.selSet.includes(id)));
+  } catch (e) {
+    body.innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+  }
+}
+
+async function renderBody(kind, subjects) {
+  if (kind === 'graph') {
+    const root = subjects[0];
+    const sc = await rpc('physis.impact', { subject: root, depth: 2 }, { record: false });
+    // The graph is rooted at the first selected object; say so, and say how
+    // many of the selection it is not rooted at are highlighted.
+    const cap = `<div class="muted" style="font-size:.66rem;margin-bottom:6px">root ${esc(root)} · ${subjects.length} selected</div>`;
+    return { html: cap + impactSVG(sc, root, subjects), rev: sc.revision || sc.highest_seq };
+  }
+  if (kind === 'table') {
+    const ids = subjects.slice(0, 8);
+    const answers = await Promise.all(ids.map(id =>
+      rpc('physis.values', { subject: id }, { record: false }).catch(e => ({ __error: e.message }))));
+    const rows = [];
+    let rev = null;
+    ids.forEach((id, k) => {
+      const sc = answers[k];
+      rev = rev || sc.revision || sc.highest_seq;
+      if (sc.__error) {
+        rows.push(`<tr data-subject="${esc(id)}"><td class="mono" title="${esc(id)}"><span class="ell">${esc(id)}</span></td><td colspan="2" class="muted">${esc(sc.__error)}</td><td></td></tr>`);
+        return;
+      }
+      const fields = sc.fields || [];
+      if (!fields.length) {
+        rows.push(`<tr data-subject="${esc(id)}"><td class="mono" title="${esc(id)}"><span class="ell">${esc(id)}</span></td><td colspan="2" class="muted">no declared values</td><td></td></tr>`);
+        return;
+      }
+      fields.forEach(f => rows.push(`<tr data-subject="${esc(id)}"><td class="mono" title="${esc(id)}"><span class="ell">${esc(id)}</span></td><td>${esc(f.field)}</td><td>${esc(f.value)}${f.overridden ? ' <span class="chip">overridden</span>' : ''}</td><td class="num">${f.seq == null ? '—' : '#' + f.seq}</td></tr>`));
+    });
+    return {
+      rev,
+      html: `<div class="tablewrap"><table><thead><tr><th>object</th><th>field</th><th>value</th><th class="num">seq</th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="4" class="muted">no rows</td></tr>'}</tbody></table></div>`,
+    };
+  }
+  // text: the bounded context packet, one section dump per object
+  const ids = subjects.slice(0, 5);
+  const answers = await Promise.all(ids.map(id =>
+    rpc('physis.context', { target: id, budget: 240 }, { record: false }).catch(e => ({ __error: e.message }))));
+  const blocks = [];
+  let rev = null;
+  ids.forEach((id, k) => {
+    const sc = answers[k];
+    rev = rev || sc.revision || sc.highest_seq;
+    if (sc.__error) { blocks.push(`<h3>${esc(id)}</h3><div class="empty err">${esc(sc.__error)}</div>`); return; }
+    const absent = 'none recorded (absence of evidence, not evidence of absence)';
+    const lines = [
+      `OBJECT ${id}`,
+      ...(sc.document && sc.document.length ? ['DOCUMENT', sc.document.join('\n')] : []),
+      'DEPENDS ON', (sc.depends_on || []).join('\n') || absent,
+      'USED BY', (sc.used_by || []).join('\n') || absent,
+      `tokens ${sc.tokens}/${sc.budget}${sc.truncated ? ' · truncated' : ''}`,
+    ];
+    blocks.push(`<h3>${esc(id)}</h3><pre data-subject="${esc(id)}">${esc(lines.join('\n'))}</pre>`);
+  });
+  return { rev, html: blocks.join('') };
+}
+
+/* ── Graph ────────────────────────────────────────────────────────────── */
+
+async function lensGraph() {
+  stage.innerHTML =
+    `<div class="panel">
+       <div class="panel-head"><h2>Impact graph</h2><span class="muted">BFS over derived edges · downstream only</span></div>
+       <div class="row">
+         <input id="gSubject" placeholder="subject id (e.g. store:s001)" value="${esc(S.sel || '')}" aria-label="Graph subject">
+         <label class="muted">depth <select id="gDepth"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+         <button class="primary" id="gRun">Trace impact</button>
+       </div>
+       <div id="gBody" style="margin-top:10px">${S.sel ? loadingHTML('Tracing impact') : '<div class="empty"><b>No subject selected.</b> Name one above, or open a subject from Explore and use “Open in Graph”. Impact is downstream only.</div>'}</div>
+       <p class="muted">Edges show the predicate that admitted each hop; the layout is a blast-radius ring, not a full parent tree. Click a node to inspect it.</p>
+     </div>`;
+  $('gRun').addEventListener('click', () => runGraph());
+  $('gSubject').addEventListener('keydown', e => { if (e.key === 'Enter') runGraph(); });
+  if (S.sel) runGraph();
+}
+
+async function runGraph() {
+  const subject = $('gSubject').value.trim();
+  if (!subject) { status('graph needs a subject', true); return; }
+  const depth = Number($('gDepth').value) || 3;
+  S.sel = subject; S.selSet = [subject]; writeHash();
+  $('gBody').innerHTML = loadingHTML('Tracing impact');
+  try {
+    const sc = await rpc('physis.impact', { subject, depth });
+    $('gBody').innerHTML = impactSVG(sc, subject);
+    bindSubjects($('gBody'), inspect);
+  } catch (e) {
+    $('gBody').innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+    status('impact failed: ' + e.message, true);
+  }
+}
+
+function impactSVG(sc, subject, highlight) {
+  const all = sc.chain || [];
+  if (!all.length) return '<div class="empty">No downstream edges observed. Empty is an honest answer.</div>';
+  // Drawn-node cap: a 500-node blast radius overplots into a disc. The legend
+  // says how many of the chain were drawn; the count is never silently cut.
+  const CAP = 120;
+  const chain = all.slice(0, CAP);
+  const W = 900, H = 560, cx = W / 2, cy = H / 2;
+  const byHop = new Map();
+  for (const n of chain) {
+    const h = Math.max(1, Math.min(5, Number(n.hops) || 1));
+    if (!byHop.has(h)) byHop.set(h, []);
+    byHop.get(h).push(n);
+  }
+  const pos = new Map([[subject, { x: cx, y: cy }]]);
+  for (const h of [...byHop.keys()].sort((a, b) => a - b)) {
+    const list = byHop.get(h).sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    const r = 88 + h * 82;
+    list.forEach((n, i) => {
+      const a = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, list.length);
+      pos.set(n.id, { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a), n });
+    });
+  }
+  const colors = ['#22D3EE', '#A78BFA', '#F59E0B', '#F43F5E', '#38BDF8'];
+  const edges = chain.map(n => {
+    const p = pos.get(n.id);
+    return `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="${colors[(Number(n.hops) - 1) % colors.length]}" stroke-opacity=".22" stroke-width="1"/>`;
+  }).join('');
+  const nodes = [...pos.entries()].map(([id, p]) => {
+    const h = p.n ? Number(p.n.hops) || 1 : 0;
+    const c = h ? colors[(h - 1) % colors.length] : '#F8FAFC';
+    const r = h ? 7 : 12;
+    const label = id.length > 30 ? id.slice(0, 29) + '…' : id;
+    // Cross-highlighting: every id in the shared selection is ringed, so the
+    // same selection is visible in every pane, not only the graph's root.
+    const on = highlight ? highlight.includes(id) : id === subject;
+    return `<g class="gnode" data-subject="${esc(id)}" tabindex="0" role="button" aria-label="${esc(id)}">
+      <title>${esc(id)}${p.n ? ' · hop ' + h + ' · via ' + esc(p.n.via) : ' · root'}</title>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="14" fill="transparent"/>
+      ${on ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r + 6}" fill="none" stroke="#F5F8FC" stroke-width="1.4" opacity=".85"/>` : ''}
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${h ? 'rgba(2,6,23,.85)' : c}" stroke="${c}" stroke-width="${h ? 1.8 : 2.5}"/>
+      <text x="${p.x.toFixed(1)}" y="${(p.y + (h ? 19 : -18)).toFixed(1)}" fill="${h ? c : '#F8FAFC'}" font-size="10" font-family="Fira Code, monospace" text-anchor="middle">${esc(label)}</text>
+      ${p.n ? `<text x="${p.x.toFixed(1)}" y="${(p.y + 31).toFixed(1)}" fill="#94A3B8" font-size="8" font-family="Fira Code, monospace" text-anchor="middle">${esc(String(p.n.via || ''))}</text>` : ''}
+    </g>`;
+  }).join('');
+  return `<div class="graph-wrap"><svg viewBox="0 0 ${W} ${H}" style="max-height:540px" role="group" aria-label="Impact chain for ${esc(subject)}">${edges}${nodes}</svg></div>
+    <div class="legend">${[...byHop.keys()].sort((a, b) => a - b).map(h => `<span><span class="dot" style="background:${colors[(h - 1) % colors.length]}"></span>hop ${h}</span>`).join('')}<span>${esc(String(chain.length))} of ${esc(String(all.length))} node(s) drawn</span></div>`;
+}
+
+function bodyTok(body, key) {
+  for (const t of String(body || '').split(/\s+/)) if (t.startsWith(key + '=')) return t.slice(key.length + 1);
+  return null;
+}
+function srcColor(src) {
+  let h = 0;
+  for (const c of String(src || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return ['#22D3EE', '#A78BFA', '#F59E0B', '#FB7185', '#38BDF8', '#4ADE80'][h % 6];
+}
+
+const MAP_TILE = 256;
+const MAP_MIN_Z = 2;
+const MAP_MAX_Z = 17;
+
+function mercator(lat, lon, z) {
+  const size = MAP_TILE * Math.pow(2, z);
+  const clamped = Math.max(-85.05112878, Math.min(85.05112878, lat));
+  const s = Math.sin(clamped * Math.PI / 180);
+  return {
+    x: (lon + 180) / 360 * size,
+    y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * size,
+  };
+}
+function fitZoom(pts, w, h) {
+  for (let z = MAP_MAX_Z; z >= MAP_MIN_Z; z--) {
+    const xs = pts.map(p => mercator(p.lat, p.lon, z).x);
+    const ys = pts.map(p => mercator(p.lat, p.lon, z).y);
+    if ((Math.max(...xs) - Math.min(...xs)) <= w * 0.82 && (Math.max(...ys) - Math.min(...ys)) <= h * 0.78) return z;
+  }
+  return MAP_MIN_Z;
+}
+
+async function lensMap() {
+  stage.innerHTML =
+    `<div class="panel">
+       <div class="panel-head"><h2>Geo plot</h2><span class="muted">declared coordinates over a dark basemap</span></div>
+       <div class="row" style="margin-bottom:10px">
+         <button class="primary" id="mRun">Refresh</button>
+         <span class="muted" id="mCount"></span>
+       </div>
+       <div class="mapwrap" id="mapWrap">
+         <div id="mapBox" style="position:absolute;inset:0;overflow:hidden"></div>
+         <div class="mapctl">
+           <button type="button" data-zoom="1" aria-label="Zoom in" title="Zoom in"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5 L12 19 M5 12 L19 12"/></svg></button>
+           <button type="button" data-zoom="-1" aria-label="Zoom out" title="Zoom out"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12 L19 12"/></svg></button>
+           <button type="button" data-zoom="0" aria-label="Fit all points" title="Fit all points"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3 L5 3 A2 2 0 0 0 3 5 L3 8 M16 3 L19 3 A2 2 0 0 1 21 5 L21 8 M8 21 L5 21 A2 2 0 0 1 3 19 L3 16 M16 21 L19 21 A2 2 0 0 0 21 19 L21 16"/></svg></button>
+         </div>
+       </div>
+       <div class="mapattrib">Tiles © <a href="https://www.esri.com/en-us/legal/terms/full-master-agreement" target="_blank" rel="noopener">Esri</a> · HERE, Garmin, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</div>
+       <p class="muted">Positions are the subjects' declared lat/lon values. Zoom re-centers on the point extent; tile failures leave the dark canvas and points intact.</p>
+     </div>`;
+  $('mRun').addEventListener('click', loadMap);
+  $('mapWrap').addEventListener('click', e => {
+    const btn = e.target.closest('[data-zoom]');
+    if (!btn) return;
+    const d = Number(btn.dataset.zoom);
+    S.mapDelta = d === 0 ? 0 : Math.max(-6, Math.min(6, (S.mapDelta || 0) + d));
+    renderMap();
+  });
+  loadMap();
+}
+
+async function loadMap() {
+  const body = $('mapBox');
+  if (!body) return;
+  body.innerHTML = loadingHTML('Loading geo points');
+  try {
+    await ensureFeed();
+    const latest = new Map();
+    for (const r of S.feed || []) {
+      const rawLat = r.props && r.props.lat != null ? r.props.lat : bodyTok(r.body, 'lat');
+      const rawLon = r.props && r.props.lon != null ? r.props.lon : bodyTok(r.body, 'lon');
+      const lat = rawLat == null || rawLat === '' ? NaN : Number(rawLat);
+      const lon = rawLon == null || rawLon === '' ? NaN : Number(rawLon);
+      if (isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+        latest.set(r.subject, { subject: r.subject, source: r.source, lat, lon, seq: r.seq });
+      }
+    }
+    S.mapPts = [...latest.values()];
+    S.mapDelta = 0;
+    renderMap();
+  } catch (e) {
+    body.innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+    status('geo plot failed: ' + e.message, true);
+  }
+}
+
+function renderMap() {
+  const box = $('mapBox');
+  if (!box) return;
+  const pts = S.mapPts || [];
+  if (!pts.length) {
+    $('mCount').textContent = '0 points';
+    box.innerHTML = '<div class="empty" style="margin:14px">No subject in the latest 500 observations declares lat and lon. Adapter rows and store fields carry them when present; this lens never invents a position.</div>';
+    return;
+  }
+  const w = Math.max(320, box.clientWidth || 900);
+  const h = Math.max(300, box.clientHeight || 480);
+  const fit = fitZoom(pts, w, h);
+  const z = Math.max(MAP_MIN_Z, Math.min(MAP_MAX_Z, fit + (S.mapDelta || 0)));
+  const world = pts.map(p => Object.assign({ p }, mercator(p.lat, p.lon, z)));
+  const minX = Math.min(...world.map(o => o.x)), maxX = Math.max(...world.map(o => o.x));
+  const minY = Math.min(...world.map(o => o.y)), maxY = Math.max(...world.map(o => o.y));
+  const size = MAP_TILE * Math.pow(2, z);
+  const centerX = (minX + maxX) / 2;
+  const centerY = (minY + maxY) / 2;
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const left = size <= w ? (size - w) / 2 : clamp(centerX - w / 2, 0, size - w);
+  const top = size <= h ? (size - h) / 2 : clamp(centerY - h / 2, 0, size - h);
+  const x0 = Math.floor(left / MAP_TILE), x1 = Math.floor((left + w) / MAP_TILE);
+  const y0 = Math.floor(top / MAP_TILE), y1 = Math.floor((top + h) / MAP_TILE);
+  const max = Math.pow(2, z);
+  const tiles = [];
+  const baseUrl = z0 => `https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/${z0}/MapServer/tile/${z}`;
+  for (let ty = y0; ty <= y1; ty++) {
+    if (ty < 0 || ty >= max) continue;
+    for (let tx = x0; tx <= x1; tx++) {
+      const wx = ((tx % max) + max) % max;
+      const sx = tx * MAP_TILE - left;
+      const sy = ty * MAP_TILE - top;
+      const pos = `left:${sx.toFixed(1)}px;top:${sy.toFixed(1)}px`;
+      tiles.push(`<img class="tile" src="${baseUrl('World_Dark_Gray_Base')}/${ty}/${wx}" alt="" width="256" height="256" loading="eager" decoding="async" style="${pos}" onerror="this.style.display='none'">`);
+      tiles.push(`<img class="tile" src="${baseUrl('World_Dark_Gray_Reference')}/${ty}/${wx}" alt="" width="256" height="256" loading="eager" decoding="async" style="${pos}" onerror="this.style.display='none'">`);
+      if (tiles.length >= 96) break;
+    }
+  }
+  const dots = world.map(o => {
+    const px = (o.x - left).toFixed(1);
+    const py = (o.y - top).toFixed(1);
+    const selected = o.p.subject === S.sel;
+    const color = srcColor(o.p.source);
+    return `<g class="gnode" data-subject="${esc(o.p.subject)}" tabindex="0" role="button" aria-label="${esc(o.p.subject)}">
+      <title>${esc(o.p.subject)} · ${o.p.lat}, ${o.p.lon} · ${esc(o.p.source)} #${o.p.seq}</title>
+      ${selected ? `<circle cx="${px}" cy="${py}" r="10" fill="none" stroke="#F5F8FC" stroke-width="1.6" opacity=".9"/>` : ''}
+      <circle cx="${px}" cy="${py}" r="14" fill="transparent"/>
+      <circle cx="${px}" cy="${py}" r="${selected ? 6 : 5}" fill="${color}" stroke="#04151A" stroke-width="1.4"/>
+    </g>`;
+  }).join('');
+  const legend = [...new Set(pts.map(p => p.source))].map(s =>
+    `<span><span class="dot" style="background:${srcColor(s)}"></span>${esc(s)}</span>`).join('');
+  box.innerHTML =
+    `${tiles.join('')}
+     <svg viewBox="0 0 ${w} ${h}" role="group" aria-label="Geo plot with ${pts.length} points">${dots}</svg>
+     <div style="position:absolute;left:0;right:0;bottom:0;padding:22px 8px 26px;background:linear-gradient(transparent,rgba(2,6,23,.55));pointer-events:none">
+       <div class="legend" style="margin:0;pointer-events:none">${legend}<span>${pts.length} point(s)</span></div>
+     </div>`;
+  bindSubjects(box, inspect);
+  $('mCount').textContent = pts.length + ' point(s) · zoom ' + z;
+}
+
+/* ── Timeline ─────────────────────────────────────────────────────────── */
+
+async function lensTimeline() {
+  stage.innerHTML =
+    `<div class="panel">
+       <div class="panel-head"><h2>Timeline & attribution</h2><span class="muted">series rows, period deltas, dated events</span></div>
+       <div class="row">
+         <input id="tSubject" placeholder="series subject (e.g. store:s001)" value="${esc(S.sel || '')}" aria-label="Timeline subject">
+         <label class="muted">window <input id="tWindow" type="number" value="26" min="1" max="260" style="width:70px"></label>
+         <label class="muted">lag days <input id="tLag" type="number" value="30" min="0" style="width:70px"></label>
+         <button class="primary" id="tRun">Load</button>
+       </div>
+       <div id="tBody" style="margin-top:10px">${S.sel ? loadingHTML('Loading timeline') : '<div class="empty"><b>No subject selected.</b> Name one above, or pick a row in Explore. Series rows need a subject, period and value.</div>'}</div>
+     </div>
+     <div class="panel">
+       <div class="panel-head"><h2>Author</h2><span class="muted">append-only writes; nothing is edited</span></div>
+       <div class="grid2">
+         <form id="seriesForm">
+           <fieldset>
+             <legend>Add series point</legend>
+             <div class="formgrid">
+               <div class="field"><label for="s_subject">Subject</label><input id="s_subject" name="subject" placeholder="store:s001" required></div>
+               <div class="field"><label for="s_period">Period</label><input id="s_period" name="period" placeholder="2026-W12" required></div>
+               <div class="field"><label for="s_value">Value</label><input id="s_value" name="value" type="number" step="any" placeholder="123" required></div>
+               <div class="field"><label for="s_kpi">KPI</label><input id="s_kpi" name="kpi" placeholder="sales_90d" value="value"></div>
+               <div class="field"><label for="s_at">As of</label><input id="s_at" name="at" type="date"><span class="hint">Real event time; seq stays append order.</span></div>
+             </div>
+             <div class="formactions"><button class="primary" type="submit">Save point</button><span class="formmsg" id="s_msg" role="status"></span></div>
+           </fieldset>
+         </form>
+         <form id="eventForm">
+           <fieldset>
+             <legend>Record event</legend>
+             <div class="formgrid">
+               <div class="field"><label for="e_subject">Subject</label><input id="e_subject" name="subject" placeholder="store:s001" required></div>
+               <div class="field"><label for="e_kind">Kind</label><input id="e_kind" name="kind" placeholder="price-change" required></div>
+               <div class="field full"><label for="e_text">What happened</label><input id="e_text" name="text" placeholder="competitor opened nearby" required></div>
+               <div class="field"><label for="e_at">At</label><input id="e_at" name="at" type="date"><span class="hint">Attribution only sees dated events.</span></div>
+             </div>
+             <div class="formactions"><button class="primary" type="submit">Record event</button><span class="formmsg" id="e_msg" role="status"></span></div>
+           </fieldset>
+         </form>
+       </div>
+     </div>
+     <div class="panel"><div class="muted">Fewer than eight periods is <span class="chip warn">insufficient-history</span>, never a scaled guess. A drop with no dated event is <span class="chip bad">unattributed</span>.</div></div>`;
+  $('tRun').addEventListener('click', runTimeline);
+  $('tSubject').addEventListener('keydown', e => { if (e.key === 'Enter') runTimeline(); });
+  $('seriesForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = f.querySelector('button[type=submit]');
+    await withBusy(btn, async () => {
+      try {
+        const sc = await rpc('physis.series.put', {
+          subject: f.elements.subject.value.trim(), period: f.elements.period.value.trim(),
+          value: Number(f.elements.value.value), kpi: f.elements.kpi.value.trim() || 'value', at: f.elements.at.value,
+        });
+        setMsg('s_msg', 'Saved #' + sc.seq + ' · ' + sc.subject + ' ' + sc.period + ' = ' + sc.value, false);
+        $('tSubject').value = sc.subject;
+        S.feed = null; S.feedAt = 0;
+        await runTimeline();
+      } catch (err) { setMsg('s_msg', err.message, true); }
+    });
+  });
+  $('eventForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = f.querySelector('button[type=submit]');
+    await withBusy(btn, async () => {
+      try {
+        const sc = await rpc('physis.event.put', {
+          subject: f.elements.subject.value.trim(), kind: f.elements.kind.value.trim(),
+          text: f.elements.text.value.trim(), at: f.elements.at.value,
+        });
+        setMsg('e_msg', 'Recorded #' + sc.seq + ' · ' + sc.kind + ' for ' + sc.subject, false);
+        $('tSubject').value = sc.subject;
+        S.feed = null; S.feedAt = 0;
+        await runTimeline();
+      } catch (err) { setMsg('e_msg', err.message, true); }
+    });
+  });
+  if (S.sel) runTimeline();
+}
+
+async function runTimeline() {
+  const subject = $('tSubject').value.trim();
+  if (!subject) { status('timeline needs a subject', true); return; }
+  const window = Number($('tWindow').value) || 26;
+  const lag = Number($('tLag').value) || 30;
+  S.sel = subject; S.selSet = [subject]; writeHash();
+  $('tBody').innerHTML = loadingHTML('Loading timeline');
+  try {
+    const [series, attribution] = await Promise.all([
+      rpc('physis.series', { subject, window }, { record: false }).catch(e => ({ __error: e.message })),
+      rpc('physis.attribution', { subject, lag_days: lag }, { record: false }).catch(e => ({ __error: e.message })),
+    ]);
+    S.evidence = { tool: 'timeline ' + subject, args: { subject, window, lag_days: lag }, sc: { series, attribution }, ms: 0, at: new Date().toISOString() };
+    renderEvidence();
+    $('tBody').innerHTML = timelineHTML(series, attribution);
+  } catch (e) {
+    $('tBody').innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+    status('timeline failed: ' + e.message, true);
+  }
+}
+
+function timelineHTML(series, attribution) {
+  if (series && series.__error) return `<div class="empty err">series: ${esc(series.__error)}</div>`;
+  const rows = (series && series.series) || [];
+  if (!rows.length) return `<div class="empty"><b>No series rows for this subject.</b> Add a point above, or use <a href="/ui/plan">Plan</a>. Attribution needs at least two periods; eight or more is a full history.</div>`;
+  const vals = rows.map(r => Number(r.value)).filter(isFinite);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const span = Math.max(1e-9, max - min);
+  const W = 760, H = 240, pad = 34, iw = W - pad * 2, ih = H - pad * 2;
+  const pts = rows.map((r, i) => {
+    const x = pad + (rows.length === 1 ? iw / 2 : (i / (rows.length - 1)) * iw);
+    const y = pad + ih - ((Number(r.value) - min) / span) * ih;
+    return [x, y, r];
+  });
+  const poly = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3" fill="#22D3EE"><title>${esc(p[2].period)}: ${num(p[2].value)}${p[2].delta == null ? '' : ' (Δ' + (p[2].delta > 0 ? '+' : '') + num(p[2].delta) + ')'}</title></circle>`).join('');
+  const xlabels = pts.filter((p, i) => i === 0 || i === pts.length - 1 || i % Math.max(1, Math.ceil(pts.length / 6)) === 0)
+    .map(p => `<text x="${p[0].toFixed(1)}" y="${H - 8}" fill="#94A3B8" font-size="9" font-family="Fira Code, monospace" text-anchor="middle">${esc(p[2].period)}</text>`).join('');
+  const v = attribution && !attribution.__error ? attribution.verdict || 'unknown' : '—';
+  return `<div class="verdict"><b>${esc(series.status || '')}</b>${chip(v)}<span class="muted">${attribution && attribution.delta != null ? 'Δ ' + (attribution.delta > 0 ? '+' : '') + num(attribution.delta) : ''}${attribution && attribution.window ? ' · ' + esc(attribution.window.join(' → ')) : ''}</span></div>
+    <div class="graph-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Series chart">
+      <line x1="${pad}" y1="${pad + ih}" x2="${W - pad}" y2="${pad + ih}" stroke="#334155" stroke-width="1"/>
+      <line x1="${pad}" y1="${pad}" x2="${W - pad}" y2="${pad}" stroke="#1E293B" stroke-width="1"/>
+      <polyline points="${poly}" fill="none" stroke="#22D3EE" stroke-width="2"/>
+      ${dots}${xlabels}
+    </svg></div>
+    ${attribution && attribution.__error ? `<div class="empty err" style="margin-top:8px">attribution: ${esc(attribution.__error)}</div>` : ''}
+    <h3>Events in the attribution window</h3>
+    ${attribution && (attribution.events || []).length ?
+      `<div class="tablewrap"><table><thead><tr><th class="num">seq</th><th>at</th><th>kind</th><th>text</th></tr></thead><tbody>${attribution.events.map(e => `<tr><td class="num">#${e.seq}</td><td class="nw">${esc(T(e.at))}</td><td class="nw">${esc(e.kind || '')}</td><td>${esc(e.text || '')}</td></tr>`).join('')}</tbody></table></div>` :
+      `<div class="empty">${v === 'unattributed' ? 'No dated event for this subject in the window — the drop stays unattributed.' : 'No events in the window.'}</div>`}
+    <h3>Periods</h3>
+    <div class="tablewrap"><table><thead><tr><th>period</th><th class="num">value</th><th class="num">delta</th><th class="num">delta %</th><th>as of</th></tr></thead><tbody>
+      ${rows.map(r => `<tr><td>${esc(r.period)}</td><td class="num">${num(r.value)}</td><td class="num ${r.delta < 0 ? 'bad' : ''}">${r.delta == null ? '—' : (r.delta > 0 ? '+' : '') + num(r.delta)}</td><td class="num">${r.delta_pct == null ? '—' : (r.delta_pct > 0 ? '+' : '') + num(r.delta_pct) + '%'}</td><td>${esc(r.as_of || '')}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+/* ── Judge ────────────────────────────────────────────────────────────── */
+
+async function lensJudge() {
+  stage.innerHTML =
+    `<div class="panel">
+       <div class="panel-head"><h2>Judgement</h2><span class="muted">goals are observations · actuals are effective values</span></div>
+       <div class="row"><button class="primary" id="jRun">Refresh</button><span class="muted" id="jNote"></span></div>
+       <div id="jBody" style="margin-top:10px">${loadingHTML('Loading judgement')}</div>
+     </div>
+     <div class="panel">
+       <div class="panel-head"><h2>Set a goal</h2><span class="muted">append-only; scoring derives from effective values</span></div>
+       <form id="goalForm">
+         <div class="formgrid">
+           <div class="field"><label for="g_subject">Subject</label><input id="g_subject" name="subject" placeholder="store:s001" required></div>
+           <div class="field"><label for="g_kpi">KPI field</label><input id="g_kpi" name="kpi" value="sales_90d" required></div>
+           <div class="field"><label for="g_target">Target</label><input id="g_target" name="target" type="number" step="any" min="0.01" placeholder="12000" required></div>
+           <div class="field"><label for="g_floor">Floor</label><input id="g_floor" name="floor" type="number" step="any" min="0" placeholder="defaults to 90% of target"><span class="hint">Below floor = missed; between floor and target = at risk.</span></div>
+           <div class="field"><label for="g_period">Period</label><input id="g_period" name="period" placeholder="2026-Q4"></div>
+         </div>
+         <div class="formactions"><button class="primary" type="submit">Save goal</button><span class="formmsg" id="g_msg" role="status"></span></div>
+       </form>
+     </div>`;
+  $('jRun').addEventListener('click', loadJudge);
+  $('goalForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = f.querySelector('button[type=submit]');
+    await withBusy(btn, async () => {
+      try {
+        const floorRaw = f.elements.floor.value.trim();
+        const args = {
+          subject: f.elements.subject.value.trim(), kpi: f.elements.kpi.value.trim() || 'sales_90d',
+          target: Number(f.elements.target.value),
+        };
+        if (floorRaw !== '') args.floor = Number(floorRaw);
+        if (f.elements.period.value.trim()) args.period = f.elements.period.value.trim();
+        const sc = await rpc('physis.goal.set', args);
+        setMsg('g_msg', 'Saved #' + sc.seq + ' · ' + sc.kpi + ' ' + sc.target + ' for ' + sc.subject, false);
+        S.feed = null; S.feedAt = 0;
+        await loadJudge();
+      } catch (err) { setMsg('g_msg', err.message, true); }
+    });
+  });
+  loadJudge();
+}
+
+async function loadJudge() {
+  const body = $('jBody');
+  if (!body) return;
+  body.innerHTML = loadingHTML('Loading judgement');
+  try {
+    const [score, accuracy] = await Promise.all([
+      rpc('physis.score', {}, { record: false }),
+      rpc('physis.accuracy', {}, { record: false }).catch(e => ({ __error: e.message })),
+    ]);
+    S.evidence = { tool: 'judge', args: {}, sc: { score, accuracy }, ms: 0, at: new Date().toISOString() };
+    renderEvidence();
+    const goals = score.goals || [];
+    const counts = score.counts || {};
+    const a = accuracy && !accuracy.__error ? accuracy : {};
+    body.innerHTML =
+      statStrip([
+        { value: num(goals.length), label: 'goals', note: ['met', 'at-risk', 'missed', 'unknown'].map(k => (counts[k] || 0) + ' ' + k).join(' · ') },
+        { value: num(a.scored), label: 'plan verdicts scored', note: num(a.unverifiable) + ' unverifiable' },
+        { value: a.met_rate == null ? 'INCONCLUSIVE' : pct(a.met_rate), label: 'met rate', note: 'met / (met+under+over)' },
+      ]) +
+      `${a.__error ? `<div class="empty err">accuracy: ${esc(a.__error)}</div>` : ''}
+      ${goals.length ? `<div class="tablewrap"><table><thead><tr><th>goal</th><th>subject</th><th class="num">target</th><th class="num">floor</th><th class="num">actual</th><th class="num">ratio</th><th>status</th></tr></thead><tbody>
+        ${goals.map(g => `<tr><td>${esc(g.kpi)}</td><td><button class="chip" data-subject="${esc(g.subject)}">${esc(g.subject)}</button></td><td class="num">${num(g.target)}</td><td class="num">${num(g.floor)}</td><td class="num">${g.actual == null ? '—' : num(g.actual)}</td><td class="num">${g.ratio == null ? '—' : (g.ratio * 100).toFixed(1) + '%'}</td><td>${chip(g.status)}</td></tr>`).join('')}
+      </tbody></table></div>` : `<div class="empty"><b>No goals yet.</b> Set one above. A goal is an observation; scoring derives from effective values, so a missing actual reports <span class="chip warn">unknown</span>, never missed.</div>`}
+      ${accuracy && accuracy.counts ? `<h3>Verdict counts</h3><div class="row">${Object.entries(accuracy.counts).map(([k, v]) => chip(k + ' ' + v)).join('')}</div>` : ''}`;
+    body.querySelectorAll('[data-subject]').forEach(b => b.addEventListener('click', () => { S.sel = b.dataset.subject; setLens('explore'); }));
+  } catch (e) {
+    body.innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+    status('judge failed: ' + e.message, true);
+  }
+}
+
+/* ── Plan & Act ───────────────────────────────────────────────────────── */
+
+async function lensPlan() {
+  stage.innerHTML =
+    `<div class="grid2">
+       <div class="panel">
+         <div class="panel-head"><h2>Operator feasibility</h2><span class="muted">preconditions vs effective values</span></div>
+         <div class="row">
+           <input id="opName" list="opList" placeholder="operator name" aria-label="Operator name">
+           <datalist id="opList"></datalist>
+           <button class="primary" id="opRun">Preview</button>
+         </div>
+         <div id="opResult" style="margin-top:10px"><div class="empty"><b>Pick an operator.</b> Preview evaluates declared preconditions against effective values; a missing field is unverifiable, never a pass.</div></div>
+         <h3>Ordered sequence</h3>
+         <div class="row"><input id="seqNames" placeholder="reallocate_stock, big_order" aria-label="Operator sequence"><button id="seqRun">Check chain</button></div>
+         <div id="seqResult" style="margin-top:8px"><div class="empty">Checks feasibility in order. It does not simulate the effect of an earlier step on a later one.</div></div>
+       </div>
+       <div class="panel">
+         <div class="panel-head"><h2>Act &amp; verify</h2><span class="muted">plan vs effective values</span></div>
+         <div class="row">
+           <input id="planId" list="planList" placeholder="plan:<id>" aria-label="Plan id">
+           <datalist id="planList"></datalist>
+           <label class="muted">tol % <input id="planTol" type="number" value="5" min="0" style="width:64px"></label>
+           <button id="verifyRun">Verify</button>
+         </div>
+         <div id="verifyResult" style="margin-top:10px"><div class="empty">Verification appends a plan-verdict row — it is a write.</div></div>
+         <h3>Operators in this world</h3>
+         <div id="opTable">${loadingHTML('Loading operators')}</div>
+       </div>
+       <div class="panel" style="grid-column:1/-1">
+         <div class="panel-head"><h2>Author</h2><span class="muted">append-only writes; nothing is edited</span></div>
+         <details open>
+           <summary>Declare operator</summary>
+           <form id="opForm" style="margin-top:8px">
+             <div class="formgrid">
+               <div class="field"><label for="o_name">Name</label><input id="o_name" name="name" placeholder="restock" required></div>
+               <div class="field"><label for="o_subject">Subject</label><input id="o_subject" name="subject" placeholder="store:s001" required></div>
+               <div class="field full"><label for="o_pre">Preconditions</label><input id="o_pre" name="preconditions" placeholder="sales_90d>=1000, outdoor_led_pct>=10"><span class="hint">Comma-separated comparisons: field op value. Missing fields become unverifiable.</span></div>
+               <div class="field"><label for="o_cost">Cost €</label><input id="o_cost" name="cost" type="number" step="any" min="0" placeholder="250"></div>
+               <div class="field"><label for="o_lead">Lead days</label><input id="o_lead" name="lead" type="number" min="0" placeholder="2"></div>
+               <div class="field"><label for="o_authority">Authority</label><input id="o_authority" name="authority" placeholder="ops"></div>
+               <div class="field"><label for="o_rev">Reversible</label><select id="o_rev" name="reversible"><option value="true">yes</option><option value="false">no</option></select></div>
+             </div>
+             <div class="formactions"><button class="primary" type="submit">Declare operator</button><span class="formmsg" id="o_msg" role="status"></span></div>
+           </form>
+         </details>
+         <details>
+           <summary>Record a route</summary>
+           <form id="routeForm" style="margin-top:8px">
+             <div class="formgrid">
+               <div class="field"><label for="r_rep">Rep</label><input id="r_rep" name="rep" placeholder="r1" required></div>
+               <div class="field"><label for="r_stops">Max stops</label><input id="r_stops" name="max_stops" type="number" min="1" max="30" value="8"></div>
+               <div class="field"><label for="r_hq">HQ lat,lon</label><input id="r_hq" name="hq" placeholder="45.561,12.235"></div>
+             </div>
+             <div class="formactions"><button class="primary" type="submit">Plan &amp; record route</button><span class="formmsg" id="r_msg" role="status"></span></div>
+           </form>
+         </details>
+       </div>
+     </div>`;
+  $('opRun').addEventListener('click', runPreview);
+  $('opName').addEventListener('keydown', e => { if (e.key === 'Enter') runPreview(); });
+  $('seqRun').addEventListener('click', runSequence);
+  $('seqNames').addEventListener('keydown', e => { if (e.key === 'Enter') runSequence(); });
+  $('verifyRun').addEventListener('click', runVerify);
+  $('planId').addEventListener('keydown', e => { if (e.key === 'Enter') runVerify(); });
+  $('opForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = f.querySelector('button[type=submit]');
+    await withBusy(btn, async () => {
+      try {
+        const pre = f.elements.preconditions.value.split(/[;,\n]+/).map(x => x.trim().replace(/\s+/g, '')).filter(Boolean);
+        const sc = await rpc('physis.operator.put', {
+          name: f.elements.name.value.trim(), subject: f.elements.subject.value.trim(), preconditions: pre,
+          cost_eur: Number(f.elements.cost.value) || 0, lead_days: Number(f.elements.lead.value) || 0,
+          authority: f.elements.authority.value.trim(), reversible: f.elements.reversible.value === 'true',
+        });
+        setMsg('o_msg', 'Declared #' + sc.seq + ' · ' + sc.operator + ' on ' + sc.subject, false);
+        S.feed = null; S.feedAt = 0;
+        $('opName').value = sc.operator;
+        await loadOperatorIndex();
+        await runPreview();
+      } catch (err) { setMsg('o_msg', err.message, true); }
+    });
+  });
+  $('routeForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget;
+    const btn = f.querySelector('button[type=submit]');
+    await withBusy(btn, async () => {
+      try {
+        const args = { rep: f.elements.rep.value.trim(), max_stops: Number(f.elements.max_stops.value) || 8, record: true };
+        if (f.elements.hq.value.trim()) args.hq = f.elements.hq.value.trim();
+        const sc = await rpc('physis.route', args);
+        const stops = (sc.stops || []).length;
+        setMsg('r_msg', sc.plan_id
+          ? 'Recorded ' + sc.plan_id + ' #' + (sc.plan_seq || '—') + ' · ' + stops + ' stops · ' + num(sc.total_km) + ' km'
+          : 'Route computed (' + stops + ' stops) but was NOT recorded — the append failed', !sc.plan_id);
+        S.feed = null; S.feedAt = 0;
+        if (sc.plan_id) $('planId').value = sc.plan_id;
+        await loadOperatorIndex();
+      } catch (err) { setMsg('r_msg', err.message, true); }
+    });
+  });
+  loadOperatorIndex();
+}
+
+async function loadOperatorIndex() {
+  try {
+    await ensureFeed();
+    const rows = S.feed || [];
+    const ops = new Map();
+    const toks = body => {
+      const o = {};
+      for (const x of String(body || '').split(/\s+/)) {
+        const i = x.indexOf('=');
+        if (i > 0) o[x.slice(0, i)] = x.slice(i + 1);
+      }
+      return o;
+    };
+    for (const r of rows) if (r.subject.startsWith('operator:')) ops.set(r.subject.slice(9), { row: r, t: toks(r.body) });
+    const plans = rows.filter(r => r.subject.startsWith('plan:')).map(r => r.subject);
+    $('opList').innerHTML = [...ops.keys()].map(n => `<option value="${esc(n)}">`).join('');
+    $('planList').innerHTML = [...new Set(plans)].map(p => `<option value="${esc(p)}">`).join('');
+    $('opTable').innerHTML = ops.size ? `<div class="tablewrap"><table><thead><tr><th>operator</th><th>subject</th><th>preconditions</th></tr></thead><tbody>
+      ${[...ops.entries()].map(([n, o]) => `<tr>
+        <td><button class="chip" data-op="${esc(n)}">${esc(n)}</button></td>
+        <td class="muted nw">${esc(o.t.subject || '—')}</td>
+        <td>${esc((o.t.preconditions || '').replaceAll(';', ', ') || '—')}</td>
+      </tr>`).join('')}
+    </tbody></table></div>` : '<div class="empty"><b>No operators yet.</b> Declare one in Author below; previews evaluate preconditions against effective values.</div>';
+    document.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => { $('opName').value = b.dataset.op; runPreview(); }));
+  } catch (e) { $('opTable').innerHTML = `<div class="empty err">${esc(e.message)}</div>`; }
+}
+
+async function runPreview() {
+  const name = $('opName').value.trim();
+  if (!name) { status('operator name required', true); return; }
+  $('opResult').innerHTML = loadingHTML('Evaluating preconditions');
+  try {
+    const sc = await rpc('physis.operator.preview', { name });
+    $('opResult').innerHTML = `<div class="verdict"><b>${esc(sc.operator || name)}</b>${chip(sc.verdict)}<span class="muted">on ${esc(sc.subject || '')}</span></div>
+      <dl class="kv">
+        <dt>cost</dt><dd>${sc.cost_eur == null ? '—' : '€' + num(sc.cost_eur)}</dd>
+        <dt>lead time</dt><dd>${num(sc.lead_days)} day(s)</dd>
+        <dt>authority</dt><dd>${esc(sc.authority || '—')}</dd>
+        <dt>reversible</dt><dd>${sc.reversible == null ? '—' : sc.reversible ? 'yes' : 'no'}</dd>
+      </dl>
+      ${(sc.blockers || []).length ? `<h3>Blockers</h3><div class="row">${sc.blockers.map(b => chip(b, 'bad')).join('')}</div>` : ''}
+      ${(sc.unverifiable || []).length ? `<h3>Unverifiable</h3><div class="row">${sc.unverifiable.map(b => chip(b, 'warn')).join('')}</div>` : ''}
+      ${!(sc.blockers || []).length && !(sc.unverifiable || []).length ? '<div class="empty" style="margin-top:8px">All declared preconditions hold.</div>' : ''}`;
+  } catch (e) {
+    $('opResult').innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+  }
+}
+
+async function runSequence() {
+  const names = $('seqNames').value.split(/[,\s]+/).map(x => x.trim()).filter(Boolean);
+  if (!names.length) { status('sequence needs at least one operator', true); return; }
+  $('seqResult').innerHTML = loadingHTML('Checking sequence');
+  try {
+    const sc = await rpc('physis.operator.sequence', { names });
+    $('seqResult').innerHTML = `<div class="verdict"><b>sequence</b>${chip(sc.overall)}</div>
+      <table><thead><tr><th>#</th><th>operator</th><th>verdict</th><th>detail</th></tr></thead><tbody>
+        ${(sc.steps || []).map((s, i) => `<tr><td class="num">${i + 1}</td><td>${esc(s.operator)}</td><td>${chip(s.verdict)}</td><td>${esc([...(s.blockers || []), ...(s.missing || []).map(m => 'missing ' + m)].join('; ') || '—')}</td></tr>`).join('')}
+      </tbody></table>
+      <div class="muted" style="margin-top:6px">${esc(sc.note || '')}</div>`;
+  } catch (e) {
+    $('seqResult').innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+  }
+}
+
+async function runVerify() {
+  const plan = $('planId').value.trim();
+  if (!plan) { status('plan id required', true); return; }
+  const tol = Number($('planTol').value);
+  if (!confirm('Verify ' + plan + ' and append a plan-verdict row?')) return;
+  $('verifyResult').innerHTML = loadingHTML('Verifying plan');
+  try {
+    const sc = await rpc('physis.act_verify', { plan, tolerance_pct: isFinite(tol) ? tol : 5 });
+    $('verifyResult').innerHTML = `<div class="verdict"><b>${esc(sc.plan || plan)}</b>${chip(sc.verdict)}<span class="muted">recorded #${sc.seq == null ? '—' : sc.seq}</span></div>
+      <dl class="kv">
+        <dt>visits</dt><dd>expected ${num(sc.expected_visits)} · actual ${num(sc.actual_visits)}</dd>
+        <dt>opportunity</dt><dd>expected ${num(sc.expected_opportunity)} · actual ${num(sc.actual_opportunity)}</dd>
+        <dt>tolerance</dt><dd>${num(sc.tolerance)}</dd>
+      </dl>
+      ${(sc.missing || []).length ? `<h3>Missing evidence</h3><div class="row">${sc.missing.map(m => chip(m, 'warn')).join('')}</div>` : ''}`;
+    ensureFeed(true);
+  } catch (e) {
+    $('verifyResult').innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+  }
+}
+
+/* ── Data ─────────────────────────────────────────────────────────────── */
+
+async function lensData() {
+  stage.innerHTML =
+    `<div class="panel">
+       <div class="panel-head"><h2>Ingestion pipelines</h2><span class="muted">derived from the log · counts are observations, not truth</span></div>
+       <div class="row"><button class="primary" id="dRun">Refresh</button><span class="muted" id="dNote"></span></div>
+       <div id="dBody" style="margin-top:10px">${loadingHTML('Loading pipelines')}</div>
+     </div>`;
+  $('dRun').addEventListener('click', loadPipelines);
+  loadPipelines();
+}
+
+async function loadPipelines() {
+  const body = $('dBody');
+  if (!body) return;
+  body.innerHTML = loadingHTML('Loading pipelines');
+  try {
+    const sc = await rpc('physis.pipelines', {});
+    const rows = sc.rows || [];
+    S.sources = rows.map(r => r.source);
+    const stale = rows.filter(r => r.stale === true).length;
+    body.innerHTML =
+      statStrip([
+        { value: num(sc.sources != null ? sc.sources : rows.length), label: 'sources', note: num(sc.observations != null ? sc.observations : rows.reduce((a, r) => a + (r.observations || 0), 0)) + ' observations' },
+        { value: num(stale), label: 'stale contracts', note: 'expected cadence exceeded' },
+        { value: num(sc.highest_seq), label: 'highest seq', note: 'append-only log' },
+      ]) +
+      `<div class="tablewrap"><table><thead><tr><th>source</th><th class="num">obs</th><th>seq range</th><th>last at</th><th class="num">age</th><th class="num">cadence</th><th>owner</th><th>classes</th><th>verdict</th></tr></thead><tbody>
+        ${rows.map(r => `<tr>
+          <td><button class="chip" data-source="${esc(r.source)}">${esc(r.source)}</button></td>
+          <td class="num">${num(r.observations)}</td>
+          <td class="muted nw">#${r.first_seq}–#${r.last_seq}</td>
+          <td class="nw">${esc(T(r.last_at))}</td>
+          <td class="num">${r.age_h == null ? '—' : num(r.age_h) + 'h'}</td>
+          <td class="num">${r.expected_cadence_h == null ? '—' : num(r.expected_cadence_h) + 'h'}</td>
+          <td>${esc(r.owner || '—')}</td>
+          <td class="muted">${esc((r.classes || []).join(', ') || '—')}</td>
+          <td>${r.stale == null ? '<span class="chip">no contract</span>' : r.stale ? chip('stale', 'bad') : chip('fresh', 'ok')}</td>
+        </tr>`).join('')}
+      </tbody></table></div>
+      <div class="muted" style="margin-top:8px">${esc(sc.note || '')}</div>`;
+    body.querySelectorAll('[data-source]').forEach(b => b.addEventListener('click', () => {
+      S.source = b.dataset.source; S.q = ''; setLens('explore');
+    }));
+  } catch (e) {
+    body.innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+    status('pipelines failed: ' + e.message, true);
+  }
+}
+
+/* ── capabilities: the engine's registry, grouped (JS mirror of
+   apps/physis-tui/catalog.py — keep the two in sync) ─────────────────── */
+
+function catalogGroups(rows) {
+  const groups = new Map();
+  for (const row of rows || []) {
+    const cat = row.category || 'UNVERIFIABLE';
+    if (!groups.has(cat)) groups.set(cat, []);
+    groups.get(cat).push(row);
+  }
+  return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+}
+
+async function lensCatalog() {
+  stage.innerHTML =
+    `<div class="panel">
+       <div class="panel-head"><h2>What can I do here?</h2><span class="muted">the engine's own registry — read-only, nothing invented</span></div>
+       <div class="row"><button class="primary" id="cRun">Refresh</button><span class="muted" id="cNote"></span></div>
+       <div id="cBody" style="margin-top:10px">${loadingHTML('Loading the registry')}</div>
+     </div>`;
+  $('cRun').addEventListener('click', lensCatalog);
+  const body = $('cBody');
+  try {
+    const sc = await rpc('physis.tools.list', {});
+    const rows = sc.rows || [];
+    const groups = catalogGroups(rows);
+    $('cNote').textContent = (sc.live_tools != null ? sc.live_tools + ' live MCP tools · ' : '') +
+      (sc.count != null ? sc.count + ' registry rows' : rows.length + ' rows');
+    body.innerHTML =
+      groups.map(([cat, entries]) =>
+        `<div class="panel" style="margin-top:10px">
+           <div class="panel-head"><span>${esc(cat)}</span><span class="muted">${entries.length}</span></div>
+           <div class="tablewrap"><table><thead><tr><th>name</th><th>id</th><th>status</th><th>capabilities</th><th>actions</th></tr></thead><tbody>
+            ${entries.map(r => {
+              const caps = r.capabilities || [];
+              const acts = r.actions || [];
+              const clip = (t) => t.length > 40 ? t.slice(0, 40) + '…' : t;
+              const short = (a) => { const c = a.map(clip); return c.length > 3 ? c.slice(0, 3).join(', ') + ' +' + (c.length - 3) : (c.join(', ') || '—'); };
+              return `<tr>
+              <td>${esc(r.name || '—')}</td>
+              <td class="mono nw">${esc(r.id || '—')}</td>
+              <td>${esc(r.status || '—')}</td>
+              <td class="muted" title="${esc(caps.join(', '))}">${esc(short(caps))}</td>
+              <td class="muted" title="${esc(acts.join(', '))}">${esc(short(acts))}</td>
+            </tr>`; }).join('')}
+           </tbody></table></div>
+         </div>`).join('') +
+      (sc.note ? `<div class="muted" style="margin-top:8px">${esc(sc.note)}</div>` : '');
+    status('capabilities: ' + groups.length + ' categories');
+  } catch (e) {
+    body.innerHTML = `<div class="empty err">UNVERIFIABLE — ${esc(e.message)}</div>`;
+    status('capabilities failed: ' + e.message, true);
+  }
+}
+
+/* ── ViewSpec editor (WE1) ───────────────────────────────────────────── */
+// Mirrors crates/physis-projection/src/viewspec.rs. The Rust validate() is
+// the only authority — this mirror collects every refusal the same way so the
+// editor shows the whole verdict before anything is sent. WE3 will derive
+// this table from ComponentRegistry; until then it is a frozen copy, and a
+// divergence test (WE3) is what keeps it honest.
+const VS_ROLES = ['structure', 'dataflow', 'history', 'evidence', 'behaviour'];
+const VS_REGISTRY = {
+  dependency_graph:     { roles: ['structure', 'dataflow', 'history', 'evidence', 'behaviour'], actions: ['inspect', 'propose'] },
+  observation_timeline: { roles: ['history', 'evidence'],                                     actions: ['inspect'] },
+  exclusion_list:       { roles: ['structure', 'dataflow', 'history', 'evidence', 'behaviour'], actions: ['inspect'] },
+  retraction_inspector: { roles: ['evidence'],                                              actions: ['inspect', 'verify'] },
+};
+const VS_ACTIONS = ['inspect', 'propose', 'verify'];
+
+function vsParseRole(s) { const t = String(s == null ? '' : s).trim().toLowerCase(); return VS_ROLES.includes(t) ? t : null; }
+function vsParseKind(s) { const t = String(s == null ? '' : s).trim().toLowerCase(); return Object.prototype.hasOwnProperty.call(VS_REGISTRY, t) ? t : null; }
+function vsParseAction(s) { const t = String(s == null ? '' : s).trim().toLowerCase(); return VS_ACTIONS.includes(t) ? t : null; }
+
+function vsValidate(spec) {
+  const refusals = [];
+  if (!String(spec.focus || '').trim()) refusals.push({ refusal: 'no_focus' });
+  const role = vsParseRole(spec.role);
+  if (!role) refusals.push({ refusal: 'role_not_declared', component: spec.components.join(', '), role: spec.role });
+  const permitted = [];
+  for (const name of spec.components) {
+    const kind = vsParseKind(name);
+    if (!kind) { refusals.push({ refusal: 'unknown_component', component: String(name).trim() }); continue; }
+    if (role && !VS_REGISTRY[kind].roles.includes(role)) refusals.push({ refusal: 'role_not_declared', component: kind, role });
+    for (const a of VS_REGISTRY[kind].actions) if (!permitted.includes(a)) permitted.push(a);
+  }
+  for (const name of spec.actions) {
+    const action = vsParseAction(name);
+    if (action && permitted.includes(action)) continue;
+    refusals.push({ refusal: 'unpermitted_action', action: action || String(name).trim() });
+  }
+  return refusals;
+}
+
+function vsLabel(r) {
+  switch (r.refusal) {
+    case 'unknown_component':  return `unknown component \`${r.component}\`: no registry row backs it`;
+    case 'unpermitted_action': return `unpermitted action \`${r.action}\`: no declared component offers it`;
+    case 'role_not_declared':  return `component \`${r.component}\` cannot read role \`${r.role}\``;
+    case 'no_focus':           return 'no focus: a spec about nothing is not a view';
+    default:                   return `unhandled refusal ${JSON.stringify(r)}`;
+  }
+}
+
+function vsSpec() {
+  const checked = name => [...stage.querySelectorAll(`input[data-vs="${name}"]:checked`)].map(i => i.value);
+  const typed = id => ($('vs' + id).value || '').split(',').map(s => s.trim()).filter(Boolean);
+  return {
+    focus: $('vsFocus').value.trim(),
+    role: $('vsRole').value,
+    layout: ($('vsLayout') && $('vsLayout').value.trim()) || 'investigation',
+    components: checked('component').concat(typed('ExtraComponents')),
+    actions: checked('action').concat(typed('ExtraActions')),
+  };
+}
+
+function vsRun() {
+  const spec = vsSpec();
+  const refusals = vsValidate(spec);
+  const verdict = $('vsVerdict');
+  if (refusals.length) {
+    verdict.className = 'vs-refused';
+    verdict.innerHTML = '<b>REFUSED — every refusal, never just the first:</b><ul>'
+      + refusals.map(r => `<li>${esc(vsLabel(r))}</li>`).join('') + '</ul>';
+  } else {
+    verdict.className = 'vs-admitted';
+    verdict.textContent = 'VALID — every component is registry-backed for this lens, every action is offered by a declared component.';
+  }
+  $('vsJson').textContent = JSON.stringify(spec, null, 2);
+}
+
+async function lensViewspec() {
+  const compRows = Object.entries(VS_REGISTRY).map(([name, r]) =>
+    `<label class="vs-opt"><input type="checkbox" data-vs="component" value="${name}"> ${name}`
+    + `<span class="muted"> · roles: ${r.roles.join(', ')}</span></label>`).join('');
+  const actRows = VS_ACTIONS.map(a =>
+    `<label class="vs-opt"><input type="checkbox" data-vs="action" value="${a}"> ${a}</label>`).join('');
+  stage.innerHTML = `
+    <div class="explore">
+      <div class="panel">
+        <div class="panel-head"><span>ViewSpec editor</span><span class="muted">structured — the raw JSON textarea is gone</span></div>
+        <div class="field"><label>focus — the canonical id this view is about</label>
+          <input id="vsFocus" placeholder="e.g. claim:C9 or symbol:src/lib.rs::run" value="${esc(S.sel || '')}"></div>
+        <div class="field"><label>lens (role) — how the view will be used</label>
+          <select id="vsRole">${VS_ROLES.map(r => `<option${r === 'evidence' ? ' selected' : ''}>${r}</option>`).join('')}</select></div>
+        <div class="field"><label>layout — the field the workbench can edit and round-trip</label>
+          <input id="vsLayout" placeholder="investigation" value="investigation"></div>
+        <div class="field"><label>saved viewspec id — round-trip key in the world</label>
+          <input id="vsSaveId" placeholder="e.g. evidence-workbench"></div>
+        <fieldset class="vs-group"><legend>components — a component the registry does not declare for this lens refuses the WHOLE spec</legend>
+          ${compRows}
+          <label class="vs-opt">extra components (typed, validated — never filtered)
+            <input id="vsExtraComponents" placeholder="telemetry_grid, …"></label>
+        </fieldset>
+        <fieldset class="vs-group"><legend>actions — outside the declared set is refused</legend>
+          ${actRows}
+          <label class="vs-opt">extra actions (typed, validated — never filtered)
+            <input id="vsExtraActions" placeholder="execute, …"></label>
+        </fieldset>
+        <div class="muted">Validation is NOT authorization (gui2.md:180): hiding a button here is never a security boundary — the engine authorizes every operation independently. The Rust validate() in viewspec.rs is the only authority; this editor mirrors it and shows every refusal, never just the first.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span>validate()</span><span class="muted">every refusal, never just the first</span></div>
+        <div id="vsVerdict" class="vs-verdict"></div>
+        <div class="panel-head" style="margin-top:10px"><span>ViewSpec (serialized)</span></div>
+        <pre id="vsJson" class="vs-json"></pre>
+        <div class="row" style="margin-top:10px">
+          <button id="vsCompile" class="ghost" data-tip="Ask the engine to compile this spec. The server, not this page, is the authority: its verdict comes back verbatim.">Compile on the engine</button>
+          <button id="vsSave" class="primary">Save to world</button>
+          <button id="vsLoad" class="ghost">Load from world</button>
+          <span id="vsSrvStatus" class="muted"></span>
+        </div>
+        <pre id="vsSrvOut" class="vs-json" hidden></pre>
+      </div>
+    </div>`;
+  for (const id of ['vsFocus', 'vsRole', 'vsExtraComponents', 'vsExtraActions']) $(id).addEventListener('input', vsRun);
+  stage.querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', vsRun));
+  // A sensible starting point: the evidence set the CLI defaults to.
+  const ri = stage.querySelector('input[value="retraction_inspector"]');
+  if (ri) ri.checked = true;
+  const ins = stage.querySelector('input[data-vs="action"][value="inspect"]');
+  if (ins) ins.checked = true;
+  $('vsCompile').addEventListener('click', vsCompile);
+  $('vsSave').addEventListener('click', vsSave);
+  $('vsLoad').addEventListener('click', vsLoad);
+  vsRun();
+}
+
+// WE2: the server compiles the spec. The client mirror above is a preview;
+// this is the authority. A refused spec is a verdict, not an error: the
+// refusals come back verbatim and are shown as they arrived.
+async function vsCompile() {
+  const btn = $('vsCompile');
+  btn.disabled = true;
+  $('vsSrvStatus').textContent = 'compiling…';
+  $('vsSrvOut').hidden = true;
+  try {
+    const spec = vsSpec();
+    const sc = await rpc('physis.viewspec', {
+      focus: spec.focus, lens: spec.role,
+      components: spec.components, actions: spec.actions,
+    });
+    $('vsSrvOut').hidden = false;
+    $('vsSrvOut').textContent = JSON.stringify(sc, null, 2);
+    if (sc.refused) {
+      $('vsSrvStatus').textContent = 'REFUSED by the registry — every refusal, verbatim:';
+    } else {
+      $('vsSrvStatus').textContent = 'server-produced spec · layout=' + (sc.layout || 'investigation')
+        + ' · ' + (sc.components || []).length + ' component(s)';
+    }
+  } catch (e) {
+    $('vsSrvStatus').textContent = 'error: ' + e.message;
+    status('viewspec compile error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// W4 round-trip: persist the edited ViewSpec as a world observation, then
+// re-load it by id and recompile from the world. The bytes that run are the
+// bytes that were saved; the counts are read fresh on load.
+async function vsSave() {
+  const btn = $('vsSave');
+  const id = ($('vsSaveId').value || '').trim();
+  if (!id) { $('vsSrvStatus').textContent = 'save needs an id'; status('viewspec save needs an id', true); return; }
+  btn.disabled = true;
+  $('vsSrvStatus').textContent = 'saving…';
+  $('vsSrvOut').hidden = true;
+  try {
+    const spec = vsSpec();
+    const sc = await rpc('physis.viewspec.save', {
+      id, focus: spec.focus, lens: spec.role, layout: spec.layout,
+      components: spec.components, actions: spec.actions,
+    });
+    $('vsSrvOut').hidden = false;
+    $('vsSrvOut').textContent = JSON.stringify(sc, null, 2);
+    if (sc.refused) {
+      $('vsSrvStatus').textContent = 'REFUSED — not saved: ' + (sc.refusals || []).join('; ');
+    } else {
+      $('vsSrvStatus').textContent = 'saved · seq #' + sc.saved_seq + ' · layout=' + sc.layout;
+      status('saved viewspec ' + id + ' as #' + sc.saved_seq);
+    }
+  } catch (e) {
+    $('vsSrvStatus').textContent = 'save error: ' + e.message;
+    status('viewspec save error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function vsLoad() {
+  const btn = $('vsLoad');
+  const id = ($('vsSaveId').value || '').trim();
+  if (!id) { $('vsSrvStatus').textContent = 'load needs an id'; status('viewspec load needs an id', true); return; }
+  btn.disabled = true;
+  $('vsSrvStatus').textContent = 'loading…';
+  $('vsSrvOut').hidden = true;
+  try {
+    const sc = await rpc('physis.viewspec.load', { id });
+    $('vsSrvOut').hidden = false;
+    $('vsSrvOut').textContent = JSON.stringify(sc, null, 2);
+    if (sc.refused) {
+      $('vsSrvStatus').textContent = 'REFUSED on reload: ' + (sc.refusals || []).join('; ') + ' (saved #' + sc.saved_seq + ')';
+    } else {
+      const s = sc.spec || {};
+      if (s.focus) $('vsFocus').value = s.focus;
+      if (s.role) $('vsRole').value = s.role;
+      if (s.layout) $('vsLayout').value = s.layout;
+      // Re-check the declared components/actions that came back.
+      stage.querySelectorAll('input[data-vs="component"]').forEach(c => { c.checked = (s.components || []).includes(c.value); });
+      stage.querySelectorAll('input[data-vs="action"]').forEach(c => { c.checked = (s.actions || []).includes(c.value); });
+      $('vsExtraComponents').value = '';
+      $('vsExtraActions').value = '';
+      $('vsSrvStatus').textContent = 'loaded #' + sc.saved_seq + ' · ' + (s.components || []).length + ' component(s) · layout=' + (s.layout || 'investigation');
+      status('loaded viewspec ' + id + ' (saved #' + sc.saved_seq + ')');
+      vsRun();
+    }
+  } catch (e) {
+    $('vsSrvStatus').textContent = 'load error: ' + e.message;
+    status('viewspec load error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── Workspace document (W4) ──────────────────────────────────────────── */
+// The pane tree is data: a WorkspaceSpec saved as the world object
+// `workspace:<id>`. Mirrors crates/physis-projection/src/viewspec.rs —
+// NATIVE_GUI_VIEWS and the binding vocabulary. The Rust validate() is the only
+// authority; physis.workspace.save re-validates server-side and refuses the
+// whole document, so this mirror is a preview that shows every refusal.
+const WS_VIEWS = ['world', 'objects', 'theatre', 'domains', 'overview', 'search',
+  'context', 'diff', 'proposals', 'tasks', 'history', 'architecture', 'invariants',
+  'checks', 'memory', 'relations', 'live', 'ontologies', 'tools', 'modules',
+  'notebook', 'scale', 'editor', 'architect', 'cognition', 'field', 'paper',
+  'traces', 'fleet', 'filemanager'];
+const WS_TEMPLATE = {
+  id: 'evidence-workbench',
+  title: 'Evidence workbench',
+  focus_source: 'current_selection',
+  root: { node: 'split', direction: 'horizontal', ratio_permille: 600, children: [
+    { node: 'pane', view: 'objects', binding: 'selection' },
+    { node: 'pane', view: 'relations', binding: 'focus' },
+  ] },
+  dock: [{ view: 'traces', binding: 'world' }],
+};
+
+function wsBindingOk(binding) {
+  const b = String(binding == null ? '' : binding).trim();
+  if (['focus', 'selection', 'world'].includes(b)) return true;
+  return b.startsWith('focus.') && b.slice('focus.'.length).trim().length > 0;
+}
+
+function wsValidate(doc) {
+  const out = [];
+  if (doc._error) return [`document is not JSON: ${doc._error}`];
+  if (!String(doc.id || '').trim()) out.push('empty workspace id: a workspace must be addressable');
+  if (!String(doc.focus_source || '').trim()) out.push('empty focus source: panes bind to nothing');
+  const checkPane = (pane, path) => {
+    if (!pane || typeof pane !== 'object') { out.push(`${path} is not a pane`); return; }
+    if (!WS_VIEWS.includes(String(pane.view || '').trim())) {
+      out.push(`${path}: unknown pane view \`${pane.view}\`: the native GUI has no tab for it`);
+    }
+    const binding = String(pane.binding == null ? '' : pane.binding);
+    if (!binding.trim()) out.push(`${path}: pane \`${pane.view}\` has an empty binding`);
+    else if (!wsBindingOk(binding)) {
+      out.push(`${path}: pane \`${pane.view}\` binds to \`${binding}\`: outside the subscription vocabulary (focus, selection, world or focus.<facet>)`);
+    }
+  };
+  const walk = (node, path) => {
+    if (!node || typeof node !== 'object') { out.push(`${path} is not a node`); return; }
+    if (node.node === 'pane') { checkPane(node, path); return; }
+    if (node.node !== 'split') { out.push(`${path}: node must be \`pane\` or \`split\``); return; }
+    const ratio = Number(node.ratio_permille);
+    if (!(ratio >= 1 && ratio <= 999)) out.push(`${path}: split ratio ${node.ratio_permille} permille is outside 1..=999`);
+    const children = Array.isArray(node.children) ? node.children : [];
+    if (children.length < 2) out.push(`${path}: split with fewer than two children`);
+    children.forEach((c, i) => walk(c, `${path}.children[${i}]`));
+  };
+  if (!doc.root) out.push('the document has no root pane');
+  else walk(doc.root, 'root');
+  (Array.isArray(doc.dock) ? doc.dock : []).forEach((p, i) => checkPane(p, `dock[${i}]`));
+  return out;
+}
+
+function wsViews(doc) {
+  const out = [];
+  const walk = (node) => {
+    if (!node || typeof node !== 'object') return;
+    if (node.node === 'pane') { out.push(node.view); return; }
+    (node.children || []).forEach(walk);
+  };
+  if (doc.root) walk(doc.root);
+  (doc.dock || []).forEach(p => out.push(p.view));
+  return out;
+}
+
+function wsDocument() {
+  try { return JSON.parse($('wsJson').value); } catch (e) { return { _error: e.message }; }
+}
+
+function wsRun() {
+  const doc = wsDocument();
+  const refusals = wsValidate(doc);
+  const verdict = $('wsVerdict');
+  if (refusals.length) {
+    verdict.className = 'vs-refused';
+    verdict.innerHTML = '<b>REFUSED — every refusal, never just the first:</b><ul>'
+      + refusals.map(r => `<li>${esc(r)}</li>`).join('') + '</ul>';
+  } else {
+    verdict.className = 'vs-admitted';
+    verdict.textContent = 'VALID — every pane names a view the native GUI mounts and a binding in the vocabulary.';
+  }
+  $('wsViews').textContent = refusals.length ? '' : JSON.stringify(wsViews(doc), null, 2);
+  return !refusals.length;
+}
+
+async function lensWorkspace() {
+  stage.innerHTML = `
+    <div class="explore">
+      <div class="panel">
+        <div class="panel-head"><span>Workspace document</span><span class="muted">the pane tree is data, saved as workspace:&lt;id&gt;</span></div>
+        <div class="field"><label>saved workspace id — round-trip key in the world</label>
+          <input id="wsSaveId" placeholder="e.g. evidence-workbench" value="evidence-workbench"></div>
+        <div class="field"><label>document — WorkspaceSpec JSON (edit the tree; the engine validates it)</label>
+          <textarea id="wsJson" spellcheck="false" style="width:100%;height:250px;font-family:ui-monospace,monospace;font-size:12px">${esc(JSON.stringify(WS_TEMPLATE, null, 2))}</textarea></div>
+        <div class="row">
+          <button id="wsTemplate" class="ghost">Insert template</button>
+          <button id="wsValidate" class="ghost">Validate locally</button>
+          <button id="wsSave" class="primary">Save to world</button>
+          <button id="wsLoad" class="ghost">Load from world</button>
+          <span id="wsStatus" class="muted"></span>
+        </div>
+        <div class="muted">Mount it in the native GUI: Lens tab → workspace id → load workspace. The GUI refuses a document it cannot draw instead of mounting a blank pane, and the focus is resolved against the live selection — no selection is UNVERIFIABLE, never a fabricated id.</div>
+        <div class="panel-head" style="margin-top:12px"><span>Shared focus</span><span class="muted">one world event, every surface reads it</span></div>
+        <div class="row">
+          <input id="focusId" placeholder="object id, e.g. file:src/lib.rs" style="flex:1">
+          <button id="focusSet" class="ghost">Focus here</button>
+          <button id="focusRead" class="ghost">Read focus</button>
+          <span id="focusStatus" class="muted"></span>
+        </div>
+        <div class="muted">Focusing writes one observation about the object, stamped with this surface. The console, the native GUI or any future phone reads that same event instead of holding its own idea of focus; an id the world does not know is recorded and reported unverified.</div>
+        <div class="panel-head" style="margin-top:12px"><span>What can I do here?</span><span class="muted">each action says why it is available, and what it changes</span></div>
+        <div class="row">
+          <input id="hereId" placeholder="object id" style="flex:1">
+          <button id="hereRun" class="ghost">Explain actions</button>
+          <span id="hereStatus" class="muted"></span>
+        </div>
+        <div id="hereList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><span>validate()</span><span class="muted">every refusal, never just the first</span></div>
+        <div id="wsVerdict" class="vs-verdict"></div>
+        <div class="panel-head" style="margin-top:10px"><span>pane views (mount order)</span></div>
+        <pre id="wsViews" class="vs-json"></pre>
+      </div>
+    </div>`;
+  $('wsJson').addEventListener('input', wsRun);
+  $('wsTemplate').addEventListener('click', () => {
+    $('wsJson').value = JSON.stringify(WS_TEMPLATE, null, 2);
+    wsRun();
+  });
+  $('wsValidate').addEventListener('click', wsRun);
+  $('wsSave').addEventListener('click', wsSave);
+  $('wsLoad').addEventListener('click', wsLoad);
+  $('focusId').value = (S.selSet || [])[0] || '';
+  $('focusSet').addEventListener('click', focusSet);
+  $('focusRead').addEventListener('click', focusRead);
+  $('hereId').value = (S.selSet || [])[0] || '';
+  $('hereRun').addEventListener('click', hereRun);
+  wsRun();
+}
+
+/* The interface explains itself: every action the engine actually has for
+   this object, whether it is available, why, and what it would write.
+   Mutating actions are never run from here — they are offered with the reason
+   and their own confirmed control (focus, observe). */
+async function hereRun() {
+  const id = ($('hereId').value || '').trim();
+  if (!id) { $('hereStatus').textContent = 'needs an object id'; return; }
+  const btn = $('hereRun');
+  btn.disabled = true;
+  $('hereStatus').textContent = 'reading…';
+  try {
+    const sc = await rpc('physis.actions.here', { id });
+    const rows = sc.actions || [];
+    const withheld = rows.filter(a => a.permitted === false).length;
+    // `known` is null when the caller cannot read the world at all: the engine
+    // redacts every world fact rather than answering for a world it will not
+    // show. That is not "unknown id", and saying so would be a lie.
+    $('hereStatus').textContent = (sc.usable || 0) + ' of ' + rows.length + ' usable' +
+      (sc.known === false ? ' · the world does not know this id' : '') +
+      (sc.known === null ? ' · nothing about this id was read' : '') +
+      (withheld ? ' · ' + withheld + ' withheld by clearance' : '') +
+      (sc.actor_clearance ? ' · your clearance ' + sc.actor_clearance : '');
+    $('hereList').innerHTML = rows.length ? rows.map(a => `
+      <div class="row" style="align-items:flex-start;margin:4px 0">
+        ${a.usable && !a.mutates
+          ? `<button class="ghost" data-tool="${esc(a.tool)}" data-id="${esc(id)}">${esc(a.title)}</button>`
+          : `<span class="mono">${esc(a.title)}</span>`}
+        <span class="muted">${a.available === false ? 'UNAVAILABLE — ' : ''}${esc(a.why)} · changes ${esc(a.changes)}${a.mutates ? ' · needs confirm' : ''}${a.permitted === false ? ' · ' + esc(a.why_not || 'not permitted') : ''}</span>
+      </div>`).join('') : '<div class="empty">no actions</div>';
+    $('hereList').querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', async () => {
+      const tool = b.getAttribute('data-tool');
+      const argKey = tool === 'physis.history' ? 'query' : 'id';
+      b.disabled = true;
+      try {
+        const out = await rpc(tool, { [argKey]: b.getAttribute('data-id') });
+        $('hereStatus').textContent = 'ran ' + tool;
+        status(tool + ' → ' + (out && out.note ? out.note : 'ok'));
+      } catch (e) {
+        $('hereStatus').textContent = 'error: ' + e.message;
+        status(tool + ' error: ' + e.message, true);
+      } finally {
+        b.disabled = false;
+      }
+    }));
+  } catch (e) {
+    $('hereStatus').textContent = 'read error: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function focusLine(sc) {
+  const f = sc.focus;
+  if (!f) return 'no focus is set';
+  const note = f.ambiguous ? ' · merged id' : (f.known ? '' : ' · unverified: the world does not know this id');
+  return 'focus → ' + f.id + ' (from ' + f.surface + ', #' + f.seq + ')' + note;
+}
+
+async function focusSet() {
+  const id = ($('focusId').value || '').trim();
+  if (!id) { $('focusStatus').textContent = 'focus needs an object id'; status('focus needs an object id', true); return; }
+  const btn = $('focusSet');
+  btn.disabled = true;
+  $('focusStatus').textContent = 'focusing…';
+  try {
+    const sc = await rpc('physis.focus.set', { id, surface: 'workbench' });
+    $('focusStatus').textContent = 'set · #' + sc.seq;
+    status('focus → ' + sc.id + ' (from workbench, #' + sc.seq + ')');
+    await focusRead();
+  } catch (e) {
+    $('focusStatus').textContent = 'focus error: ' + e.message;
+    status('focus error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function focusRead() {
+  try {
+    const sc = await rpc('physis.focus.current', {});
+    $('focusStatus').textContent = focusLine(sc);
+  } catch (e) {
+    $('focusStatus').textContent = 'read error: ' + e.message;
+  }
+}
+
+async function wsSave() {
+  const btn = $('wsSave');
+  const id = ($('wsSaveId').value || '').trim();
+  if (!id) { $('wsStatus').textContent = 'save needs an id'; status('workspace save needs an id', true); return; }
+  if (!wsRun()) { $('wsStatus').textContent = 'not sent — the document is refused above'; return; }
+  btn.disabled = true;
+  $('wsStatus').textContent = 'saving…';
+  try {
+    const sc = await rpc('physis.workspace.save', { id, document: $('wsJson').value });
+    if (sc.refused) {
+      $('wsStatus').textContent = 'REFUSED — not saved: ' + (sc.refusals || []).join('; ');
+    } else {
+      $('wsStatus').textContent = 'saved · seq #' + sc.saved_seq + ' · ' + sc.panes + ' pane(s)';
+      status('saved workspace ' + id + ' as #' + sc.saved_seq);
+    }
+  } catch (e) {
+    $('wsStatus').textContent = 'save error: ' + e.message;
+    status('workspace save error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function wsLoad() {
+  const btn = $('wsLoad');
+  const id = ($('wsSaveId').value || '').trim();
+  if (!id) { $('wsStatus').textContent = 'load needs an id'; status('workspace load needs an id', true); return; }
+  btn.disabled = true;
+  $('wsStatus').textContent = 'loading…';
+  try {
+    const sc = await rpc('physis.workspace.load', { id, selection: S.selSet || [] });
+    if (sc.refused) {
+      $('wsStatus').textContent = 'REFUSED on reload: ' + (sc.refusals || []).join('; ') + ' (saved #' + sc.saved_seq + ')';
+    } else {
+      $('wsJson').value = JSON.stringify(sc.document, null, 2);
+      $('wsStatus').textContent = 'loaded #' + sc.saved_seq + ' · ' + (sc.views || []).length + ' pane(s)';
+      status('loaded workspace ' + id + ' (saved #' + sc.saved_seq + ')');
+      wsRun();
+    }
+  } catch (e) {
+    $('wsStatus').textContent = 'load error: ' + e.message;
+    status('workspace load error: ' + e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ── command bar ──────────────────────────────────────────────────────── */
+
+async function runSearch() {
+  const q = $('q').value.trim();
+  const pop = $('qResults');
+  if (!q) { pop.hidden = true; return; }
+  pop.hidden = false;
+  pop.innerHTML = loadingHTML('Searching');
+  try {
+    const sc = await rpc('physis.search', { q, limit: 24 });
+    const hits = sc.hits || [];
+    pop.innerHTML = hits.length ? hits.map(h =>
+      `<button data-subject="${esc(h.object_id || h.id)}">
+         <span class="mono">${esc(h.object_id || h.id || '')}</span><br>
+         <span class="score">${esc(h.kind || kindOf(h.object_id || h.id))} · ${h.score == null ? '' : Number(h.score).toFixed(2)} · ${esc(h.excerpt || '')}</span>
+       </button>`).join('') : '<div class="empty">no hits</div>';
+    pop.querySelectorAll('[data-subject]').forEach(b => b.addEventListener('click', () => {
+      pop.hidden = true;
+      S.sel = b.dataset.subject;
+      S.selSet = [S.sel];
+      if (S.lens !== 'explore') setLens('explore');
+      else inspect(S.sel);
+    }));
+  } catch (e) {
+    pop.innerHTML = `<div class="empty err">${esc(e.message)}</div>`;
+  }
+}
+
+/* ── boot ─────────────────────────────────────────────────────────────── */
+
+function boot() {
+  readHash();
+  $('token').addEventListener('change', e => {
+    S.feed = null;
+    S.sources = [];
+    $('conn').textContent = 'connecting'; $('conn').className = 'chip';
+    ensureSources().catch(e => status('Pipelines unavailable: ' + e.message, true));
+    setLens(S.lens);
+  });
+  $('asof').addEventListener('change', e => {
+    const n = Number(e.target.value);
+    S.asof = isFinite(n) && n > 0 ? Math.floor(n) : null;
+    S.feed = null;
+    S.sources = [];
+    writeHash();
+    setLens(S.lens);
+  });
+  $('q').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); runSearch(); }
+    if (e.key === 'Escape') $('qResults').hidden = true;
+  });
+  $('q').addEventListener('input', () => { $('qResults').hidden = true; });
+  $('evToggle').addEventListener('click', () => {
+    const open = document.body.classList.toggle('ev-open');
+    $('evToggle').setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.cmd')) $('qResults').hidden = true;
+  });
+  document.addEventListener('keydown', e => {
+    const el = e.target;
+    const typing = el && (el.matches && el.matches('input, textarea, select') || el.isContentEditable);
+    if (e.key === '/' && !typing) { e.preventDefault(); $('q').focus(); $('q').select(); }
+    if (e.key === 'Escape') {
+      $('qResults').hidden = true;
+      if (el === $('q')) $('q').blur();
+    }
+    if (!typing && /^[1-9]$/.test(e.key)) {
+      const lens = LENSES[Number(e.key) - 1];
+      if (lens) setLens(lens[0]);
+    }
+    if (e.key === '?' && !typing) status('1–8 switch lens · / search · Enter open · Esc dismiss');
+  });
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (S.lens === 'map' && $('mapBox')) renderMap(); }, 120);
+  });
+  renderEvidence();
+  renderLensNav();
+  ensureSources().catch(e => status('Pipelines unavailable: ' + e.message, true));
+  setLens(S.lens);
+}
+boot();
+window.addEventListener('hashchange', () => {
+  const before = JSON.stringify([S.lens, S.sel, S.asof, S.source, S.q]);
+  readHash();
+  if (before !== JSON.stringify([S.lens, S.sel, S.asof, S.source, S.q])) setLens(S.lens);
+});
+</script>
+</body>
+</html>

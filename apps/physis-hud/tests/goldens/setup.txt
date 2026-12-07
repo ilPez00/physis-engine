@@ -1,0 +1,21 @@
+◈ physis-next — setup
+
+WORKSPACE  OK
+  .
+
+MODULES  30 registered (15 not Available)
+  run `physis agent modules` for status
+
+EMBEDDER  OFF (lexical/structural only)
+  build with --features quarry to link physis-core
+
+INTELLIGENCE  deterministic
+  sys1_backend = deterministic · model = none · device = cpu · quant = int8
+
+ESCALATION  on (remote: false)
+  sys1_accept = 0.9 · sys1_escalate = 0.6 · lang = deterministic
+
+PROVIDERS  1 capability-bearing module(s)
+  physis-embeddings
+
+NEXT  no blockers detected — run `physis agent modules` to inspect providers

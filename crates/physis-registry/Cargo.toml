@@ -1,0 +1,12 @@
+[package]
+name = "physis-registry"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Module registry + descriptor for Physis. Every workspace crate registers an immutable descriptor."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-config = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }

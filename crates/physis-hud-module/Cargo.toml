@@ -1,0 +1,10 @@
+[package]
+name = "physis-hud-module"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "The HUD module seam: a self-contained view that owns its state and draws itself. Host-generic so a module never depends on the whole application."
+
+[dependencies]
+crossterm = { workspace = true }
+ratatui = { workspace = true }

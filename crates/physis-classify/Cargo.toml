@@ -1,0 +1,16 @@
+[package]
+name = "physis-classify"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Score text into a semiotic cell. Refuses to guess: a degraded embedder and an off-axis domain produce 'unknown', not the least-bad cell."
+
+[dependencies]
+physis-kernel = { workspace = true }
+physis-machines = { workspace = true }
+physis-projection = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+physis-projection = { workspace = true, features = ["embed-http"] }

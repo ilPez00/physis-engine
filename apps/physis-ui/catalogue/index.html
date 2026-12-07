@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Catalogue</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%23F59E0B%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{--bg:#020617;--surface:#0F172A;--border:#334155;--fg:#F8FAFC;--muted:#94A3B8;--accent:#F59E0B;--font-sans:"Fira Sans",system-ui;--font-mono:"Fira Code",monospace;--radius:6px}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);padding:14px}
+  h1{font-family:var(--font-mono);font-size:1rem;color:var(--accent);margin:0 0 4px}
+  h2{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:16px 0 6px}
+  table{border-collapse:collapse;width:100%;font-family:var(--font-mono);font-size:.72rem}
+  th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}th{color:var(--muted);font-weight:500}
+  input,button{font-family:var(--font-mono);background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:5px 7px;min-height:32px;font-size:.74rem}
+  button{background:var(--accent);color:var(--bg);border:none;font-weight:600;cursor:pointer}
+  button.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+  .muted{color:var(--muted);font-size:.72rem}.mono{font-family:var(--font-mono)}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #status{font-family:var(--font-mono);font-size:.7rem;color:var(--muted);min-height:1.2em}#status.err{color:#F43F5E}
+</style>
+</head>
+<body>
+<label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label><button onclick="load()">Reconnect</button>
+<h1>PHYSIS // CATALOGUE</h1>
+<div class="muted">Products, prices and discounts. Saving appends a correction — the old price stays in the log and the timeline can replay it.</div>
+<div id="status" role="status">not connected</div>
+<div class="row" style="margin-top:10px">
+  <label class="muted">Fuel €/l <input id="fuel" type="number" step="0.01" value="1.75" style="width:80px" data-tip="Used by the ops route cost"></label>
+  <button class="ghost" onclick="saveFuel()" data-tip="Append fuel price correction (param:fuel)">Save fuel</button>
+  <span class="muted" id="fuelNote"></span>
+</div>
+<h2>SKUs — units, net price, discount</h2>
+<table id="skus"><thead><tr><th>sku</th><th>name</th><th>family</th><th>units 90d</th><th>price €</th><th>disc %</th><th>net €</th><th>quality</th><th></th></tr></thead><tbody></tbody></table>
+<script>
+const base = () => (location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911') + '/mcp';
+async function rpc(name, args) {
+  const headers = { 'Content-Type': 'application/json' }, token = document.getElementById('token').value.trim(), id = Math.random();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let r;
+  try { r = await fetch(base(), { method:'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc:'2.0', id, method:'tools/call', params:{ name, arguments:args } }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  if (!j.result?.structuredContent) throw new Error('Engine returned no structured receipt.');
+  return j.result.structuredContent;
+}
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+async function changes(extra) { const sc = await rpc('physis.changes', Object.assign({ since_seq:0, limit:5000, include_bodies:true, body_cap:4096, include_props:true, clearance:'internal' }, extra));
+  if (sc.error) throw new Error(sc.error); return sc; }
+const tok=b=>{const o={};for(const t of String(b||'').split(/\s+/)){const i=t.indexOf('=');if(i>0)o[t.slice(0,i)]=t.slice(i+1);}return o;};
+const num=v=>(v===undefined||v==='none'||v===null||v==='')?null:Number(v);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function setStatus(t,err){const el=document.getElementById('status');el.textContent=t;el.className=err?'err':'';}
+async function load(){
+  try{
+    const d = await changes({ source:'distribution' });
+    const m = await changes({ source:'mcp' });
+    const rows=d.changes||[], mcp=m.changes||[];
+    const units={}; for(const r of rows.filter(x=>x.subject.startsWith('store-sku:'))){const p=Object.assign(tok(r.body),r.props||{}); units[p.sku]=(units[p.sku]||0)+(num(p.units_90d)||0);}
+    const skus=rows.filter(r=>r.subject.startsWith('sku:')).map(r=>{const p=Object.assign(tok(r.body),r.props||{});
+      let price=num(p.price_eur), disc=num(p.discount_pct)??0;
+      for(const c of mcp){ if(c.props?.kind==='correction'&&c.props?.ref===r.subject){ if(c.props['set:price_eur'])price=Number(c.props['set:price_eur']); if(c.props['set:discount_pct'])disc=Number(c.props['set:discount_pct']); } }
+      return { id:r.subject.slice(4), name:(p.name||'').replace(/_/g,' '), family:p.family||'—', price, disc,
+        method:p.method||'', precision:p.precision||'', as_of:p.as_of||'', units:units[r.subject.slice(4)]||0 };
+    }).sort((a,b)=>a.id.localeCompare(b.id));
+    document.getElementById('skus').querySelector('tbody').innerHTML = skus.map(s=>{
+      const net = s.price!==null ? s.price*(1-s.disc/100) : null;
+      return `<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${esc(s.family)}</td><td>${s.units}</td>
+        <td><input id="p_${esc(s.id)}" type="number" step="0.5" value="${s.price??''}" style="width:80px"></td>
+        <td><input id="d_${esc(s.id)}" type="number" step="0.5" value="${s.disc}" style="width:64px"></td>
+        <td>${net!==null?net.toFixed(2):'—'}</td>
+        <td><span class="chip" data-tip="method / precision / as_of">${esc(s.method||'?')}/${esc(s.precision||'?')}</span></td>
+        <td><button class="ghost" data-sku="${esc(s.id)}" data-tip="Append price/discount correction">Save</button></td></tr>`;
+    }).join('') || '<tr><td colspan="8" class="muted">no SKUs</td></tr>';
+    document.querySelectorAll('[data-sku]').forEach(el => el.onclick = () => saveSku(el.dataset.sku));
+    let fuel=''; for(const c of mcp){ if(c.props?.ref==='param:fuel'&&c.props['set:price_eur_l'])fuel=Number(c.props['set:price_eur_l']); }
+    document.getElementById('fuel').value=fuel;
+    setStatus('connected · '+skus.length+' SKUs · '+Object.values(units).reduce((a,b)=>a+b,0)+' units sold (90d)');
+  }catch(e){ setStatus('error: '+e.message,true); }
+}
+async function saveSku(id){
+  const price=document.getElementById('p_'+id).value, disc=document.getElementById('d_'+id).value;
+  const sc = await rpc('physis.remember', { text:`price update ${id}: €${price}, discount ${disc}%`, actor:'pricing', outcome:'success', subject:'sku:'+id, fields:{ price_eur:price, discount_pct:disc } });
+  if(sc.error) throw new Error(sc.error);
+  setStatus(`sku ${id} corrected at #${sc.seq} — old price remains in the log`); load();
+}
+async function saveFuel(){
+  const price=document.getElementById('fuel').value;
+  const sc = await rpc('physis.remember', { text:`fuel price ${price} €/l`, actor:'pricing', outcome:'success', subject:'param:fuel', fields:{ price_eur_l:price } });
+  if(sc.error) throw new Error(sc.error);
+  document.getElementById('fuelNote').textContent='saved at #'+sc.seq;
+}
+load();
+</script>
+</body>
+</html>

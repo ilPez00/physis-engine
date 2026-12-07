@@ -1,0 +1,14 @@
+[package]
+name = "physis-field"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Sparse relational activation field and structural analogy over typed concept graphs."
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+physis-kernel.workspace = true
+physis-projection.workspace = true
+physis-query.workspace = true

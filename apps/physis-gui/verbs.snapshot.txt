@@ -1,0 +1,133 @@
+language	Controlled multilingual perception, checked inference and canonical evidence
+computer	First run: observe this directory and show what Physis makes of it — the world it built, one real decision trace with real scores, and the exact bounded packet an agent would receive for a task. Then stop and name the next thing to try. Never launches the TUI; that is `physis-hud`, one command away
+jarvis	Unified typed/voice interface: symbolic claims, verification, safe sorting and hardware inspection
+demo	Run the bundled demo fixture end to end: observe → plan → act → re-observe → verify → remember. Offline, deterministic, no account. Use this to see the engine change a world and check the verdict on its own work
+observe	Scan a tree into the append-only observation log
+roots	Observe several trees into one world, with per-root namespaced ids, and print what it found. No store is written: this is the read-only survey of two or more directories at once (a service and its client, a mono- repo split across checkouts). Run `physis observe` on any one of them afterwards to persist that root
+host	Observe the local Linux host (H0, read-only): machine, boot, services, processes, listening sockets — into the same world as this tree. Re-running appends nothing unless host state actually changed
+activity	Observe the local desktop session (H1, read-only): active window, visible windows, app membership — into the same world as this tree. Opt-in only; degrades to an empty scan with a named error when there is no display server or `xprop`. See docs/ACTIVITY_CONTRACT.md
+bind	Write the typed domain-language bindings (emit-only): `.physis/domain/ physis.d.ts` + `manifest.json` from the active ontology. Plain TypeScript output, no compiler API — checks the same under tsc 6 and 7
+ontology-export	Print the active ontology as OWL 2 Turtle (`--shacl` for the SHACL shape set). Deterministic output, safe to diff
+cost	Derived energy/cost projection: parse `unit:` tokens in the observation log, convert to kWh, apply a tariff. Abstains (does not print 0) when the tariff or a meter reading is missing
+forecast	Economic forecast: project power draw over a horizon into energy and cost, assuming the observed steady state. Labelled PREDICTED (unverified) — verification needs `physis solve` against a measured after-state. Abstains when no power reading or no tariff
+project	Steady-state projection over an ingested numeric series: take the latest value of one prop on one subject, project it unchanged over the horizon (PREDICTED), optionally verify against a measured after-state world. Abstains — never guesses — when the prop is missing or non-numeric. Writes nothing to the log
+route	Plan a deterministic visit route for one rep over distribution stores (nearest-neighbour + 2-opt; HEURISTIC, not an optimality claim)
+subject	Provenance chain for one subject: its observations, corrections that name it, and which rows are superseded. Read-only
+packet	Write an audit packet: raw observation window + manifest with a hash. Append-only evidence a third party can verify offline
+packet-verify	Verify an audit packet: re-hash observations.jsonl and compare with the manifest; parse every row. Exit 1 on mismatch
+accuracy	Aggregate plan-verdict calibration: met / under / over / unverifiable
+act-verify	Verify a recorded route plan against an after-state world: effect = executed visits + opportunity, compared inside a tolerance
+attribute	Explain a series drop only by dated events on the same subject
+series	Read a subject's time series in period order with step deltas
+values	Effective declared fields for one subject: the latest observation body with typed corrections (`set:<field>` props) applied in log order. Read-only; a correction replaces a value, never a row
+ontology-check	Print typed-relation violations the fold found against the active ontology (domain/range/cardinality). Read-only
+transcribe	Transcribe existing audio files with local whisper.cpp (no network) and record the text as `doc:<rel>::transcript` evidence in this tree's observation log. Audio files are never uploaded anywhere
+host-scan	Print the local host's observations as NDJSON (B1: the remote side of `fleet-scan`). Read-only
+fleet-scan	Read-only scan of a fleet node over ssh (B1). Runs `host-scan` there and namespaces the ids by node
+manage	Query a fleet service; mutations require explicit --apply and an audit receipt
+net-serve	Serve host observations on loopback or once over SSH stdio
+net-scan	Fetch observations from loopback or a fleet node via SSH
+watch	Watch a tree and re-observe when it changes (poll, Ctrl-C to stop)
+loop	Unattended act loop (M2 option A): watch a root, run an act-loop plan against changes, verify every step in the sandbox before the live commit, record a causal row per step, and stop with a recorded reason on every exit path. No delete exists in the loop surface
+ingest	Ingest a real external data feed into this tree's observation log: bounded fetch, cache-pinned payload, honest receipt. Read-only toward the network; the only write is the append-only log. Re-ingesting an unchanged payload appends nothing. Ingest a connector layer into the observation log
+ingest-sources	List the declared connector sources with their registry facts: emit shape, minimum re-fetch seconds (the ToS-respecting cadence floor), and the byte ceiling. One line per source, `<provider>/<layer> <emit> <min_refetch_secs> <max_bytes>` — the machine-readable surface scripts parse instead of guessing a wait
+act	Typed, reversible actions on the world (the write half): preview, do, verify, history, undo. Bounded to one root; no shell
+mcp	Call any MCP tool by name — full parity in one escape hatch
+explain	Explain a structural question: what depends on X, what uses X, which tests cover X, or a search
+why	Why an object exists: the recorded events that produced it, oldest gap shown as UNKNOWN rather than filled
+dependencies	What depends on an object
+tests-for	Which tests cover an object
+invariants	The invariant files and whether each one is defined
+lens	Read one concept through an intended use, and say what was excluded
+viewspec	Compile and validate a typed ViewSpec from the world, then render the claims a retraction moved — with the premise seqs that held them
+lens-history	How one term is used across the document passages already observed
+verify	What is observed, tested, bounded, proved, refuted or unmodelled about a symbol
+claim	Check one claim against the world: `source --PREDICATE--> target`. Exit 0 verified, 1 refuted, 2 no evidence (an endpoint is unknown, ambiguous, or no cited edge exists — absence does not refute)
+gate	Check a file of claims against the world. Each line is `<source> <PREDICATE> <target>`; `#` comments and blank lines are skipped. Exit 0 all verified, 1 any refuted, 2 any no-evidence, 3 invalid input
+wallet	A sealed claims artifact: `wallet seal <claims>` records the gate's verdicts and receipts; `wallet verify <wallet.json>` re-gates them and reports every verdict that moved. Exit codes mirror `gate`
+memory	Remembered outcomes, newest first, with optional citation checks
+federate	One query across several roots: `federate <target> --in PRED --root A --root B`
+protocol	The MCP tool contract as JSON (protocol version, tools, schemas)
+history	The observation log, newest first
+changes	Everything the log recorded at or after `--since-seq`
+remember	Record an outcome note as an observation
+declare	Declare one relation as a canonical observation: `source --PREDICATE--> target`
+read	Print a file object's content
+object	Read the world graph: `get`, `list`, `relations`
+capabilities	What this workspace can do: packages, modules, adapters, budget
+health	Subsystem health: store, search, reasoning, delta, registry
+canary	Canary entities (emergence.md): plant a self-declaring synthetic file into the observed tree, then audit whether the fold picked it up and whether every derived edge traces back to a canary observation
+attest	Tamper-evident transparency log over the world's derived edges (emergence.md): export writes a plain-text merkle chain a third party can re-verify with sha256 alone; verify re-checks a chain and reports the first broken entry
+bitemporal	Bitemporal read (emergence.md, the XTDB steal): one transaction-time cut × one valid-time cut. --tx folds only observations up to that seq; --valid filters edges by their validity window. Undated edges are counted separately, never merged in silently
+whatif	Bounded counterfactual (emergence.md M4): what the world would look like if observations in a seq range were retracted. Reports what the retraction would take away; nothing is written
+tms	Justification-aware retraction analysis (durable TMS v1): refolds the log without the seq range under the SAME ontology and classifies every affected derived edge — lost / weakened / survived-as-asserted / unchanged, each citing its premise seqs. Counterfactual; nothing is written
+steer	Evaluate a steering intent against the world (physis-steer)
+loop-model	Self-modeling loop producer: reads the loop's own artifacts (research receipts, dev cards, day ledger) and appends gate/card/experiment observations to the world model. Idempotent by content address
+er	Entity-resolution candidates (emergence.md, the Splink steal): blocking + transparent scored proposals for possible duplicates. The output is a human-review queue — never edges, never merges
+calibration	Per-domain calibration (emergence.md): predicted-vs-observed, tracked per domain, from the projection ledger. Worst hit rate first; unverifiable outcomes count in the denominator of trust; a domain with no scored outcomes has no hit rate — absent, not zero
+orphans	Structural orphanhood (emergence.md): negative-space querying — absence as a first-class result. Shadow assets (pointing at many things, nothing points back) ranked by out-degree, then isolated entities. Shapes, not verdicts
+expiry	Edge-expiry forecast (emergence.md): edges predict their own breakage by aging. Expired-but-still-asserted edges first, then ones approaching `--horizon` days, then undated edges — the review-date gap, labelled as its own class, never a prediction
+contradictions	The contradiction heat map (emergence.md): disagreement density per entity — typed ontology violations plus CONTRADICTS edges, hottest first. One discrepancy is noise; density is a finding
+ignorance	The ignorance map (magic track M7 substrate): where the world model does not know enough. Unresolved queries cluster on the same entities; a cluster above `--min` promotes to a named ingestion request. Suggested sources are heuristics, labelled as such
+as-of	Answer a question against the world as it stood at a sequence
+graph-at	Read the graph as it stood at a sequence (entities and edges only)
+query	Answer a structural question (depends-on / used-by / tests / search)
+context	Bounded agent-ready context packet for one object
+compose	Discover the operations two objects support: deterministic composition (Object A × Object B × World). Each operation carries its evidence class (graph / lexical / temporal); nothing is inferred
+embed	Embed one text through the resolved embedder (honest backend label)
+dig	Recover a deleted file's exact bytes from the backup repository: joins the world's tombstone (path, last-seen seq) to the newest snapshot manifest holding the file, reassembles its chunks with every hash verified, and refuses rather than emit unverified bytes
+changed	What changed between an earlier state of the world and now (magic track M2). With `--at <seq>`, the earlier state is the world as of that observation sequence; without it, an empty world — i.e. everything arrived
+biography	The living biography of one object (magic track M1): every observation that names it — including its document primitives and its tombstone — and every edge in or out of it, oldest first, with the entity kind, its merge status, and truncation counted and visible
+export-relate	Emit the world model as a Cypher 25 script for Relate (https://relatedb.ai): facts become node properties, typed relations become edges, provenance rides on everything. physis writes the graph; `relate query --database out.rl --file <out>` executes it
+nn-search	Exact nearest-neighbour semantic search: embed the query, cosine-rank every file/symbol/document body (disk-memoized). Brute force, not ANN — the first run embeds every candidate, then the cache makes it fast
+compile	Compile a bounded, receipt-carrying context for a query (hard budget)
+cache-usage	Price one DeepSeek response's cache usage from its own token fields. Rejects telemetry where hit + miss != prompt (incomplete is not zero). Accepts DeepSeek's own fields or the normalized OpenAI-style `prompt_tokens_details` shape some gateways return
+cache-report	Aggregate the cache-stable prefix ledger into a reuse / spend report. Measured fields are byte counts; the token and dollar columns are labeled estimates (4 bytes/token) at the chosen price tier
+analyze	Analyze one Rust file with the bounded noninterference engine. Unsupported syntax returns UNKNOWN; this does not prove whole-program safety
+explore	One-shot context (S14): one bounded packet composing retrieval, impact, source fragments, receipts and freshness — the agent entrypoint
+write	Canonical write: replace a `file:<rel>` object's content (reads stdin), then re-observe so the change becomes part of the world. Prints the WriteReceipt
+release	Airlock: release a restricted object for wider use. Append-only: the original (restricted) observation stays in the log; a new observation records actor + reason + target class. The object's effective class becomes the target class
+write-symbol	Canonical write of one symbol: replace the bytes of `symbol:<rel>::<name>` (reads stdin), leaving the rest of the file byte-identical. Refuses when the symbol cannot be located exactly
+diff	Structural diff between two git refs
+export	Export the world as one self-contained HTML file: no server, no network
+lineage	Export executed-action receipts as OpenLineage run events (JSONL)
+cypher	Cypher-subset backup query (disabled unless PHYSIS_CYPHER=1)
+path	Shortest path between two objects (typed edges, BFS)
+processes	Entry points and the call chains they start
+flows	Forward CALLS chain from a symbol: "show me the flow"
+review	Review packet for a revision range: structural diff + impact + covering tests
+wiki	Generate a markdown wiki of the observed world
+architecture	Generated architecture facts (packages, modules, symbols, tests)
+search	BM25-ranked search over file/symbol bodies
+ls	List graph entries under a directory, or inside a file
+tree	Recursively list the graph's files and directories
+navigate	Backward edge traversal: `navigate <file> --in <predicate>` (CHANGED_IN, IMPORTS, DEPENDS_ON, CALLS, DEFINES, IMPLEMENTS, USES)
+tools	Agent tool catalogue
+modules	List registered Physis modules
+agent	Agent tool dispatch over physis-agent (the 'magic textbox' backend)
+interview	Interview primitive library: corpus status (counts, kinds, fingerprint)
+prim	Show one interview primitive at a chosen depth
+q	Compose an answer to a technical interview question (`:q`)
+arch	Compose an architecture answer from recipes + primitives (`:arch`)
+quiz	Ask an interview question, or grade an answer to the pending one
+cheat	Compact one-line-per-primitive review sheet for a track
+related	Traverse a primitive's concept graph
+exec	Compile an action into the smallest environment it actually needs. Declares capabilities as facts, routes them deterministically to an executor (local / mirrord / ssh), and prints the structured plan. Plan mode (default) never spawns; `--run` executes the routed plan and records a world ActionReceipt
+task	Worktree task management
+llm	Invoke and edit the language-model surface (Tier 3/4)
+primitive	Inspect, run, edit and version cognitive primitives
+program	Compile, validate, and replay bounded read-only native programs
+update	MCP stdio server (P17): newline-delimited JSON-RPC 2.0 for agents. Check for, and install, a newer published release. Verifies the archive against the served SHA256SUMS.txt before replacing this binary, and keeps the previous one as `<name>.backup-<sha8>`
+serve	
+ask	Impossible-AI entrypoint: interpret → primitive program → **executed evidence** → confidence gate → answer. Compiled verb steps run through the primitive registry (the same primitives `physis primitive run` executes); prose goals keep the retrieval routes. Evidence-only goals answer with the evidence rows (like `physis query`); UNKNOWN means neither a decision nor evidence exists. Model-free unless a later escalation tier fires; `llm ask` stays the raw model diagnostic
+chat	Model-free dialogue over this world: multi-turn, with noun resolution, anaphora (`it`/`that`), and clarification when a name is ambiguous. Every answer carries its evidence; nothing is written. `--once` runs a single utterance and exits
+invariant	Discovered invariants (holdout-gated) over the observed world
+terminal	Read-only terminal actions behind a policy gate: deny-by-default allowlist of binaries and subcommands, bounded run, world receipt. Mutating actions belong to `physis act`, not here
+flow	Approve→execute→verify flow: propose a change, explicitly approve it, then verify the world changed as claimed. All state in `proposals/`
+decide	Escalation cascade: pick the best option given a state description. Options are the positional args; --state sets the state, --question an optional guiding question
+fixture	Failed runs as replayable cases: list what did not succeed, and replay one to see whether the failure still reproduces. Recorded by `solve`
+trace	Execution traces: the typed record of one run — nested spans, timing, errors and the scores that measured it. Read-only; traces are written by `decide` (when `sys1_trace_log` is on) and by every `solve`
+lean	Lean statements: submit a proof obligation for one symbol and list the bindings. The verify leg runs only what a human submitted
+cognition	Print System-One decision telemetry (counters, backends, escalations, compiled cognition ratio). With `--log`, flush a compact `cognition-summary:<n>` observation so the trend survives restart (requires `sys1_trace_log=true` in config; no-op otherwise)
+loop-decide	Advisory recorded PASS/FAIL/UNVERIFIABLE evidence from the newest receipt. Current completion or repair requires controller binding
+solve	Autonomous solve loop: state the desired world as a constraint, survey the affected world, open an isolated worktree, execute the act inside it, verify with one bounded test, and reconcile the delta into the constraint log

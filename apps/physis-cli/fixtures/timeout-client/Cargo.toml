@@ -1,0 +1,7 @@
+[package]
+name = "timeout-client"
+version = "0.2.0"
+edition = "2021"
+publish = false
+[package.metadata.physis]
+description = "bundled demo fixture for `physis demo` — a working crate the demo compiles and tests"

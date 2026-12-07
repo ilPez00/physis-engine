@@ -1,0 +1,54 @@
+[package]
+name = "physis-hud"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Physis-next diagnostic HUD: observations, entities, relations, revision, deltas, queries. Client of runtime APIs only."
+
+[lib]
+name = "physis_hud"
+path = "src/lib.rs"
+
+[[bin]]
+name = "physis-hud"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { workspace = true }
+physis-agent = { workspace = true }
+physis-editor = { workspace = true }
+physis-hud-module = { workspace = true }
+physis-notebook = { workspace = true }
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+physis-task = { workspace = true }
+physis-discover = { workspace = true }
+physis-query = { workspace = true }
+physis-runtime = { workspace = true }
+physis-registry = { workspace = true }
+physis-config = { workspace = true }
+physis-control = { workspace = true }
+physis-projection = { workspace = true }
+physis-search = { workspace = true }
+physis-interview = { workspace = true }
+physis-cognition = { workspace = true }
+physis-interface = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+ratatui = { workspace = true }
+crossterm = { workspace = true }
+
+[features]
+default = ["llm"]
+# Surface the linked-quarry embedder line (enables physis-agent/quarry).
+quarry = ["physis-agent/quarry"]
+# LLM-backed interview verbs (semantic leg + semantic quiz grading); provider
+# resolution lives in crates/physis-interview/src/llm.rs.
+llm = ["physis-interview/llm"]
+
+[dev-dependencies]
+tempfile = { workspace = true }
+# Tests build OntologyViolation rows directly to exercise the Checks pane.
+physis-ontology = { workspace = true }

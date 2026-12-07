@@ -1,0 +1,14 @@
+[package]
+name = "physis-reasoning"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Structured reasoning layer: hypotheses, evidence, contradictions, predictions, fitness."
+
+[dependencies]
+physis-kernel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+anyhow = { workspace = true }
+sha2 = { workspace = true }

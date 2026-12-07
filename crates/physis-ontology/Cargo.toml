@@ -1,0 +1,23 @@
+[package]
+name = "physis-ontology"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Schema layer for physis-next: named ontologies, entity/relation definitions and bounded lookup/filter ops (Iris bounded-retrieval surface, architecture only)."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+regex = { workspace = true }
+physis-kernel = { workspace = true }
+reasonable = { version = "0.4", optional = true }
+oxrdf = { version = "0.3", optional = true }
+
+[features]
+# External OWL 2 RL materialization: off by default so the workspace build
+# stays reasoner-free; the in-house typed layer runs the fold checks without it.
+owl = ["dep:reasonable", "dep:oxrdf"]
+
+[dev-dependencies]
+physis-kernel = { workspace = true }

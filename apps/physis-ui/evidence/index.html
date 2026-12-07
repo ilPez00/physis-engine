@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Physis — Evidence</title>
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root { color-scheme: dark; --bg:#020617; --surface:#0F172A; --border:#334155; --fg:#F8FAFC; --muted:#94A3B8; --accent:#38BDF8; --warn:#F59E0B; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px system-ui,sans-serif; }
+  header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:12px; border-bottom:1px solid var(--border); }
+  h1 { margin:0 16px 0 0; color:var(--accent); font:600 15px ui-monospace,monospace; }
+  h2 { margin:0 0 12px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; font-size:12px; }
+  label { display:flex; flex-wrap:wrap; gap:6px; align-items:center; color:var(--muted); font-size:12px; }
+  input,select,button,textarea { max-width:100%; min-height:34px; padding:7px 9px; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--fg); font:12px ui-monospace,monospace; }
+  button { cursor:pointer; }
+  button.primary { background:var(--accent); color:var(--bg); font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  a { color:var(--accent); }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .muted { color:var(--muted); font-size:12px; line-height:1.5; }
+  #status { padding:10px 12px; margin:0; border-bottom:1px solid var(--border); }
+  #status.error { color:var(--warn); }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 370px; }
+  #projection { padding:12px; border-right:1px solid var(--border); min-width:0; }
+  #mapWrap { position:relative; height:48vh; min-height:260px; }
+  #globe { display:block; width:100%; height:100%; }
+  .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:12px; }
+  #rotation { width:180px; }
+  #metrics { font:12px/1.6 ui-monospace,monospace; color:var(--muted); margin:10px 0 18px; }
+  #filter { width:100%; margin-bottom:8px; }
+  #items { display:grid; gap:6px; max-height:42vh; overflow:auto; }
+  .item { width:100%; text-align:left; overflow-wrap:anywhere; }
+  .item[aria-pressed="true"] { border-color:var(--accent); }
+  .item strong,.item span { display:block; line-height:1.5; }
+  .item span { color:var(--muted); }
+  #mapping { padding:16px; min-width:0; }
+  #mapping label { display:block; margin:14px 0; }
+  #mapping input,#mapping select { display:block; width:100%; margin-top:5px; }
+  #selection,#proposal { margin:12px 0; padding:12px; border:1px solid var(--border); border-radius:6px; white-space:pre-wrap; overflow-wrap:anywhere; font:12px/1.6 ui-monospace,monospace; }
+  #mappingStatus,#ontologyStatus { white-space:pre-wrap; overflow-wrap:anywhere; }
+  .notice { padding:12px; border:1px solid var(--border); border-left:3px solid var(--warn); margin-top:24px; }
+  footer { border-top:1px solid var(--border); padding:12px; }
+  @media(max-width:900px) { main { grid-template-columns:1fr; } #projection { border-right:0; border-bottom:1px solid var(--border); } #items { max-height:35vh; } }
+  @media(max-width:480px) { header label { width:100%; justify-content:space-between; } header input { width:65%; } #mapWrap { min-height:220px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>PHYSIS // EVIDENCE</h1>
+  <label>Engine <input id="url" type="url" aria-label="Engine URL"></label>
+  <label>Clearance <select id="clr"><option>public</option><option selected>internal</option><option>restricted</option><option>secret</option></select></label>
+  <label>Bearer token <input id="token" type="password" autocomplete="off" placeholder="if required"></label>
+  <label>As of seq <input id="asof" type="number" min="0" placeholder="head" style="width:100px"></label>
+  <button id="refresh" class="primary">Refresh evidence</button>
+  <a id="openWorld" href="/ui/world">Open in World</a>
+</header>
+<p id="status" role="status" aria-live="polite">Loading engine projection…</p>
+<main>
+  <section id="projection" aria-label="Evidence projection">
+    <div class="controls">
+      <label>Center longitude <input id="rotation" type="range" min="-180" max="180" value="0"><output id="rotationLabel">0°</output></label>
+      <span class="muted">Orthographic sphere · coordinate graticule only · select points or evidence rows</span>
+    </div>
+    <div id="mapWrap"><canvas id="globe" role="img" aria-label="Geographic evidence projected from engine-supplied coordinates. All points are also selectable in the evidence list.">Use the evidence list below.</canvas></div>
+    <div id="metrics" role="status"></div>
+    <h2>Observations / guard evidence</h2>
+    <label for="subjectFilter">Exact canonical subject (optional)</label>
+    <input id="subjectFilter" placeholder="Any subject; refresh to apply">
+    <label for="filter">Filter loaded subject, source, body or seq (for example: guard)</label>
+    <input id="filter" type="search" placeholder="Filter loaded evidence, including non-geographic rows">
+    <div id="items"></div>
+    <button id="more" hidden>Load next observation page</button>
+    <p class="muted">Non-geographic rows remain selectable and cite their original seq. Missing or invalid coordinates are never invented. Observation window and point projection have independent limits.</p>
+  </section>
+  <aside id="mapping" aria-label="Ontology mapping proposal">
+    <h2>Selected evidence</h2>
+    <div id="selection">Select an observation or a point.</div>
+    <h2>Canonical mapping</h2>
+    <p class="muted">Validation is read-only. A separate reviewed commit appends one asserted link observation — never a folded edge, ingestion, promotion or executable act.</p>
+    <label>Subject <input id="mapSubject" readonly placeholder="Select evidence"></label>
+    <label>Target canonical id <input id="target" placeholder="Existing canonical object id" autocomplete="off"></label>
+    <label>Active ontology relation <select id="predicate" disabled><option value="">Select evidence first</option></select></label>
+    <div id="ontologyStatus" class="muted" role="status"></div>
+    <label>Evidence seqs (comma separated) <input id="evidence" placeholder="Original observation seqs" autocomplete="off"></label>
+    <button id="propose" class="primary" disabled>Validate proposal</button>
+    <p id="mappingStatus" class="muted" role="status" aria-live="polite"></p>
+    <pre id="proposal" hidden></pre>
+    <div id="commitBox" hidden>
+      <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="confirmCommit"> I reviewed the cited evidence</label>
+      <button id="commitMap" class="primary" disabled>Commit as asserted link</button>
+      <p class="muted">One append-only <code>link:</code> observation, drawn dashed. Not a folded edge, ontology edit or executable act.</p>
+    </div>
+    <div class="notice muted"><strong>External God's-eye lens: unconnected.</strong><br>This is Physis's local engine projection, not an upstream integration. No iframe, external scripts, credentials, store merge or cross-window messages.</div>
+  </aside>
+</main>
+<footer class="muted">Observations are evidence, not certified truth. Validation changes nothing; an explicit, reviewed commit appends one asserted link observation (dashed), never a folded edge or executable act. Provider credentials never enter this page.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const state = { epoch:0, proposalEpoch:0, rows:[], features:[], relations:[], selected:null, next:0, hasMore:false, points:[], busy:false };
+const initial = new URLSearchParams(location.search);
+$('url').value = location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911';
+if (['public','internal','restricted','secret'].includes(initial.get('clearance'))) $('clr').value = initial.get('clearance');
+if (/^\d+$/.test(initial.get('asof') || '') && Number.isSafeInteger(Number(initial.get('asof')))) $('asof').value = initial.get('asof');
+$('subjectFilter').value = initial.get('subject') || '';
+let deepSeq = /^\d+$/.test(initial.get('seq') || '') && Number.isSafeInteger(Number(initial.get('seq'))) ? Number(initial.get('seq')) : null;
+const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+function cut() {
+  if (!$('asof').value.trim()) return {};
+  const n = Number($('asof').value);
+  if (!Number.isSafeInteger(n) || n < 0) throw new Error('As-of sequence must be a non-negative integer or empty for head.');
+  return { until_seq:n };
+}
+function identity() { return JSON.stringify([state.epoch,$('url').value,$('clr').value,$('asof').value,$('subjectFilter').value]); }
+function worldLink() {
+  const p = new URLSearchParams({clearance:$('clr').value});
+  const subject = state.selected?.subject || $('subjectFilter').value.trim();
+  if (subject) p.set('subject',subject);
+  if ($('asof').value) p.set('asof',$('asof').value);
+  if (state.selected?.seq || deepSeq) p.set('seq',String(state.selected?.seq || deepSeq));
+  return '/ui/world?' + p;
+}
+function updateLink() {
+  $('openWorld').href = worldLink();
+  history.replaceState(null,'',worldLink().replace('/ui/world?','/ui/globe?'));
+}
+function status(text,error=false) { $('status').textContent=text; $('status').className=error?'error':''; }
+async function rpc(name,args) {
+  const base = $('url').value.trim().replace(/\/$/,'');
+  const url = new URL(base);
+  if (!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('Use an HTTP(S) engine URL without embedded credentials, query or fragment.');
+  const headers = {'Content-Type':'application/json'};
+  if ($('token').value) headers.Authorization='Bearer '+$('token').value;
+  const response = await fetch(base+'/mcp',{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})});
+  if (!response.ok) throw new Error('Engine HTTP '+response.status);
+  const message = JSON.parse((await response.text()).trim().split('\n')[0]);
+  if (message.error) throw new Error(message.error.message || 'JSON-RPC error');
+  const result = message.result;
+  if (!result) throw new Error('Missing engine result');
+  if (result.isError || result.structuredContent?.error) throw new Error(typeof result.structuredContent?.error === 'string' ? result.structuredContent.error : (result.content || []).map(c=>c.text || '').join(' ') || 'Engine refused request');
+  return result.structuredContent || {};
+}
+function resetProposal() {
+  state.proposalEpoch++;
+  state.busy=false;
+  state.pending=null;
+  $('proposal').hidden=true; $('proposal').textContent=''; $('mappingStatus').textContent='';
+  $('commitBox').hidden=true; $('confirmCommit').checked=false; $('commitMap').disabled=true;
+  $('propose').disabled=!state.selected || !$('predicate').value;
+}
+function invalidate() {
+  state.epoch++;
+  deepSeq=null;
+  state.rows=[]; state.features=[]; state.relations=[]; state.selected=null; state.points=[];
+  state.next=0; state.hasMore=false;
+  $('selection').textContent='View changed. Refresh evidence before selecting.';
+  $('mapSubject').value=''; $('evidence').value='';
+  $('predicate').replaceChildren(new Option('Refresh and select evidence','')); $('predicate').disabled=true;
+  $('ontologyStatus').textContent=''; $('metrics').textContent=''; $('more').hidden=true;
+  resetProposal(); renderItems(); draw(); updateLink();
+  status('View changed; refresh evidence.');
+}
+function coordinate(feature) {
+  return typeof feature.lon==='number' && typeof feature.lat==='number' && Number.isFinite(feature.lon) && Number.isFinite(feature.lat) && Math.abs(feature.lon)<=180 && Math.abs(feature.lat)<=90 ? [feature.lon,feature.lat] : null;
+}
+function evidenceItems() {
+  const rows = new Map(state.rows.map(r=>[r.seq,r]));
+  for (const feature of state.features) {
+    const p = feature;
+    if (!p || typeof p.subject!=='string' || !Number.isSafeInteger(p.seq)) continue;
+    const old = rows.get(p.seq) || {};
+    rows.set(p.seq,{...p,...old,coordinates:coordinate(feature)});
+  }
+  return [...rows.values()].filter(r=>!$('subjectFilter').value.trim() || r.subject===$('subjectFilter').value.trim()).sort((a,b)=>b.seq-a.seq);
+}
+function renderItems() {
+  const q = $('filter').value.trim().toLowerCase();
+  const items = evidenceItems().filter(r=>(r.subject+' '+r.seq+' '+r.source+' '+(r.body || '')).toLowerCase().includes(q));
+  $('items').innerHTML = items.length ? items.map(r=>`<button class="item" data-seq="${r.seq}" aria-pressed="${state.selected?.seq===r.seq}"><strong>#${r.seq} · ${esc(r.subject)}</strong><span>${esc(r.source || 'unknown source')} · ${esc(r.class || r.props?.class || 'internal (default)')} · ${r.coordinates ? r.coordinates.join(', ')+' (lon, lat)' : 'non-geographic / coordinates not supplied'}</span><span>${esc((r.body || '').slice(0,240))}</span></button>`).join('') : '<p class="muted">No matching visible evidence in this window. Change the filter or refresh at another cut. No locations inferred.</p>';
+  $('items').querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>selectItem(evidenceItems().find(r=>r.seq===Number(button.dataset.seq)))));
+}
+async function load(more=false) {
+  const epoch = ++state.epoch, key=identity();
+  resetProposal();
+  $('more').disabled=true;
+  status('Loading engine evidence…');
+  try {
+    const args={clearance:$('clr').value,...cut()};
+    const subject=$('subjectFilter').value.trim();
+    let since=more ? state.next : 0;
+    if (!more) {
+      const head=await rpc('physis.changes',{...args,limit:1});
+      if (key!==identity()) return;
+      since=Math.max(0,Number(args.until_seq ?? head.highest_seq ?? 0)-499);
+    }
+    const [projection,observations]=await Promise.all([
+      rpc('physis.globe.project',{...args,...(subject?{subject}:{}),limit:1000}),
+      rpc('physis.changes',{...args,since_seq:since,limit:500,include_bodies:true,include_props:true,body_cap:1000})
+    ]);
+    if (epoch!==state.epoch || key!==identity()) return;
+    state.features=(projection.features || []).filter(f=>typeof f.subject==='string' && Number.isSafeInteger(f.seq));
+    state.relations=projection.relations || [];
+    state.rows=more ? state.rows.concat(observations.changes || observations.rows || []) : (observations.changes || observations.rows || []);
+    state.next=Number(observations.next_seq || 0); state.hasMore=!!observations.has_more;
+    if (!more && deepSeq && !state.rows.some(r=>r.seq===deepSeq) && (args.until_seq==null || deepSeq<=args.until_seq)) {
+      // Exact deep-linked seq is still authorized by the engine's clearance-filtered changes path.
+      const exact=await rpc('physis.changes',{...args,since_seq:deepSeq,limit:1,include_bodies:true,include_props:true,body_cap:1000});
+      if (key!==identity()) return;
+      state.rows.push(...(exact.changes || exact.rows || []).filter(r=>r.seq===deepSeq));
+    }
+    const withheld=projection.withheld ?? projection.withheld_by_clearance ?? observations.withheld_by_clearance;
+    const unmapped=projection.unmapped ?? projection.unmapped_count;
+    $('metrics').textContent=state.features.filter(coordinate).length+' projected points · '+state.features.length+' engine items (limit 1000'+(projection.truncated?', truncated':'')+') · '+state.rows.length+' observation rows loaded · unmapped '+(unmapped ?? 'not reported by engine')+' · withheld '+(withheld ?? 'not reported by engine')+' · '+(args.until_seq==null?'head':'as of #'+args.until_seq)+' · requested clearance '+args.clearance;
+    $('more').hidden=!state.hasMore;
+    renderItems(); draw(); updateLink();
+    const selected=evidenceItems().find(r=>r.seq===state.selected?.seq) || evidenceItems().find(r=>r.seq===deepSeq) || (subject ? evidenceItems().find(r=>r.subject===subject) : null);
+    if (selected) selectItem(selected);
+    else if (subject) {
+      $('selection').textContent=subject+'\nNo observation for this subject in the loaded window. It may be non-geographic, outside the window, or withheld. Open a cited row from World or load more evidence.';
+      state.selected=null; $('mapSubject').value=''; $('predicate').disabled=true; $('propose').disabled=true;
+    }
+    status('Engine projection loaded. Mapping is proposal-only; no upstream lens connected.');
+    deepSeq=null;
+  } catch (error) {
+    if (epoch===state.epoch) { status('Unavailable: '+error.message,true); }
+  } finally { if (epoch===state.epoch) $('more').disabled=false; }
+}
+function selectItem(item) {
+  if (!item) return;
+  state.selected=item;
+  resetProposal();
+  $('selection').textContent=item.subject+'\nseq #'+item.seq+' · '+(item.source || 'unknown source')+'\n'+(item.coordinates ? 'lon '+item.coordinates[0]+' · lat '+item.coordinates[1] : 'Non-geographic evidence; seq preserved.')+'\n'+(item.body || 'Body not supplied by projection.');
+  $('mapSubject').value=item.subject; $('evidence').value=String(item.seq);
+  $('predicate').replaceChildren(new Option('Choose a declared relation',''));
+  for (const relation of state.relations) $('predicate').appendChild(new Option(relation.id+' · '+relation.from+' / '+relation.to,relation.id));
+  $('predicate').disabled=!state.relations.length;
+  $('propose').disabled=true;
+  $('ontologyStatus').textContent=state.relations.length ? 'Relation choices supplied by the engine projection. Engine validates endpoint types and every cited seq.' : 'No relation choices supplied by this engine. Unknown types and verbs are not invented.';
+  if (item.coordinates) { $('rotation').value=String(Math.round(item.coordinates[0])); $('rotationLabel').value=$('rotation').value+'°'; }
+  renderItems(); draw(); updateLink();
+}
+async function propose() {
+  if (!state.selected || state.busy) return;
+  resetProposal();
+  const seqs=$('evidence').value.split(',').map(s=>s.trim());
+  if (!seqs.length || seqs.length>100 || seqs.some(s=>!/^\d+$/.test(s) || !Number.isSafeInteger(Number(s)) || Number(s)<1)) { $('mappingStatus').textContent='Enter 1–100 positive observation seqs, comma separated.'; return; }
+  const args={subject:state.selected.subject,target:$('target').value.trim(),predicate:$('predicate').value,evidence:seqs.map(Number),clearance:$('clr').value,...cut()};
+  if (!args.target || !args.predicate) { $('mappingStatus').textContent='Target canonical id and declared relation are required.'; return; }
+  const epoch=++state.proposalEpoch, key=identity();
+  state.busy=true; $('propose').disabled=true; $('proposal').hidden=true;
+  $('mappingStatus').textContent='Validating proposal; nothing is being committed…';
+  try {
+    const result=await rpc('physis.globe.map',args);
+    if (epoch!==state.proposalEpoch || key!==identity()) return;
+    if (result.committed!==false || result.executable!==false || result.certified!==false || result.proposal?.subject!==args.subject || result.proposal?.target!==args.target || result.proposal?.predicate!==args.predicate || JSON.stringify(result.proposal?.evidence)!==JSON.stringify(args.evidence)) throw new Error('Mismatched or unsafe proposal envelope; discarded.');
+    $('proposal').textContent=JSON.stringify(result.proposal,null,2); $('proposal').hidden=false;
+    state.pending=args; $('commitBox').hidden=false; $('confirmCommit').checked=false; $('commitMap').disabled=true;
+    $('mappingStatus').textContent='Validated proposal only · committed false · executable false · certified false\nNo observation, ontology edit or action created.';
+  } catch(error) { if (epoch===state.proposalEpoch && key===identity()) $('mappingStatus').textContent='Refused / unavailable: '+error.message; }
+  finally { if (epoch===state.proposalEpoch) { state.busy=false; $('propose').disabled=!$('predicate').value; } }
+}
+
+async function commitMapping() {
+  if (!state.pending || !$('confirmCommit').checked) return;
+  const args={...state.pending,confirm:true};
+  const epoch=++state.proposalEpoch, key=identity();
+  $('commitMap').disabled=true;
+  $('mappingStatus').textContent='Recording one asserted link observation…';
+  try {
+    const result=await rpc('physis.globe.commit',args);
+    if (epoch!==state.proposalEpoch || key!==identity()) return;
+    if (result.committed!==true || result.executable!==false || result.certified!==false || !Number.isSafeInteger(result.seq) || result.from!==args.subject || result.to!==args.target) throw new Error('Mismatched or unsafe commit receipt; inspect World history.');
+    $('mappingStatus').textContent='Recorded #'+result.seq+' asserted link · '+result.predicate+'\nDrawn dashed; not a folded edge or executable act.';
+    $('commitBox').hidden=true; state.pending=null;
+  } catch (error) {
+    if (epoch===state.proposalEpoch && key===identity()) $('mappingStatus').textContent='Refused / unavailable: '+error.message;
+  } finally {
+    if (epoch===state.proposalEpoch) $('commitMap').disabled=!$('confirmCommit').checked || !state.pending;
+  }
+}
+
+function project(lon,lat,cx,cy,r) {
+  const a=(lon-Number($('rotation').value))*Math.PI/180, b=lat*Math.PI/180;
+  return {x:cx+r*Math.cos(b)*Math.sin(a),y:cy-r*Math.sin(b),front:Math.cos(b)*Math.cos(a)>=-1e-10};
+}
+function draw() {
+  const cv=$('globe'), box=$('mapWrap'), dpr=window.devicePixelRatio || 1;
+  const w=box.clientWidth,h=box.clientHeight,cx=w/2,cy=h/2,r=Math.max(1,Math.min(w,h)/2-20);
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h); g.strokeStyle='#334155'; g.lineWidth=1;
+  g.beginPath(); g.arc(cx,cy,r,0,2*Math.PI); g.fillStyle='#0F172A'; g.fill(); g.stroke();
+  function line(points) { g.beginPath(); let pen=false; for (const p of points) { if (!p.front) {pen=false;continue;} if (pen) g.lineTo(p.x,p.y); else g.moveTo(p.x,p.y); pen=true; } g.stroke(); }
+  for (let lat=-60;lat<=60;lat+=30) { const points=[]; for (let lon=-180;lon<=180;lon+=2) points.push(project(lon,lat,cx,cy,r)); line(points); }
+  for (let lon=-180;lon<180;lon+=30) { const points=[]; for (let lat=-90;lat<=90;lat+=2) points.push(project(lon,lat,cx,cy,r)); line(points); }
+  state.points=[];
+  for (const feature of state.features) {
+    const c=coordinate(feature), item=feature;
+    if (!c || !item) continue;
+    const p=project(c[0],c[1],cx,cy,r);
+    if (!p.front) continue;
+    state.points.push({...p,seq:item.seq});
+    g.beginPath(); g.arc(p.x,p.y,state.selected?.seq===item.seq?7:4,0,2*Math.PI);
+    g.fillStyle=state.selected?.seq===item.seq?'#F59E0B':'#38BDF8'; g.fill();
+  }
+}
+$('globe').addEventListener('click',event=>{
+  const rect=event.currentTarget.getBoundingClientRect(), x=event.clientX-rect.left,y=event.clientY-rect.top;
+  const nearest=state.points.map(p=>({...p,d:Math.hypot(p.x-x,p.y-y)})).sort((a,b)=>a.d-b.d)[0];
+  if (nearest?.d<12) selectItem(evidenceItems().find(r=>r.seq===nearest.seq));
+});
+for (const id of ['url','token','asof','subjectFilter']) $(id).addEventListener('input',invalidate);
+$('clr').addEventListener('change',()=>{invalidate();load();});
+$('refresh').addEventListener('click',()=>{invalidate();load();});
+$('more').addEventListener('click',()=>load(true));
+$('filter').addEventListener('input',renderItems);
+for (const id of ['target','evidence']) $(id).addEventListener('input',resetProposal);
+$('predicate').addEventListener('change',resetProposal);
+$('propose').addEventListener('click',propose);
+$('confirmCommit').addEventListener('change',()=>{$('commitMap').disabled=!$('confirmCommit').checked});
+$('commitMap').addEventListener('click',commitMapping);
+$('rotation').addEventListener('input',()=>{$('rotationLabel').value=$('rotation').value+'°';draw();});
+window.addEventListener('resize',draw);
+// URL navigation is an allow-list; never propagate bearer tokens or engine credentials.
+updateLink(); load();
+</script>
+</body>
+</html>

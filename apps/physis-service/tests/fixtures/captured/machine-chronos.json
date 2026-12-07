@@ -1,0 +1,36 @@
+{
+  "input": {
+    "events": [
+      {
+        "at": "2026-08-01T08:00:00Z",
+        "label": "oil check"
+      },
+      {
+        "at": "2026-08-08T08:05:00Z",
+        "label": "oil check"
+      },
+      {
+        "at": "2026-08-15T07:55:00Z",
+        "label": "oil check"
+      }
+    ],
+    "horizon_days": 7,
+    "tolerance": 0.5
+  },
+  "output": {
+    "rhythms": [
+      {
+        "confidence": 0.5995534658432007,
+        "count": 3,
+        "label": "oil check",
+        "last": "2026-08-15T07:55:00+00:00",
+        "next_due": "2026-08-22T07:52:30+00:00",
+        "period_days": 6.998263888888889
+      }
+    ],
+    "slipping": [
+      "oil check"
+    ],
+    "upcoming": []
+  }
+}

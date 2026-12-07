@@ -1,0 +1,4 @@
+/agent handoff preview → /opencode
+task: "improve the budget"
+packet: 39 selected objects · 516/800 tok · 2 omitted · strategies bm25+graph · embedder random-projection (semantic: false)
+(Enter /agent again to launch — bounded: 60 s, output clipped)

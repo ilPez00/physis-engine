@@ -1,0 +1,666 @@
+{
+  "kind": "grid_fill",
+  "domains": [
+    {
+      "name": "Idle Maintenance",
+      "category": "Standby",
+      "domain": "CONSTRUCT",
+      "mode": "REST",
+      "axis_kind": "home_maintenance",
+      "axis_name": "caretaker",
+      "unit": "cycles",
+      "hints": [
+        "idle",
+        "standby",
+        "dormant",
+        "powered down",
+        "rest state",
+        "downtime",
+        "energy saving",
+        "sleep mode",
+        "between jobs"
+      ]
+    },
+    {
+      "name": "Winterizing & Storage",
+      "category": "Standby",
+      "domain": "CONSTRUCT",
+      "mode": "REST",
+      "axis_kind": "home_maintenance",
+      "axis_name": "caretaker",
+      "unit": "items",
+      "hints": [
+        "winterize",
+        "mothball",
+        "store away",
+        "off-season",
+        "cover up",
+        "shut down",
+        "preserve",
+        "decommission",
+        "garage"
+      ]
+    },
+    {
+      "name": "Decluttering Pause",
+      "category": "Standby",
+      "domain": "CONSTRUCT",
+      "mode": "REST",
+      "axis_kind": "home_maintenance",
+      "axis_name": "caretaker",
+      "unit": "rooms",
+      "hints": [
+        "tidy and rest",
+        "settle",
+        "let the house rest",
+        "clean then relax",
+        "quiet home",
+        "calm space",
+        "ordered stillness"
+      ]
+    },
+    {
+      "name": "Infrastructure Standby",
+      "category": "Standby",
+      "domain": "CONSTRUCT",
+      "mode": "REST",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "systems",
+      "hints": [
+        "standby power",
+        "idle pump",
+        "system at rest",
+        "maintenance window",
+        "scheduled downtime",
+        "low-power mode",
+        "hibernate"
+      ]
+    },
+    {
+      "name": "Workshop Wind-Down",
+      "category": "Standby",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "home_maintenance",
+      "axis_name": "maker",
+      "unit": "sessions",
+      "hints": [
+        "pack up tools",
+        "clean the bench",
+        "end of day shop",
+        "put away",
+        "rest the workshop",
+        "close up garage"
+      ]
+    },
+    {
+      "name": "Production Downtime",
+      "category": "Downtime",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "shifts",
+      "hints": [
+        "line stopped",
+        "machine idle",
+        "production pause",
+        "shift break",
+        "tooling rest",
+        "factory quiet",
+        "no output"
+      ]
+    },
+    {
+      "name": "Material Resting",
+      "category": "Downtime",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "nutrition_cooking",
+      "axis_name": "maker",
+      "unit": "batches",
+      "hints": [
+        "dough rest",
+        "proofing",
+        "marinate",
+        "let it rest",
+        "rest the meat",
+        "age the cheese",
+        "ferment",
+        "settle the batter"
+      ]
+    },
+    {
+      "name": "Curing & Setting",
+      "category": "Downtime",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "visual_arts",
+      "axis_name": "maker",
+      "unit": "pieces",
+      "hints": [
+        "paint drying",
+        "glue setting",
+        "varnish cure",
+        "kiln cooling",
+        "let it set",
+        "resin cure",
+        "harden overnight"
+      ]
+    },
+    {
+      "name": "Craft Reset",
+      "category": "Downtime",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "creative_writing",
+      "axis_name": "maker",
+      "unit": "sessions",
+      "hints": [
+        "step away from the work",
+        "creative pause",
+        "rest between drafts",
+        "let the piece breathe",
+        "incubate the project"
+      ]
+    },
+    {
+      "name": "Apprenticeship",
+      "category": "Craft Learning",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "business_entrepreneurship",
+      "axis_name": "apprentice",
+      "unit": "lessons",
+      "hints": [
+        "apprentice",
+        "learn a trade",
+        "master the craft",
+        "journeyman",
+        "under a mentor maker",
+        "trade school",
+        "hands-on training"
+      ]
+    },
+    {
+      "name": "Recipe Study",
+      "category": "Craft Learning",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "nutrition_cooking",
+      "axis_name": "apprentice",
+      "unit": "recipes",
+      "hints": [
+        "study a recipe",
+        "learn to cook",
+        "cooking class",
+        "culinary technique",
+        "watch a cooking tutorial",
+        "knife skills lesson"
+      ]
+    },
+    {
+      "name": "Technique Practice",
+      "category": "Craft Learning",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "music",
+      "axis_name": "apprentice",
+      "unit": "drills",
+      "hints": [
+        "practice scales",
+        "drill technique",
+        "rehearse the craft",
+        "etude",
+        "repetition to learn",
+        "skill drill",
+        "learn the instrument"
+      ]
+    },
+    {
+      "name": "Maker Tutorial",
+      "category": "Craft Learning",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "visual_arts",
+      "axis_name": "apprentice",
+      "unit": "tutorials",
+      "hints": [
+        "follow a tutorial",
+        "learn to paint",
+        "drawing lesson",
+        "craft how-to",
+        "diy guide",
+        "learn woodworking",
+        "study the maker's method"
+      ]
+    },
+    {
+      "name": "Reflective Pause",
+      "category": "Incubation",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "mindfulness_spirituality",
+      "axis_name": "thinker",
+      "unit": "sessions",
+      "hints": [
+        "reflect quietly",
+        "ponder",
+        "let ideas settle",
+        "think it over",
+        "mull",
+        "contemplate",
+        "step back to think",
+        "mental rest"
+      ]
+    },
+    {
+      "name": "Idea Incubation",
+      "category": "Incubation",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "science_research",
+      "axis_name": "thinker",
+      "unit": "ideas",
+      "hints": [
+        "sleep on it",
+        "incubate the idea",
+        "let it percolate",
+        "subconscious processing",
+        "aha later",
+        "rest then insight",
+        "creative gestation"
+      ]
+    },
+    {
+      "name": "Reading Break",
+      "category": "Incubation",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "learning_education",
+      "axis_name": "thinker",
+      "unit": "breaks",
+      "hints": [
+        "study break",
+        "rest between sessions",
+        "pause revision",
+        "put the books down",
+        "recharge before learning",
+        "downtime from study"
+      ]
+    },
+    {
+      "name": "Sabbatical & Retreat",
+      "category": "Incubation",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "learning_education",
+      "axis_name": "thinker",
+      "unit": "periods",
+      "hints": [
+        "sabbatical",
+        "study retreat",
+        "intellectual rest",
+        "step away to think",
+        "quiet study leave",
+        "reflective time off"
+      ]
+    },
+    {
+      "name": "Wellness Ritual",
+      "category": "Self-Care",
+      "domain": "HEAL",
+      "mode": "CREATE",
+      "axis_kind": "health_fitness",
+      "axis_name": "self",
+      "unit": "routines",
+      "hints": [
+        "build a wellness routine",
+        "self-care ritual",
+        "design a healthy habit",
+        "morning routine",
+        "create a recovery plan",
+        "spa day"
+      ]
+    },
+    {
+      "name": "Healthy Meal Creation",
+      "category": "Self-Care",
+      "domain": "HEAL",
+      "mode": "CREATE",
+      "axis_kind": "nutrition_cooking",
+      "axis_name": "self",
+      "unit": "meals",
+      "hints": [
+        "prep a healthy meal",
+        "create a balanced plate",
+        "build a smoothie",
+        "design a meal plan",
+        "nourishing recipe"
+      ]
+    },
+    {
+      "name": "Health Education",
+      "category": "Health Knowledge",
+      "domain": "HEAL",
+      "mode": "COGNITION",
+      "axis_kind": "learning_education",
+      "axis_name": "self",
+      "unit": "lessons",
+      "hints": [
+        "learn about health",
+        "nutrition science",
+        "study anatomy",
+        "understand the body",
+        "health literacy",
+        "medical self-education",
+        "wellness course"
+      ]
+    },
+    {
+      "name": "Fitness Form Learning",
+      "category": "Health Knowledge",
+      "domain": "HEAL",
+      "mode": "COGNITION",
+      "axis_kind": "health_fitness",
+      "axis_name": "self",
+      "unit": "lessons",
+      "hints": [
+        "learn proper form",
+        "exercise technique",
+        "study the movement",
+        "coaching cue",
+        "how to squat",
+        "mobility education",
+        "sleep science"
+      ]
+    },
+    {
+      "name": "Hoisting & Rigging",
+      "category": "Heavy Build",
+      "domain": "CONSTRUCT",
+      "mode": "MOTION",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "lifts",
+      "hints": [
+        "crane",
+        "hoist",
+        "rig",
+        "winch",
+        "lift the beam",
+        "heavy lift",
+        "block and tackle",
+        "load the structure"
+      ]
+    },
+    {
+      "name": "Material Handling",
+      "category": "Heavy Build",
+      "domain": "CONSTRUCT",
+      "mode": "MOTION",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "loads",
+      "hints": [
+        "forklift",
+        "pallet",
+        "carry materials",
+        "haul bricks",
+        "move lumber",
+        "load bearing",
+        "lift and carry on site"
+      ]
+    },
+    {
+      "name": "Structural Lifting",
+      "category": "Heavy Build",
+      "domain": "CONSTRUCT",
+      "mode": "MOTION",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "members",
+      "hints": [
+        "raise the wall",
+        "lift the truss",
+        "erect the frame",
+        "jack up",
+        "scaffolding lift",
+        "set the girder"
+      ]
+    },
+    {
+      "name": "Construction Training",
+      "category": "Build Learning",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "engineering",
+      "axis_name": "learner",
+      "unit": "courses",
+      "hints": [
+        "learn construction",
+        "trade certification",
+        "safety training site",
+        "study building codes",
+        "blueprint reading",
+        "how to build"
+      ]
+    },
+    {
+      "name": "DIY Tutorial",
+      "category": "Build Learning",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "home_maintenance",
+      "axis_name": "learner",
+      "unit": "tutorials",
+      "hints": [
+        "diy how-to",
+        "learn home repair",
+        "watch a fix-it video",
+        "plumbing tutorial",
+        "wiring guide",
+        "study the manual"
+      ]
+    },
+    {
+      "name": "Systems Design Study",
+      "category": "Build Learning",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "engineering",
+      "axis_name": "learner",
+      "unit": "topics",
+      "hints": [
+        "learn system design",
+        "study architecture",
+        "workflow patterns",
+        "infrastructure course",
+        "design principles",
+        "study the schematic"
+      ]
+    },
+    {
+      "name": "Material Transport",
+      "category": "Production Flow",
+      "domain": "FABRICATE",
+      "mode": "MOTION",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "trips",
+      "hints": [
+        "move materials",
+        "supply run",
+        "conveyor",
+        "ferry parts",
+        "transport stock",
+        "fetch components",
+        "logistics on the floor"
+      ]
+    },
+    {
+      "name": "Assembly Line Flow",
+      "category": "Production Flow",
+      "domain": "FABRICATE",
+      "mode": "MOTION",
+      "axis_kind": "engineering",
+      "axis_name": "operator",
+      "unit": "rounds",
+      "hints": [
+        "walk the line",
+        "production rounds",
+        "station to station",
+        "assembly flow",
+        "inspect the line",
+        "shop floor walkthrough"
+      ]
+    },
+    {
+      "name": "Studio Errand",
+      "category": "Production Flow",
+      "domain": "FABRICATE",
+      "mode": "MOTION",
+      "axis_kind": "visual_arts",
+      "axis_name": "maker",
+      "unit": "errands",
+      "hints": [
+        "fetch supplies",
+        "art store run",
+        "gather materials",
+        "pick up paint",
+        "source ingredients",
+        "shop for fabric"
+      ]
+    },
+    {
+      "name": "Quality Time",
+      "category": "Togetherness",
+      "domain": "BOND",
+      "mode": "REST",
+      "axis_kind": "relationships",
+      "axis_name": "companion",
+      "unit": "moments",
+      "hints": [
+        "quality time",
+        "relax together",
+        "cozy evening",
+        "hang out",
+        "unwind with family",
+        "downtime together",
+        "be present with loved ones"
+      ]
+    },
+    {
+      "name": "Companionship",
+      "category": "Togetherness",
+      "domain": "BOND",
+      "mode": "REST",
+      "axis_kind": "relationships",
+      "axis_name": "companion",
+      "unit": "moments",
+      "hints": [
+        "keep company",
+        "sit together",
+        "comfort",
+        "shared silence",
+        "cuddle",
+        "rest beside",
+        "quiet companionship"
+      ]
+    },
+    {
+      "name": "Active Listening",
+      "category": "Relational Skill",
+      "domain": "BOND",
+      "mode": "COGNITION",
+      "axis_kind": "relationships",
+      "axis_name": "partner",
+      "unit": "lessons",
+      "hints": [
+        "active listening",
+        "learn to listen",
+        "empathy practice",
+        "understand their feelings",
+        "communication skill",
+        "couples learning",
+        "coaching junior engineer",
+        "development feedback",
+        "career guidance conversation"
+      ]
+    },
+    {
+      "name": "Relationship Counseling",
+      "category": "Relational Skill",
+      "domain": "BOND",
+      "mode": "COGNITION",
+      "axis_kind": "relationships",
+      "axis_name": "partner",
+      "unit": "sessions",
+      "hints": [
+        "couples counseling",
+        "learn to communicate",
+        "therapy together",
+        "relationship workshop",
+        "study love languages",
+        "attachment learning",
+        "coaching junior engineer",
+        "development feedback",
+        "career guidance conversation"
+      ]
+    },
+    {
+      "name": "Deep Focus Study",
+      "category": "Intensive Study",
+      "domain": "STUDY",
+      "mode": "MOTION",
+      "axis_kind": "learning_education",
+      "axis_name": "scholar",
+      "unit": "sessions",
+      "hints": [
+        "deep work",
+        "intense focus",
+        "study sprint",
+        "cram session",
+        "heavy cognitive load",
+        "grind through material",
+        "exam crunch"
+      ]
+    },
+    {
+      "name": "Cognitive Training",
+      "category": "Intensive Study",
+      "domain": "STUDY",
+      "mode": "MOTION",
+      "axis_kind": "learning_education",
+      "axis_name": "scholar",
+      "unit": "drills",
+      "hints": [
+        "brain training",
+        "memory drills",
+        "mental math",
+        "problem-solving reps",
+        "cognitive workout",
+        "puzzle practice",
+        "push the mind"
+      ]
+    },
+    {
+      "name": "Research Sprint",
+      "category": "Intensive Study",
+      "domain": "STUDY",
+      "mode": "MOTION",
+      "axis_kind": "science_research",
+      "axis_name": "scholar",
+      "unit": "sprints",
+      "hints": [
+        "intensive research",
+        "deep dive",
+        "literature blitz",
+        "heavy analysis push",
+        "marathon study",
+        "all-nighter research"
+      ]
+    }
+  ]
+}

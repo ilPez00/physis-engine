@@ -1,0 +1,87 @@
+◈ physis-next — world graph
+
+obs=5000 entities=2276 relations=4285
+
+EDGES
+file:tests/bootstrap/mod.rs --IMPORTS--> symbol:DiscoverConfig}
+file:tests/bootstrap/mod.rs --IMPORTS--> symbol:physis_runtime::Runtime
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::workspace_root
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::test
+test:tests/bootstrap/mod.rs::test --DERIVED_FROM--> file:tests/bootstrap/mod.rs
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::scanner_can_scan_physis_itself
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::test
+test:tests/bootstrap/mod.rs::test --DERIVED_FROM--> file:tests/bootstrap/mod.rs
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::query_can_answer_dependency_question_about_itself
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::test
+test:tests/bootstrap/mod.rs::test --DERIVED_FROM--> file:tests/bootstrap/mod.rs
+file:tests/bootstrap/mod.rs --DEFINES--> symbol:tests/bootstrap/mod.rs::self_context_is_bounded
+file:tests/integration/mod.rs --IMPORTS--> symbol:DiscoverConfig}
+file:tests/integration/mod.rs --IMPORTS--> symbol:physis_query::build_snapshot
+file:tests/integration/mod.rs --IMPORTS--> symbol:physis_runtime::Runtime
+file:tests/integration/mod.rs --IMPORTS--> symbol:std::io::Write
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::fixture
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::test
+test:tests/integration/mod.rs::test --DERIVED_FROM--> file:tests/integration/mod.rs
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::scanner_can_scan_a_tree
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::test
+test:tests/integration/mod.rs::test --DERIVED_FROM--> file:tests/integration/mod.rs
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::query_answers_dependency_questions
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::test
+test:tests/integration/mod.rs::test --DERIVED_FROM--> file:tests/integration/mod.rs
+file:tests/integration/mod.rs --DEFINES--> symbol:tests/integration/mod.rs::context_packet_is_bounded_and_structured
+package:physis-tests --DEPENDS_ON--> dep:physis-kernel
+package:physis-tests --DEPENDS_ON--> dep:physis-store
+package:physis-tests --DEPENDS_ON--> dep:physis-discover
+package:physis-tests --DEPENDS_ON--> dep:physis-query
+package:physis-tests --DEPENDS_ON--> dep:physis-runtime
+package:physis-tests --DEPENDS_ON--> dep:physis-agent
+package:physis-tests --DEPENDS_ON--> dep:physis-task
+package:physis-tests --DEPENDS_ON--> dep:physis-projection
+package:physis-tests --DEPENDS_ON--> dep:physis-search
+package:physis-tests --DEPENDS_ON--> dep:physis-reasoning
+package:physis-tests --DEPENDS_ON--> dep:physis-delta
+package:physis-tests --DEPENDS_ON--> dep:physis-registry
+package:physis-tests --DEPENDS_ON--> dep:serde_json
+package:physis-tests --DEPENDS_ON--> dep:chrono
+package:physis-tests --DEPENDS_ON--> dep:anyhow
+file:tests/invariants/search_service.rs --IMPORTS--> symbol:physis_query::build_snapshot
+file:tests/invariants/search_service.rs --IMPORTS--> symbol:physis_kernel::Observation
+file:tests/invariants/search_service.rs --IMPORTS--> symbol:SearchRequest
+file:tests/invariants/search_service.rs --IMPORTS--> symbol:SearchService}
+file:tests/invariants/search_service.rs --DEFINES--> symbol:tests/invariants/search_service.rs::test
+test:tests/invariants/search_service.rs::test --DERIVED_FROM--> file:tests/invariants/search_service.rs
+file:tests/invariants/search_service.rs --DEFINES--> symbol:tests/invariants/search_service.rs::search_exact_matches_entity_id
+file:tests/invariants/search_service.rs --DEFINES--> symbol:tests/invariants/search_service.rs::test
+test:tests/invariants/search_service.rs::test --DERIVED_FROM--> file:tests/invariants/search_service.rs
+
+ADJACENCY (out)
+file:.gitignore: commit:a8df2954b3ae9eab58886cfe5598150e18975476
+file:.mcp.json: commit:7b53bdc24f696f67095fecb951765e9a95a051a9
+file:0d033bc84a92561db1da055a975e99b553f7458a: commit:2e31bc684806737dfa34710e5e641c4b3214f188
+file:3f0cd9e40f9858152d05ac7782c7b9958939411b: commit:cecb21d3b18b06291cb7bf31a53b7c9d3d5852db
+file:631a6734f86bb231bcaad43b6f39dca9f8c807c3: commit:c1b6cf3998b0033fba83002ee44b19979265e5fd
+file:70fe4cc0e4e2e0f27b49076439b623e247c49037: commit:2e31bc684806737dfa34710e5e641c4b3214f188
+file:78cd9803e2596f00b132a0b3aba9fa9dac54cfd3: commit:cecb21d3b18b06291cb7bf31a53b7c9d3d5852db
+file:808078b92170404a3d28022fd9524d9dc83dc6f7: commit:5da76e517454f82121ece433a597cf6f78ddf73c
+file:8a21924b14d4f7eddae96c6fc527f8c6d3a82785: commit:c1b6cf3998b0033fba83002ee44b19979265e5fd
+file:AGENTS.md: commit:e4c9d1d932bd74cde4567a13d17c16790afc631c
+file:ARCHITECTURE.md: commit:0d69b098a5b5ea023a053ac183fd62414f7cc0cd, commit:26723bb4771c239f5165fab65fa433624cba319f, commit:45df0f26a142dc012529d108ea1e4277a95aa5f3, commit:523d664cea56008af494979f5d53e76e211c9d86, commit:8726af73bda19b717e1f1cb8ee6ea5578ebc64ec, commit:a4f65b08a00993a1b8a18c15c6f13c0534142cdc
+file:Cargo.lock: commit:00fbfe7523a872cda57b22855295d0108cf2f9aa, commit:1ffa22e73f736089c2c1f6f42f0ddfcd644e0abd, commit:23a579b08da171ce7bb40627f20c5143d8d024cb, commit:5df217de6741e490608b875ad8ecfa07196748c3, commit:7ddecc7297de935a6d45c45454c8b0fce22bc5e3, commit:a21a044820e76826bb7791ac73892d6624641d30, commit:cccd6fcd37c8e7da08bf0a551101f738597f6fc6, commit:d4832a8ed83998b16341a27f16f10a015ef97d1a, commit:f6b7e97049297c0a17abd5da9235e71f15d9a763, commit:fe2b15baebd162e53cc6aa1054dc7be13b9f71de
+file:Cargo.toml: commit:00fbfe7523a872cda57b22855295d0108cf2f9aa, commit:7179726b42660dc404a209788979daca758bc57b
+file:DEV_PLAN.md: commit:a4f65b08a00993a1b8a18c15c6f13c0534142cdc, commit:c35c0ae092918bd7709fede4996f5584f64e51bf, commit:ec1b49fd6b4410e38579b31a5c6621f69688838a
+file:MIGRATION_INVENTORY.md: commit:1e3aeb87933234acb5dc73fbeb0d21c8a1a48c5b
+file:PLAN.md: commit:0d69b098a5b5ea023a053ac183fd62414f7cc0cd, commit:13550588561b1e919335055e47df103e595c68dd, commit:180c4923d07a0ae348024432487c4ad35e74c35d, commit:1e3aeb87933234acb5dc73fbeb0d21c8a1a48c5b, commit:2d1d4a49c78cd2f7e1c0ea7214056d8c70926d99, commit:3b278fff1d080d1397717c87761488cc59c6f4e7, commit:45df0f26a142dc012529d108ea1e4277a95aa5f3, commit:485db28c558702954de8adc78d1c1051937d1481, commit:4b4b82779fe649f0f29e721183bb6d79e26cac05, commit:523d664cea56008af494979f5d53e76e211c9d86, commit:6098b24132946044ca00863f09845989d9c951e7, commit:67a88e80f635e313ffff92329218895f00707e27, commit:7362f07d9584ea5a50c1920ea4f86bd13d02ea2d, commit:79d748170312d6435fb78e710eea3c6e25498b75, commit:80b493e8f648694ac5a579984217df14db11cfcc, commit:8726af73bda19b717e1f1cb8ee6ea5578ebc64ec, commit:8745c63188cda6894e8bbac5c26f7c2c0935ca25, commit:87fb80c78280238abed5c84e622506c16721d526, commit:94cb405ed1fbc68af037fe2cb4d1832bdf80a731, commit:a4f65b08a00993a1b8a18c15c6f13c0534142cdc, commit:b0f188b9a37e4b595d5a23460732cc64d0d76b81, commit:cccd6fcd37c8e7da08bf0a551101f738597f6fc6, commit:cfcde7f7eb8a0420e2fb1b9452ca41c843b7df3b, commit:ebc5ca465ac7d1c5c571c87ba1a43452548150c4, commit:fc8a2d8a725c3eb781a7357c32c84550237513c2, commit:fe2b15baebd162e53cc6aa1054dc7be13b9f71de
+file:README.md: commit:15a2eedd177045a1cb53da5242c1e17a24abb47a, commit:1e3aeb87933234acb5dc73fbeb0d21c8a1a48c5b, commit:45df0f26a142dc012529d108ea1e4277a95aa5f3, commit:8726af73bda19b717e1f1cb8ee6ea5578ebc64ec, commit:94cb405ed1fbc68af037fe2cb4d1832bdf80a731, commit:a4f65b08a00993a1b8a18c15c6f13c0534142cdc
+file:a519767928ed4edaf9923a43a96b97885cf3bad3: commit:5da76e517454f82121ece433a597cf6f78ddf73c
+file:adapters/sqlite/Cargo.lock: commit:510b4755759d08a947204fab52cdcb67c9a47eab
+file:adapters/sqlite/Cargo.toml: commit:510b4755759d08a947204fab52cdcb67c9a47eab
+file:adapters/sqlite/src/lib.rs: commit:1ffa22e73f736089c2c1f6f42f0ddfcd644e0abd, commit:510b4755759d08a947204fab52cdcb67c9a47eab, package:physis-kernel, package:physis-store, symbol:Relation, symbol:RelationType, symbol:RowSource, symbol:TemporalValidity}, symbol:adapters/sqlite/src/lib.rs::Cursor, symbol:adapters/sqlite/src/lib.rs::SqliteCursor, symbol:adapters/sqlite/src/lib.rs::SqliteSource;, symbol:adapters/sqlite/src/lib.rs::changed_since, symbol:adapters/sqlite/src/lib.rs::open, symbol:adapters/sqlite/src/lib.rs::relations, symbol:adapters/sqlite/src/lib.rs::rows_to_observations, symbol:adapters/sqlite/src/lib.rs::scan, symbol:adapters/sqlite/src/lib.rs::table_list, symbol:physis_kernel::Observation, symbol:physis_kernel::Relation, symbol:physis_kernel::RelationType, symbol:physis_kernel::TemporalValidity, symbol:physis_store::IndexedRow, symbol:physis_store::RowSource, symbol:physis_store::row_to_observation, symbol:row_to_observation}, symbol:std::path::Path
+file:adapters/sqlite/tests/roundtrip.rs: commit:1ffa22e73f736089c2c1f6f42f0ddfcd644e0abd, commit:510b4755759d08a947204fab52cdcb67c9a47eab, package:physis-kernel, package:physis-store, symbol:Cursor}, symbol:Relation}, symbol:RowSource}, symbol:SqliteCursor}, symbol:SqliteSource, symbol:adapters/sqlite/tests/roundtrip.rs::fk_db, symbol:adapters/sqlite/tests/roundtrip.rs::sqlite_changed_since_filters_by_watermark, symbol:adapters/sqlite/tests/roundtrip.rs::sqlite_fk_relations_emitted, symbol:adapters/sqlite/tests/roundtrip.rs::sqlite_missing_path_fails_closed, symbol:adapters/sqlite/tests/roundtrip.rs::sqlite_rows_round_trip_and_idempotent, symbol:adapters/sqlite/tests/roundtrip.rs::test, symbol:adapters/sqlite/tests/roundtrip.rs::tmpdb, symbol:physis_kernel::Relation, symbol:physis_kernel::RelationType, symbol:physis_sqlite_adapter::SqliteCursor, symbol:physis_sqlite_adapter::SqliteSource, symbol:physis_sqlite_adapter::rows_to_observations, symbol:physis_store::IndexedRow, symbol:physis_store::RowSource, symbol:std::io::Write
+file:apps/physis-cli/Cargo.toml: commit:00fbfe7523a872cda57b22855295d0108cf2f9aa, commit:5df217de6741e490608b875ad8ecfa07196748c3, commit:f6b7e97049297c0a17abd5da9235e71f15d9a763
+file:apps/physis-cli/src/main.rs: commit:00fbfe7523a872cda57b22855295d0108cf2f9aa, commit:3f1976a74effb943b0dde8f69b9537d76d98ce21, commit:432617b6bf8034d4418fd8241b80abab5a822a47, commit:5df217de6741e490608b875ad8ecfa07196748c3, commit:6f716abb324963e375538cdcd976fffb5623d6b0, commit:87fb80c78280238abed5c84e622506c16721d526, commit:f6b7e97049297c0a17abd5da9235e71f15d9a763, commit:fe2b15baebd162e53cc6aa1054dc7be13b9f71de, package:physis-search, symbol:Subcommand}, symbol:apps/physis-cli/src/main.rs::Cli, symbol:apps/physis-cli/src/main.rs::Cmd, symbol:apps/physis-cli/src/main.rs::EmbedInfo, symbol:apps/physis-cli/src/main.rs::TaskCmd, symbol:apps/physis-cli/src/main.rs::emit, symbol:apps/physis-cli/src/main.rs::main, symbol:apps/physis-cli/src/main.rs::mcp, symbol:apps/physis-cli/src/main.rs::reason_text, symbol:apps/physis-cli/src/main.rs::render_arch, symbol:apps/physis-cli/src/main.rs::render_compiled, symbol:apps/physis-cli/src/main.rs::render_diff, symbol:apps/physis-cli/src/main.rs::render_packet, symbol:clap::Parser, symbol:clap::Subcommand, symbol:physis_search::Reason, symbol:std::io::Read, symbol:std::path::PathBuf
+file:apps/physis-cli/src/mcp.rs: commit:00fbfe7523a872cda57b22855295d0108cf2f9aa, commit:87fb80c78280238abed5c84e622506c16721d526, symbol:apps/physis-cli/src/mcp.rs::serve
+file:apps/physis-cli/tests/snapshot.rs: symbol:apps/physis-cli/tests/snapshot.rs::cli_agent_dispatches_module_tool, symbol:apps/physis-cli/tests/snapshot.rs::cli_modules_lists_quarry_links, symbol:apps/physis-cli/tests/snapshot.rs::test
+file:apps/physis-hud/Cargo.toml: commit:7f1d05a3917e8fc30a962eb6d2989311700f1950
+file:apps/physis-hud/src/app.rs: commit:7adb87a3e8eb4fa95904452ba51323f406d760c7, package:physis-kernel, package:physis-runtime, package:physis-search, symbol:anyhow::Result, symbol:apps/physis-hud/src/app.rs::Cli, symbol:apps/physis-hud/src/app.rs::Hud, symbol:apps/physis-hud/src/app.rs::bar, symbol:apps/physis-hud/src/app.rs::collect_invariant_report_lists_defined_invariant_files, symbol:apps/physis-hud/src/app.rs::header, symbol:apps/physis-hud/src/app.rs::hud_tests, symbol:apps/physis-hud/src/app.rs::load, symbol:apps/physis-hud/src/app.rs::magic_paragraph, symbol:apps/physis-hud/src/app.rs::module_switch_survives_focus, symbol:apps/physis-hud/src/app.rs::render, symbol:apps/physis-hud/src/app.rs::run, symbol:apps/physis-hud/src/app.rs::snapshot, symbol:apps/physis-hud/src/app.rs::stage_edit_rejects_garbage_without_mutation, symbol:apps/physis-hud/src/app.rs::stage_edit_sets_and_marks_unsaved, symbol:apps/physis-hud/src/app.rs::test, symbol:apps/physis-hud/src/app.rs::tests, symbol:clap::Parser, symbol:crate::focus, symbol:crate::lens, symbol:crate::notebook, symbol:crate::textbox, symbol:crate::views, symbol:crossterm::ExecutableCommand, symbol:crossterm::event, symbol:crossterm::event::Event, symbol:crossterm::terminal::EnterAlternateScreen, symbol:crossterm::terminal::LeaveAlternateScreen, symbol:crossterm::terminal::disable_raw_mode, symbol:crossterm::terminal::enable_raw_mode, symbol:physis_kernel::InvariantReport, symbol:physis_runtime::Runtime, symbol:physis_search::Reason, symbol:ratatui::Frame, symbol:ratatui::Terminal, symbol:ratatui::backend::CrosstermBackend, symbol:ratatui::layout::Rect, symbol:ratatui::style::Color, symbol:ratatui::style::Modifier, symbol:ratatui::style::Style, symbol:ratatui::text::Line, symbol:ratatui::text::Span, symbol:ratatui::widgets::Block, symbol:ratatui::widgets::Borders, symbol:ratatui::widgets::Paragraph, symbol:std::path::PathBuf, symbol:std::time::Duration, symbol:super::collect_invariant_report, symbol:super::stage_cfg_edit
+file:apps/physis-hud/src/event.rs: commit:7adb87a3e8eb4fa95904452ba51323f406d760c7, symbol:apps/physis-hud/src/event.rs::handle_key, symbol:crate::app::Hud, symbol:crate::app::agent_launch, symbol:crate::app::agent_preview, symbol:crate::app::stage_cfg_edit, symbol:crate::textbox, symbol:crossterm::event::KeyCode, symbol:crossterm::event::KeyEvent
+file:apps/physis-hud/src/focus.rs: commit:53604114ea8e11ab6f384d37761dc055f4d97275, package:physis-kernel, symbol:apps/physis-hud/src/focus.rs::FocusState, symbol:apps/physis-hud/src/focus.rs::Lens, symbol:apps/physis-hud/src/focus.rs::back, symbol:apps/physis-hud/src/focus.rs::back_returns_previous_focus, symbol:apps/physis-hud/src/focus.rs::clear, symbol:apps/physis-hud/src/focus.rs::clear_keeps_trail_for_back, symbol:apps/physis-hud/src/focus.rs::cycle_lens, symbol:apps/physis-hud/src/focus.rs::focus_survives_lens_switch, symbol:apps/physis-hud/src/focus.rs::id, symbol:apps/physis-hud/src/focus.rs::label, symbol:apps/physis-hud/src/focus.rs::lens_cycle_is_total, symbol:apps/physis-hud/src/focus.rs::next, symbol:apps/physis-hud/src/focus.rs::set, symbol:apps/physis-hud/src/focus.rs::set_same_focus_twice_does_not_grow_trail, symbol:apps/physis-hud/src/focus.rs::test, symbol:apps/physis-hud/src/focus.rs::tests, symbol:apps/physis-hud/src/focus.rs::trail_len, symbol:physis_kernel::EntityId, symbol:super::*

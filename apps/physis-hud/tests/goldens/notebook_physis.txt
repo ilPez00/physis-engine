@@ -1,0 +1,30 @@
+◈ physis-next — notebook ask
+
+QUERY: physis
+BUDGET: 20/800 tokens (truncated=false)
+
+Answer the question using ONLY the numbered graph entries below. Cite entries as [n] where n is the entry number. If the entries do not contain the answer, say exactly: "The graph does not cover that yet."
+
+QUESTION: physis
+
+GRAPH ENTRIES:
+[1] (node commit:00fbfe7523a872cda57b22855295d0108cf2f9aa 
+[2] (node commit:1e3aeb87933234acb5dc73fbeb0d21c8a1a48c5b 
+[3] (node commit:23a579b08da171ce7bb40627f20c5143d8d024cb 
+[4] (node commit:25fc198eaaf549d97acdab8a9997ede591bce5b4 
+[5] (node commit:29586442888809b81d3698382600e7ab68030614 
+[6] (node commit:35211915a5cf717d725e04e5f1e260af7c0791ec 
+[7] (node commit:3cce111906ef870655091a6024fc28f3fd3f4ff6 
+[8] (node commit:5df217de6741e490608b875ad8ecfa07196748c3 
+[9] (node commit:638a55d0efe6f82fcadf4defa31a9e41c1dd4854 
+[10] (node commit:6f716abb324963e375538cdcd976fffb5623d6b0 
+[11] (node commit:7362f07d9584ea5a50c1920ea4f86bd13d02ea2d 
+[12] (node commit:85da7ae72b3d2b023cd27a52798e45421063a39c 
+[13] (node commit:87fb80c78280238abed5c84e622506c16721d526 
+[14] (node commit:91786981e54c358654b8f6f0e8dccc037d53f362 
+[15] (node commit:a21a044820e76826bb7791ac73892d6624641d30 
+[16] (node commit:e4c9d1d932bd74cde4567a13d17c16790afc631c 
+[17] (node commit:f6b7e97049297c0a17abd5da9235e71f15d9a763 
+[18] (node commit:fcbc369a1235ec6cec52402148ce3aaf23fab90c 
+[19] (node commit:fe2b15baebd162e53cc6aa1054dc7be13b9f71de 
+[20] (node dep:physis-agent 

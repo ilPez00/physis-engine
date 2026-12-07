@@ -1,0 +1,23 @@
+{
+  "input": {
+    "sessions": [
+      {
+        "activity": "run",
+        "day": 1,
+        "load": 5.0,
+        "recovery": 2.0
+      }
+    ],
+    "window": 7
+  },
+  "output": {
+    "drift": 0.0,
+    "sessions": [
+      {
+        "activity": "run",
+        "day": 1,
+        "status": "effort"
+      }
+    ]
+  }
+}

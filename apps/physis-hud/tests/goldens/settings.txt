@@ -1,0 +1,30 @@
+◈ physis-next — settings
+
+CONFIG  ./.physis/config.json
+EXISTS  false
+  live edit: e (type value) · s (saves only changed keys) · r reload · d revert
+  env vars override file values
+
+KEY                KIND   VALUE          ENV VAR
+---                ----   -----          -------
+query_limit        Num 20             PHYSIS_CFG_QUERY_LIMIT
+ctx_budget         Num 800            PHYSIS_CFG_CTX_BUDGET
+diff_depth         Num 1              PHYSIS_CFG_DIFF_DEPTH
+history_limit      Num 10             PHYSIS_CFG_HISTORY_LIMIT
+embed_dim          Num 384            PHYSIS_CFG_EMBED_DIM
+
+Intelligence
+---                ----   -----          --- [allowed]
+sys1_backend       Str deterministic  PHYSIS_CFG_SYS1_BACKEND [deterministic|embedding|causal]
+sys1_model         Str                PHYSIS_CFG_SYS1_MODEL
+sys1_device        Str cpu            PHYSIS_CFG_SYS1_DEVICE [cpu|cuda|auto]
+sys1_quant         Str int8           PHYSIS_CFG_SYS1_QUANT [int8|q4|f32]
+sys1_accept        Float 0.9            PHYSIS_CFG_SYS1_ACCEPT
+sys1_escalate      Float 0.6            PHYSIS_CFG_SYS1_ESCALATE
+lang_backend       Str deterministic  PHYSIS_CFG_LANG_BACKEND [deterministic|tiny|large|remote]
+escalation         Bool true           PHYSIS_CFG_ESCALATION
+escalation_remote  Bool false          PHYSIS_CFG_ESCALATION_REMOTE
+model_path         Str                PHYSIS_CFG_MODEL_PATH
+sys1_trace_log     Bool false          PHYSIS_CFG_SYS1_TRACE_LOG
+
+MODULES  30 registered

@@ -1,0 +1,497 @@
+{
+  "kind": "italian",
+  "domains": [
+    {
+      "name": "Allenamento Fisico",
+      "category": "Salute",
+      "domain": "HEAL",
+      "mode": "MOTION",
+      "axis_kind": "italian",
+      "axis_name": "self",
+      "unit": "sessioni",
+      "hints": [
+        "allenamento",
+        "palestra",
+        "esercizio fisico",
+        "pesi",
+        "forza muscolare",
+        "fitness",
+        "ginnastica",
+        "allenarsi"
+      ]
+    },
+    {
+      "name": "Riposo e Recupero",
+      "category": "Salute",
+      "domain": "HEAL",
+      "mode": "REST",
+      "axis_kind": "italian",
+      "axis_name": "self",
+      "unit": "ore",
+      "hints": [
+        "riposo",
+        "dormire",
+        "sonno",
+        "pisolino",
+        "recupero energie",
+        "rilassarsi",
+        "pausa rigenerante",
+        "siesta",
+        "riposare"
+      ]
+    },
+    {
+      "name": "Camminata Salutare",
+      "category": "Salute",
+      "domain": "HEAL",
+      "mode": "MOTION",
+      "axis_kind": "italian",
+      "axis_name": "self",
+      "unit": "passeggiate",
+      "hints": [
+        "passeggiata",
+        "camminata",
+        "aria aperta",
+        "movimento leggero",
+        "due passi",
+        "camminare per stare bene"
+      ]
+    },
+    {
+      "name": "Cura e Terapia",
+      "category": "Salute",
+      "domain": "HEAL",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "self",
+      "unit": "visite",
+      "hints": [
+        "cura",
+        "terapia",
+        "medicazione",
+        "visita medica",
+        "trattamento",
+        "guarigione",
+        "fisioterapia"
+      ]
+    },
+    {
+      "name": "Alimentazione Sana",
+      "category": "Salute",
+      "domain": "HEAL",
+      "mode": "MAINTAIN",
+      "axis_kind": "italian",
+      "axis_name": "self",
+      "unit": "pasti",
+      "hints": [
+        "alimentazione sana",
+        "dieta equilibrata",
+        "pasto nutriente",
+        "proteine",
+        "cibo salutare",
+        "mangiare bene",
+        "nutrirsi per la forza"
+      ]
+    },
+    {
+      "name": "Manutenzione Industriale",
+      "category": "Officina",
+      "domain": "HEAL",
+      "mode": "MAINTAIN",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "interventi",
+      "hints": [
+        "manutenzione",
+        "riparazione",
+        "sostituzione componenti",
+        "intervento tecnico",
+        "officina",
+        "cuscinetto",
+        "guarnizione",
+        "attrezzi",
+        "smontare",
+        "rimontare",
+        "ricambi"
+      ]
+    },
+    {
+      "name": "Impiantistica",
+      "category": "Officina",
+      "domain": "CONSTRUCT",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "impianti",
+      "hints": [
+        "impianto idraulico",
+        "impianto elettrico",
+        "tubazioni",
+        "quadro elettrico",
+        "cablaggio",
+        "idraulico",
+        "elettricista",
+        "perdita d'acqua",
+        "rubinetto"
+      ]
+    },
+    {
+      "name": "Organizzazione Spazi",
+      "category": "Ordine",
+      "domain": "CONSTRUCT",
+      "mode": "MAINTAIN",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "spazi",
+      "hints": [
+        "organizzare",
+        "riordinare",
+        "sistemare",
+        "archiviare",
+        "cartelle",
+        "scaffali",
+        "mettere in ordine",
+        "catalogare"
+      ]
+    },
+    {
+      "name": "Montaggio e Installazione",
+      "category": "Officina",
+      "domain": "CONSTRUCT",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "montaggi",
+      "hints": [
+        "montaggio",
+        "installazione",
+        "assemblare",
+        "sollevare",
+        "gru",
+        "carico pesante",
+        "trave",
+        "ponteggio"
+      ]
+    },
+    {
+      "name": "Trasferta e Sopralluogo",
+      "category": "Cantiere",
+      "domain": "CONSTRUCT",
+      "mode": "MOTION",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "trasferte",
+      "hints": [
+        "trasferta",
+        "logistica",
+        "spostamento",
+        "cantiere",
+        "sopralluogo",
+        "consegna in loco",
+        "escursione attrezzata"
+      ]
+    },
+    {
+      "name": "Fermo Impianto",
+      "category": "Officina",
+      "domain": "CONSTRUCT",
+      "mode": "REST",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "fermi",
+      "hints": [
+        "fermo impianto",
+        "spegnimento",
+        "messa a riposo",
+        "chiusura stagionale",
+        "macchina spenta",
+        "finestra di manutenzione"
+      ]
+    },
+    {
+      "name": "Produzione Officina",
+      "category": "Produzione",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "pezzi",
+      "hints": [
+        "produzione",
+        "lavorazione",
+        "tornitura",
+        "fresatura",
+        "saldatura",
+        "linea di produzione",
+        "ciclo produttivo",
+        "pezzi prodotti",
+        "turno di produzione"
+      ]
+    },
+    {
+      "name": "Amministrazione e Contabilit\u00e0",
+      "category": "Ufficio",
+      "domain": "FABRICATE",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "impiegato",
+      "unit": "pratiche",
+      "hints": [
+        "fattura",
+        "fatturazione",
+        "contabilit\u00e0",
+        "bilancio",
+        "pagamento",
+        "busta paga",
+        "amministrazione",
+        "partita iva",
+        "scadenze fiscali",
+        "investimenti",
+        "portafoglio titoli"
+      ]
+    },
+    {
+      "name": "Creazione Artigianale",
+      "category": "Creazione",
+      "domain": "FABRICATE",
+      "mode": "CREATE",
+      "axis_kind": "italian",
+      "axis_name": "artigiano",
+      "unit": "opere",
+      "hints": [
+        "cucinare",
+        "ricetta",
+        "creare",
+        "artigianato",
+        "dipingere",
+        "scrivere un testo",
+        "comporre",
+        "fatto a mano",
+        "impastare"
+      ]
+    },
+    {
+      "name": "Attesa di Produzione",
+      "category": "Produzione",
+      "domain": "FABRICATE",
+      "mode": "REST",
+      "axis_kind": "italian",
+      "axis_name": "operatore",
+      "unit": "attese",
+      "hints": [
+        "produzione ferma",
+        "linea ferma",
+        "attesa materiale",
+        "lievitazione",
+        "asciugatura",
+        "essiccazione",
+        "stagionatura"
+      ]
+    },
+    {
+      "name": "Apprendistato di Mestiere",
+      "category": "Formazione",
+      "domain": "FABRICATE",
+      "mode": "COGNITION",
+      "axis_kind": "italian",
+      "axis_name": "apprendista",
+      "unit": "lezioni",
+      "hints": [
+        "apprendistato",
+        "imparare il mestiere",
+        "bottega",
+        "tirocinio",
+        "scuola professionale",
+        "corso di cucina"
+      ]
+    },
+    {
+      "name": "Riunioni di Lavoro",
+      "category": "Collaborazione",
+      "domain": "BOND",
+      "mode": "COGNITION",
+      "axis_kind": "italian",
+      "axis_name": "collega",
+      "unit": "riunioni",
+      "hints": [
+        "riunione",
+        "meeting",
+        "coordinamento",
+        "collaborazione",
+        "lavoro di squadra",
+        "comitato",
+        "verbale",
+        "ordine del giorno",
+        "confronto tra reparti",
+        "allineamento"
+      ]
+    },
+    {
+      "name": "Affiancamento e Mentoring",
+      "category": "Collaborazione",
+      "domain": "BOND",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "mentore",
+      "unit": "sessioni",
+      "hints": [
+        "mentore",
+        "affiancamento",
+        "insegnare a un collega",
+        "formazione interna",
+        "tutoraggio",
+        "trasferire esperienza",
+        "seguire un giovane"
+      ]
+    },
+    {
+      "name": "Socialit\u00e0 e Amicizia",
+      "category": "Relazioni",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "italian",
+      "axis_name": "amico",
+      "unit": "incontri",
+      "hints": [
+        "cena con amici",
+        "aperitivo",
+        "incontrarsi",
+        "telefonare a un amico",
+        "compagnia",
+        "convivialit\u00e0",
+        "vedersi",
+        "chiacchierata"
+      ]
+    },
+    {
+      "name": "Tempo in Famiglia",
+      "category": "Relazioni",
+      "domain": "BOND",
+      "mode": "REST",
+      "axis_kind": "italian",
+      "axis_name": "famiglia",
+      "unit": "momenti",
+      "hints": [
+        "famiglia",
+        "figli",
+        "tempo insieme",
+        "giocare con i bambini",
+        "momento familiare",
+        "accudire"
+      ]
+    },
+    {
+      "name": "Networking Professionale",
+      "category": "Relazioni",
+      "domain": "BOND",
+      "mode": "MOTION",
+      "axis_kind": "italian",
+      "axis_name": "professionista",
+      "unit": "eventi",
+      "hints": [
+        "networking",
+        "conferenza",
+        "fiera",
+        "conoscere persone",
+        "contatti professionali",
+        "biglietti da visita",
+        "evento di settore"
+      ]
+    },
+    {
+      "name": "Analisi e Reportistica",
+      "category": "Analisi",
+      "domain": "STUDY",
+      "mode": "COMMUNICATION",
+      "axis_kind": "italian",
+      "axis_name": "analista",
+      "unit": "report",
+      "hints": [
+        "analisi",
+        "analizzare i dati",
+        "report",
+        "indagine",
+        "statistiche",
+        "studio di fattibilit\u00e0",
+        "dati di produzione",
+        "reportistica"
+      ]
+    },
+    {
+      "name": "Pianificazione Strategica",
+      "category": "Analisi",
+      "domain": "CONSTRUCT",
+      "mode": "COGNITION",
+      "axis_kind": "italian",
+      "axis_name": "analista",
+      "unit": "piani",
+      "hints": [
+        "pianificazione",
+        "strategia",
+        "roadmap",
+        "obiettivi",
+        "programmazione",
+        "milestone",
+        "piano di progetto",
+        "cronoprogramma"
+      ]
+    },
+    {
+      "name": "Studio e Formazione",
+      "category": "Formazione",
+      "domain": "STUDY",
+      "mode": "COGNITION",
+      "axis_kind": "italian",
+      "axis_name": "studente",
+      "unit": "ore",
+      "hints": [
+        "studiare",
+        "corso",
+        "lezione",
+        "esame",
+        "imparare",
+        "universit\u00e0",
+        "formazione",
+        "vocaboli",
+        "grammatica",
+        "corso serale",
+        "in aula"
+      ]
+    },
+    {
+      "name": "Viaggio ed Esplorazione",
+      "category": "Scoperta",
+      "domain": "HEAL",
+      "mode": "MOTION",
+      "axis_kind": "italian",
+      "axis_name": "esploratore",
+      "unit": "viaggi",
+      "hints": [
+        "viaggio",
+        "esplorare",
+        "museo",
+        "visita guidata",
+        "scoperta",
+        "itinerario",
+        "viaggiare all'estero"
+      ]
+    },
+    {
+      "name": "Riflessione e Incubazione",
+      "category": "Scoperta",
+      "domain": "STUDY",
+      "mode": "REST",
+      "axis_kind": "italian",
+      "axis_name": "pensatore",
+      "unit": "pause",
+      "hints": [
+        "riflettere",
+        "meditare sul problema",
+        "dormirci sopra",
+        "pausa di riflessione",
+        "lasciar decantare le idee",
+        "pensarci su"
+      ]
+    }
+  ]
+}

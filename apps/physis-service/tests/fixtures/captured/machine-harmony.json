@@ -1,0 +1,17 @@
+{
+  "input": {
+    "motif_len": 4,
+    "notes": [
+      60,
+      64,
+      67
+    ]
+  },
+  "output": {
+    "intervals": [
+      4,
+      3
+    ],
+    "motifs": []
+  }
+}

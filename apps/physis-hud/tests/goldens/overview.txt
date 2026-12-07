@@ -1,0 +1,63 @@
+◈ physis-next — snapshot
+
+obs=5000 entities=2276 relations=4285 rev=uncommitted
+
+SOURCES
+cargo    █░░░░░░░░░░░░░░░░░░░░░░░
+fs       ████░░░░░░░░░░░░░░░░░░░░
+git      █░░░░░░░░░░░░░░░░░░░░░░░
+harness  ░░░░░░░░░░░░░░░░░░░░░░░░
+mcp      ░░░░░░░░░░░░░░░░░░░░░░░░
+rust     ██████████████████░░░░░░
+scan     ░░░░░░░░░░░░░░░░░░░░░░░░
+
+SEARCH
+what depends on Observation?
+- 11.21 file:docs/DEMO.md
+- 11.18 file:AGENTS.md
+- 10.53 file:README.md
+- 10.31 file:tests/bootstrap/mod.rs
+- 10.10 file:crates/physis-query/src/engine.rs
+- 10.08 file:docs/quarry/physis-pro/packets/PH-021-promote-structural-machines.md
+- 9.89 file:crates/physis-kernel/src/observation.rs
+- 9.58 file:docs/quarry/physis-pro/research/E81_INGESTION_AND_STATIC_RULES.md
+- 9.28 file:apps/physis-hud/tests/goldens/graph.txt
+- 9.12 file:docs/plans/2026-09-28-impossible-computer-hud-modules-plan.md
+
+MODULES
+- [adapter:hermes] hermes (harness) — Available
+- [adapter:jev-review] jev-review (harness) — Degraded
+- [adapter:opencode] opencode (harness) — Available
+- [physis-agent] Physis Agent — Experimental
+- [physis-applications] physis-applications — Experimental
+- [physis-cli] Physis CLI — Available
+- [physis-config] Physis Config — Available
+- [physis-connectors] physis-connectors — Experimental
+- [physis-delta] Physis Delta — Available
+- [physis-discover] Physis Discover — Experimental
+- [physis-embeddings] physis-embeddings — Research
+- [physis-fleet] physis-fleet — Experimental
+- [physis-hud] Physis HUD — Experimental
+- [physis-kernel] Physis Kernel — Available
+- [physis-machines] physis-machines — Research
+- [physis-mcp] Physis MCP — Experimental
+- [physis-projection] Physis Projection — Available
+- [physis-query] Physis Query — Available
+- [physis-reasoning] Physis Reasoning — Available
+- [physis-registry] Physis Registry — Available
+- [physis-runtime] Physis Runtime — Available
+- [physis-search] Physis Search — Available
+- [physis-store] Physis Store — Available
+- [physis-task] Physis Task — Experimental
+- [physis-wiki] physis-wiki — Experimental
+- [physis-world] Physis World — Available
+
+RECENT
+- [rust] rel|IMPORTS_CRATE|apps/physis-hud/src/app.rs|physis-search
+- [rust] rel|IMPORTS_CRATE|apps/physis-hud/src/app.rs|physis-runtime
+- [rust] rel|IMPORTS_CRATE|apps/physis-hud/src/app.rs|physis-kernel
+- [rust] rel|CHANGED_IN|tests/invariants/hud_cwd.rs|7adb87a3e8eb4fa95904452ba51323f406d760c7
+- [rust] rel|CHANGED_IN|apps/physis-hud/tests/goldens/setup.txt|7adb87a3e8eb4fa95904452ba51323f406d760c7
+- [rust] rel|CHANGED_IN|apps/physis-hud/tests/goldens/settings.txt|7adb87a3e8eb4fa95904452ba51323f406d760c7
+- [rust] rel|CHANGED_IN|apps/physis-hud/tests/goldens/overview.txt|7adb87a3e8eb4fa95904452ba51323f406d760c7
+- [rust] rel|CHANGED_IN|apps/physis-hud/tests/goldens/notebook_physis.txt|7adb87a3e8eb4fa95904452ba51323f406d760c7

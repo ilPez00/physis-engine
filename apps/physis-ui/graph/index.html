@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — Graph</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2322D3EE%27/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Fira+Sans:wght@400;600&display=swap" rel="stylesheet">
+<script src="/ui/shared/nav.js" defer></script>
+<style>
+  :root{--bg:#020617;--surface:#0F172A;--border:#334155;--fg:#F8FAFC;--muted:#94A3B8;--accent:#22D3EE;--ok:#22D3EE;--warn:#F59E0B;--urgent:#F43F5E;--violet:#A78BFA;--font-sans:"Fira Sans",system-ui;--font-mono:"Fira Code",monospace;--radius:6px}
+  *{box-sizing:border-box}html,body{height:100%}body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font-sans);display:flex;flex-direction:column}
+  header{display:flex;gap:8px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+  h1{font-family:var(--font-mono);font-size:.95rem;color:var(--accent);margin:0}
+  input,select,button,textarea{font-family:var(--font-mono);background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:var(--radius);padding:6px 8px;min-height:32px;font-size:.74rem}
+  button{background:var(--accent);color:var(--bg);border:none;font-weight:600;cursor:pointer}
+  button.ghost{background:var(--surface);color:var(--fg);border:1px solid var(--border)}
+  .muted{color:var(--muted);font-size:.7rem}.mono{font-family:var(--font-mono)}
+  #status{font-family:var(--font-mono);font-size:.68rem;color:var(--muted);padding:0 14px;min-height:1.2em}#status.err{color:var(--urgent)}
+  main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
+  #canvasWrap{position:relative;min-height:0;border-right:1px solid var(--border)}
+  canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+  aside{padding:10px 12px;overflow:auto;font-size:.78rem}
+  h2{font-size:.65rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);margin:14px 0 5px}
+  label{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:.7rem;margin:2px 0}
+  .chip{font-family:var(--font-mono);font-size:.62rem;border:1px solid var(--border);border-radius:999px;padding:1px 7px;color:var(--muted)}
+  .chip.bad{color:var(--urgent);border-color:var(--urgent)}
+  .gapitem{display:flex;gap:6px;align-items:center;font-family:var(--font-mono);font-size:.66rem;border-bottom:1px dashed var(--border);padding:3px 0}
+  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+  #tip{position:absolute;display:none;background:#1E293B;border:1px solid #334155;border-radius:6px;padding:5px 7px;font-family:var(--font-mono);font-size:.68rem;pointer-events:none;z-index:5;max-width:280px}
+  #legend{position:absolute;left:10px;bottom:10px;display:flex;gap:10px;font-family:var(--font-mono);font-size:.62rem;color:var(--muted);background:rgba(2,6,23,.8);border:1px solid var(--border);border-radius:6px;padding:4px 8px}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+</style>
+</head>
+<body>
+<label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label><button onclick="load()">Reconnect</button>
+<header>
+  <h1>PHYSIS // GRAPH</h1>
+  <span class="muted">editable knowledge graph — click a node, edit fields, assert links</span>
+  <div style="flex:1"></div>
+  <input id="search" placeholder="find node (name/city/id)" style="width:200px" oninput="draw()">
+  <button class="ghost" onclick="load()" data-tip="Reload nodes/edges from the log">Refresh</button>
+</header>
+<div id="status" role="status">not connected</div>
+<main>
+  <div id="canvasWrap">
+    <canvas id="cv" aria-label="Knowledge graph canvas"></canvas>
+    <div id="tip" role="tooltip"></div>
+    <div id="legend">
+      <span><span class="dot" style="background:#A78BFA"></span>rep</span>
+      <span><span class="dot" style="background:#22D3EE"></span>store</span>
+      <span><span class="dot" style="background:#F59E0B"></span>sku</span>
+      <span><span class="dot" style="background:#F8FAFC"></span>employee</span>
+      <span><span class="dot" style="background:#FACC15"></span>asserted link</span>
+    </div>
+  </div>
+  <aside>
+    <h2>Filters</h2>
+    <div class="row" id="filters">
+      <label><input type="checkbox" data-kind="rep" checked> reps</label>
+      <label><input type="checkbox" data-kind="store" checked> stores</label>
+      <label><input type="checkbox" data-kind="sku" checked> skus</label>
+      <label><input type="checkbox" data-kind="employee" checked> staff</label>
+    </div>
+    <h2>Open gaps — fill them here</h2>
+    <div id="gapList" class="muted">none</div>
+    <h2>Selected node</h2>
+    <div id="nodePanel" class="muted">click a node in the graph</div>
+    <h2>Provenance — what is true, and when</h2>
+    <div class="row">
+      <button class="ghost" onclick="showProvenance()" data-tip="physis.subject: rows for this id plus amendments, superseded markers">Show chain</button>
+      <span class="muted" id="provNote"></span>
+    </div>
+    <div id="provList" class="muted"></div>
+    <h2>Impact chain</h2>
+    <div class="row">
+      <button class="ghost" onclick="showImpact()" data-tip="physis.impact: BFS downstream of the selected node">Show impact</button>
+      <span class="muted" id="impactNote"></span>
+    </div>
+    <div id="impactList" class="muted"></div>
+    <h2>Assert a link</h2>
+    <div class="row">
+      <input id="linkFrom" placeholder="from id" style="width:100%">
+      <input id="linkTo" placeholder="to id" style="width:100%">
+      <input id="linkLabel" placeholder="label (supplies, serves…)" style="width:100%">
+      <button class="ghost" onclick="assertLink()" data-tip="Record link:<ts> — drawn dashed, not a folded relation">Assert</button>
+    </div>
+    <h2>Promotion proposals — vocabulary from usage</h2>
+    <div id="proposals" class="muted">none</div>
+    <h2>Asserted links — promote to vocabulary</h2>
+    <div id="linkList" class="muted">none</div>
+    <h2>Legend semantics</h2>
+    <div class="muted">Solid edges are derived from observations (rep→store, store→sku, store→staff). Dashed yellow edges are user-asserted links recorded as their own rows; they never masquerade as typed relations.</div>
+  </aside>
+</main>
+<script>
+const state = { nodes: [], edges: [], links: [], selected: null, pan: {x: 0, y: 0}, zoom: 1, drag: null };
+window.physisGraph = state;
+const KCOLOR = { rep: '#A78BFA', store: '#22D3EE', sku: '#F59E0B', employee: '#F8FAFC', link: '#FACC15' };
+const base = () => (location.origin && location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8911') + '/mcp';
+async function rpc(name, args) {
+  const headers = { 'Content-Type': 'application/json' }, token = document.getElementById('token').value.trim(), id = Math.random();
+  if (token) headers.Authorization = 'Bearer ' + token;
+  let r;
+  try { r = await fetch(base(), { method:'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc:'2.0', id, method:'tools/call', params:{ name, arguments:args } }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  if (!j.result?.structuredContent) throw new Error('Engine returned no structured receipt.');
+  return j.result.structuredContent;
+}
+window.addEventListener('unhandledrejection', e => setStatus('error: ' + (e.reason?.message || e.reason), true));
+async function changes(extra) { const sc = await rpc('physis.changes', Object.assign({ since_seq:0, limit:5000, include_bodies:true, body_cap:4096, include_props:true, clearance:'internal' }, extra));
+  if (sc.error) throw new Error(sc.error); return sc; }
+const tok=b=>{const o={};for(const t of String(b||'').split(/\s+/)){const i=t.indexOf('=');if(i>0)o[t.slice(0,i)]=t.slice(i+1);}return o;};
+const num=v=>(v===undefined||v==='none'||v===null||v==='')?null:Number(v);
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const jsArg = value => esc(JSON.stringify(value));
+function setStatus(t,err){const el=document.getElementById('status');el.textContent=t;el.className=err?'err':'';}
+
+async function load(){
+  try{
+    const d = await changes({ source:'distribution' });
+    const m = await changes({ source:'mcp' });
+    const rows = d.changes||[], mcp = m.changes||[];
+    const nodes = new Map(), edges = [];
+    const add = (id, kind, label, extra) => { if (!nodes.has(id)) nodes.set(id, Object.assign({ id, kind, label, x:0, y:0 }, extra||{})); };
+    const reps = rows.filter(r => r.subject.startsWith('rep:'));
+    const stores = rows.filter(r => r.subject.startsWith('store:'));
+    const skus = rows.filter(r => r.subject.startsWith('sku:'));
+    for (const r of reps) add(r.subject, 'rep', (tok(r.body).name||r.subject).replace(/_/g,' '));
+    for (const r of stores) {
+      const p = Object.assign(tok(r.body), r.props||{});
+      add(r.subject, 'store', (p.name||r.subject).replace(/_/g,' '), { city:(p.city||'').replace(/_/g,' '), seq:r.seq,
+        sales:num(p.sales_90d), potential:num(p.potential_90d), visit:num(p.last_visit_days), led:num(p.outdoor_led_pct),
+        rep:p.rep && p.rep !== 'none' ? p.rep : null });
+      if (p.rep && p.rep !== 'none') edges.push([ 'rep:' + p.rep, r.subject, false ]);
+    }
+    for (const r of skus) { const p = Object.assign(tok(r.body), r.props||{}); add(r.subject, 'sku', p.name||r.subject, { price:num(p.price_eur), disc:num(p.discount_pct) }); }
+    for (const r of rows.filter(x=>x.subject.startsWith('employee:'))) { const p = Object.assign(tok(r.body), r.props||{}); if (p.store) { add(r.subject, 'employee', (p.name||r.subject).replace(/_/g,' '), { role:p.role, skills:p.skills, hours:num(p.hours_week), store:p.store }); edges.push([ r.subject, p.store, false ]); } }
+    for (const r of rows.filter(x=>x.subject.startsWith('store-sku:'))) { const p = Object.assign(tok(r.body), r.props||{}); if (p.store && p.sku) edges.push([ p.store, 'sku:' + p.sku, false ]); }
+    const links = [];
+    for (const r of mcp.filter(x=>x.subject.startsWith('link:'))) { const p = Object.assign(tok(r.body), r.props||{}); if (p.from && p.to) { links.push({ seq:r.seq, from:p.from, to:p.to, label:p.label||'associated', quote: r.quote || '' }); edges.push([ p.from, p.to, true ]); } }
+    // corrections change values (typed sets)
+    for (const c of mcp.filter(r=>r.props?.kind==='correction')) { const n = nodes.get(c.props.ref); if (!n) continue;
+      for (const [k,v] of Object.entries(c.props)) { if (!k.startsWith('set:')) continue; const f = k.slice(4);
+        if (f==='sales_90d') n.sales = num(v); else if (f==='potential_90d') n.potential = num(v);
+        else if (f==='last_visit_days') n.visit = num(v); else if (f==='outdoor_led_pct') n.led = num(v);
+        else if (f==='rep') { n.rep = v==='none'?null:v; edges.push([ 'rep:'+v, n.id, false ]); }
+        else if (f==='price_eur') n.price = num(v); else if (f==='discount_pct') n.disc = num(v);
+        else if (f==='role') n.role = v; else if (f==='skills') n.skills = v; else if (f==='hours_week') n.hours = num(v);
+        else if (f==='name') n.label = String(v).replace(/_/g,' ');
+      } }
+    state.nodes = [...nodes.values()]; state.edges = edges; state.links = links;
+    layout();
+    renderGaps();
+    renderLinks();
+    renderProposals();
+    draw();
+    setStatus('connected · ' + state.nodes.length + ' nodes · ' + edges.filter(e=>!e[2]).length + ' derived edges · ' + links.length + ' asserted links');
+  }catch(e){ setStatus('error: '+e.message,true); }
+}
+function layout(){
+  const groups = { rep: [], store: [], sku: [], employee: [] };
+  for (const n of state.nodes) (groups[n.kind] = groups[n.kind] || []).push(n);
+  const W = 900, H = 640, cx = W/2, cy = H/2;
+  const ring = { rep: 70, store: 210, employee: 300, sku: 380 };
+  for (const [kind, list] of Object.entries(groups)) {
+    list.forEach((n, i) => {
+      const a = (i / Math.max(1, list.length)) * Math.PI * 2 + (kind === 'rep' ? 0 : 0.35);
+      n.x = cx + Math.cos(a) * ring[kind];
+      n.y = cy + Math.sin(a) * ring[kind];
+    });
+  }
+}
+function visible(n){ const box = document.querySelector(`#filters input[data-kind="${n.kind}"]`); return !box || box.checked; }
+function draw(){
+  const cv = document.getElementById('cv'), wrap = cv.parentElement;
+  const dpr = window.devicePixelRatio || 1, w = wrap.clientWidth, h = wrap.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  g.fillStyle = '#020617'; g.fillRect(0,0,w,h);
+  g.save(); g.translate(state.pan.x, state.pan.y); g.scale(state.zoom, state.zoom);
+  const byId = new Map(state.nodes.map(n => [n.id, n]));
+  for (const [a,b,dashed] of state.edges) {
+    const na = byId.get(a), nb = byId.get(b); if (!na || !nb || !visible(na) || !visible(nb)) continue;
+    g.strokeStyle = dashed ? '#FACC15' : '#334155'; g.lineWidth = dashed ? 1.6 : 1;
+    if (dashed) g.setLineDash([4,3]);
+    g.beginPath(); g.moveTo(na.x, na.y); g.lineTo(nb.x, nb.y); g.stroke(); g.setLineDash([]);
+  }
+  const impact = new Set((window.physisGraph?.impact || []).map(x => x.id));
+  const q = (document.getElementById('search').value||'').toLowerCase();
+  for (const n of state.nodes) {
+    if (!visible(n)) continue;
+    const hit = q && (n.label + ' ' + n.id + ' ' + (n.city||'')).toLowerCase().includes(q);
+    g.beginPath(); g.arc(n.x, n.y, n.kind === 'store' ? 7 : n.kind === 'rep' ? 8 : 5, 0, Math.PI*2);
+    g.fillStyle = KCOLOR[n.kind] || '#94A3B8'; g.fill();
+    if (impact?.has(n.id)) { g.strokeStyle = '#22D3EE'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#22D3EE'; g.font='10px "Fira Code"'; g.fillText('impact', n.x + 10, n.y - 10); }
+    if (hit || state.selected === n.id) { g.strokeStyle = '#F8FAFC'; g.lineWidth = 2; g.stroke(); }
+    if (state.zoom > 1.1) { g.fillStyle = '#94A3B8'; g.font = '10px "Fira Code", monospace'; g.fillText(String(n.label).slice(0, 26), n.x + 9, n.y + 3); }
+  }
+  g.restore();
+}
+function pick(mx, my){
+  const w = document.getElementById('cv').parentElement.clientWidth;
+  const x = (mx - state.pan.x) / state.zoom, y = (my - state.pan.y) / state.zoom;
+  let best = null, bd = 12;
+  for (const n of state.nodes) { if (!visible(n)) continue; const d = Math.hypot(n.x - x, n.y - y); if (d < bd) { bd = d; best = n; } }
+  return best;
+}
+function nodeFields(n){
+  if (n.kind === 'store') return [['name','name',n.label],['rep','rep',n.rep||'none'],['sales','sales_90d',n.sales],['potential','potential_90d',n.potential],['visit d','last_visit_days',n.visit],['LED %','outdoor_led_pct',n.led],['open','open',n.open],['close','close',n.close],['visit min','service_minutes',n.service]];
+  if (n.kind === 'sku') return [['price €','price_eur',n.price],['discount %','discount_pct',n.disc]];
+  if (n.kind === 'employee') return [['role','role',n.role],['skills','skills',n.skills],['hours/week','hours_week',n.hours]];
+  if (n.kind === 'rep') return [['name','name',n.label]];
+  return [];
+}
+async function showProvenance(){
+  const id = state.selected || (state.nodes[0]?.id);
+  if (!id) { document.getElementById('provNote').textContent = 'select a node first'; return; }
+  const sc = await rpc('physis.subject', { subject: id, limit: 20 });
+  const rows = sc.rows || [];
+  document.getElementById('provList').innerHTML = rows.length ? rows.map(r =>
+    `<div class="chip" style="display:block;margin:2px 0">#${esc(r.seq)} ${esc(String(r.subject))} · ${esc(String(r.body||'').slice(0,60))}${r.superseded_by ? ' · SUPERSEDED by #' + esc(r.superseded_by) : ''}</div>`
+  ).join('') : '<span class="muted">no rows — empty is honest</span>';
+  document.getElementById('provNote').textContent = `${rows.length} row(s)`;
+}
+async function showImpact(){
+  const id = state.selected || (state.nodes[0]?.id);
+  if (!id) { document.getElementById('impactNote').textContent = 'select a node first'; return; }
+  const sc = await rpc('physis.impact', { subject: id, depth: 3 });
+  const chain = sc.chain || [];
+  document.getElementById('impactList').innerHTML = chain.length ? chain.map(c =>
+    `<div class="chip" style="display:inline-block;margin:2px">${esc(c.hops)}·${esc(String(c.id).slice(0,40))} <span style="color:#94A3B8">${esc(c.via)}</span></div>`
+  ).join(' ') : '<span class="muted">no downstream edges observed — empty is honest</span>';
+  document.getElementById('impactNote').textContent = `from ${id} (depth ${sc.depth})`;
+  window.physisGraph.impact = chain.map(c => ({ id: c.id, via: c.via }));
+  draw();
+}
+function selectNode(n){
+  state.selected = n.id;
+  const fields = nodeFields(n);
+  document.getElementById('nodePanel').innerHTML = `<b>${esc(n.label)}</b><div class="muted mono">${esc(n.id)} · ${esc(n.kind)}${n.seq ? ' · seq ' + esc(n.seq) : ''}</div>` +
+    (fields.length ? '<div class="row">' + fields.map(([lab, key, val], i) =>
+      `<label>${esc(lab)} <input id="f_${i}" value="${esc(val ?? '')}" style="width:${key==='name'?'100%':'90px'}"></label>`).join('') + '</div>' +
+      `<button class="ghost" onclick="saveNode(${jsArg(n.id)})" data-tip="Append a correction with the changed fields">Save fields</button>` : '');
+  document.getElementById('linkFrom').value = n.id;
+  document.getElementById('nodePanel').insertAdjacentHTML('beforeend',
+    '<div id="reasoningFor" class="muted">checking hypotheses…</div>');
+  loadReasoning(n.id);
+  draw();
+}
+async function loadReasoning(id){
+  const el = document.getElementById('reasoningFor'); if (!el) return;
+  try {
+    const sc = await rpc('physis.hypothesis.about', { id });
+    if (sc.error) throw new Error(sc.error);
+    const rows = (sc.hypotheses || []).map(h =>
+      `<div class="gapitem"><b>${esc(h.id)}</b> <span class="muted">[${esc(h.status || '')}]</span> ${esc(h.statement || '')} <span class="muted">${h.attached} attached · ${h.supports}+ / ${h.contradicts}−</span></div>`).join('');
+    const unlinked = (sc.unlinked || []).map(u =>
+      `<div class="gapitem muted">unlinked evidence: ${esc(u.claim)} <span class="mono">#${u.seq} ${esc(u.source)}</span></div>`).join('');
+    const violations = (sc.violations || []).map(v =>
+      `<div class="gapitem"><span class="chip bad">schema</span> ${esc(v.predicate)} ${esc(v.source)} → ${esc(v.target)} <span class="muted">#${v.seq} ${esc(v.reason)}</span></div>`).join('');
+    el.innerHTML = rows || unlinked || violations
+      ? `<div class="muted">reasoning (${sc.count || 0} hypothesis${sc.count === 1 ? '' : 'es'} ${sc.count === 1 ? 'cites' : 'cite'} this object)</div>${rows}${unlinked}${violations}`
+      : '<div class="muted">no hypothesis cites this object</div>';
+  } catch (e) {
+    el.innerHTML = `<div class="muted">reasoning unavailable: ${esc(e.message)}</div>`;
+  }
+}
+async function saveNode(id){
+  const n = state.nodes.find(x => x.id === id); if (!n) return;
+  const fields = nodeFields(n); const out = {};
+  fields.forEach(([lab, key, cur], i) => {
+    const v = document.getElementById('f_' + i).value;
+    if (v === '' || String(v) === String(cur ?? '')) return;
+    out[key] = key === 'name' ? v : (isNaN(Number(v)) ? v : Number(v));
+  });
+  if (!Object.keys(out).length) { setStatus('no field changed'); return; }
+  const sc = await rpc('physis.remember', { text:'graph edit', actor:'graph', outcome:'success', subject:id, fields:out });
+  if (sc.error) throw new Error(sc.error);
+  setStatus('amended ' + id + ' at #' + sc.seq + ' — ' + Object.keys(out).join(', '));
+  load();
+}
+async function assertLink(){
+  const from = document.getElementById('linkFrom').value.trim();
+  const to = document.getElementById('linkTo').value.trim();
+  const label = document.getElementById('linkLabel').value.trim();
+  if (!from || !to) { setStatus('from and to are required', true); return; }
+  const sc = await rpc('physis.link.assert', { from, to, label });
+  if (sc.error) throw new Error(sc.error);
+  document.getElementById('linkTo').value = ''; document.getElementById('linkLabel').value = '';
+  setStatus('link asserted at #' + sc.seq + ' — dashed, not folded');
+  load();
+}
+async function renderProposals(){
+  const el = document.getElementById('proposals');
+  try {
+    const sc = await rpc('physis.ontology.proposals', {});
+    const list = sc.proposals || [];
+    el.innerHTML = list.length ? list.map(p =>
+      `<div class="gapitem"><span style="flex:1">${esc(p.diff)}<br><span class="muted">${esc(p.status)} · ${p.count} link(s) · ${esc(p.sample?.from||'')} → ${esc(p.sample?.to||'')}</span></span>
+        ${p.status === 'ready' ? `<button class="ghost" onclick="acceptProposal(${jsArg(p.verb)})" data-tip="Write the relation and record the evidence seqs">accept</button>` : ''}</div>`).join('')
+      : 'no proposals — no asserted label has repeated enough times (min 2)';
+  } catch (e) { el.textContent = 'proposals error: ' + e.message; }
+}
+async function acceptProposal(verb){
+  const sc = await rpc('physis.ontology.proposals', {});
+  const p = (sc.proposals || []).find(x => x.verb === verb);
+  if (!p) { setStatus('proposal not found', true); return; }
+  try {
+    const r = await rpc('physis.ontology.promote', { from: p.sample.from, to: p.sample.to, label: p.verb, evidence: p.evidence });
+    if (r.error) throw new Error(r.error);
+    setStatus('accepted ' + r.relation + ' with ' + (r.count || 0) + ' evidence link(s), recorded #' + r.seq);
+    load();
+  } catch (e) { setStatus('accept refused: ' + e.message, true); }
+}
+function renderLinks(){
+  const el = document.getElementById('linkList');
+  el.innerHTML = state.links.length ? state.links.slice(-8).reverse().map(l =>
+    `<div class="gapitem"><span style="flex:1">${esc(l.from)} → ${esc(l.to)} <span class="muted">${esc(l.label)} #${esc(l.seq)}</span>${l.quote ? `<br><span class="muted">“${esc(l.quote)}”</span>` : ''}</span>
+     <button class="ghost" onclick="promote(${jsArg(l.seq)})" data-tip="Declare this link as world vocabulary (requires endpoint kinds)">promote</button></div>`).join('')
+    : 'none';
+}
+async function promote(seq){
+  const l = state.links.find(x => x.seq === seq); if (!l) return;
+  try {
+    const sc = await rpc('physis.ontology.promote', { from: l.from, to: l.to, label: l.label });
+    if (sc.error) throw new Error(sc.error);
+    setStatus('promoted → ' + sc.relation + ' recorded at #' + sc.seq);
+  } catch (e) { setStatus('promote refused: ' + e.message, true); }
+}
+function renderGaps(){
+  const gaps = [];
+  for (const n of state.nodes.filter(x => x.kind === 'store')) {
+    const missing = [];
+    if (n.sales === null) missing.push('sales_90d');
+    if (n.potential === null) missing.push('potential_90d');
+    if (n.visit === null) missing.push('last_visit_days');
+    if (n.led === null) missing.push('outdoor_led_pct');
+    if (!n.rep) missing.push('rep');
+    if (missing.length) gaps.push({ n, missing });
+  }
+  document.getElementById('gapList').innerHTML = gaps.length ? gaps.map(g =>
+    `<div class="gapitem"><span style="flex:1">${esc(g.n.label)} <span class="muted">${esc(g.n.city||'')}</span><br><span class="chip bad">${esc(g.missing.join(', '))}</span></span>
+      <button class="ghost" onclick="selectNode(state.nodes.find(x=>x.id===${jsArg(g.n.id)}))" data-tip="Select the node and fill the declared fields">fill</button></div>`).join('')
+    : state.nodes.some(n => n.kind === 'store') ? 'no open gaps in observed stores' : 'No recorded stores; field completeness unavailable';
+  document.getElementById('status').dataset.gaps = String(gaps.length);
+}
+document.getElementById('cv').addEventListener('mousedown', e => { state.drag = { x: e.clientX, y: e.clientY, px: state.pan.x, py: state.pan.y }; });
+window.addEventListener('mouseup', () => { state.drag = null; });
+document.getElementById('cv').addEventListener('mousemove', e => {
+  const rect = e.currentTarget.getBoundingClientRect();
+  if (state.drag) { state.pan.x = state.drag.px + (e.clientX - state.drag.x); state.pan.y = state.drag.py + (e.clientY - state.drag.y); draw(); return; }
+  const n = pick(e.clientX - rect.left, e.clientY - rect.top);
+  const tip = document.getElementById('tip');
+  if (n) { tip.style.display = 'block'; tip.style.left = Math.min(e.clientX - rect.left + 12, rect.width - 260) + 'px'; tip.style.top = (e.clientY - rect.top + 12) + 'px';
+    tip.innerHTML = `<b>${esc(n.label)}</b><br>${esc(n.kind)} · ${esc(n.id)}${n.city ? '<br>' + esc(n.city) : ''}${n.kind === 'store' ? '<br>sales ' + (n.sales ?? '—') + ' · potential ' + (n.potential ?? '—') : ''}`; }
+  else tip.style.display = 'none';
+});
+document.getElementById('cv').addEventListener('click', e => { if (state.drag) return; const rect = e.currentTarget.getBoundingClientRect();
+  const n = pick(e.clientX - rect.left, e.clientY - rect.top); if (n) selectNode(n); });
+document.getElementById('cv').addEventListener('wheel', e => { e.preventDefault(); state.zoom = Math.min(2.5, Math.max(.5, state.zoom * (e.deltaY < 0 ? 1.1 : .9))); draw(); }, { passive: false });
+document.querySelectorAll('#filters input').forEach(b => b.addEventListener('change', draw));
+window.addEventListener('resize', draw);
+load();
+</script>
+</body>
+</html>

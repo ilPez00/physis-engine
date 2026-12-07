@@ -1,0 +1,25 @@
+{
+  "input": {
+    "files": [
+      {
+        "lines": [
+          "fn main() {}"
+        ],
+        "path": "src/main.rs"
+      }
+    ],
+    "impact_target": "src/main.rs"
+  },
+  "output": {
+    "capabilities": [
+      {
+        "files": [
+          "src/main.rs"
+        ],
+        "name": "misc"
+      }
+    ],
+    "dependencies": [],
+    "impact": []
+  }
+}

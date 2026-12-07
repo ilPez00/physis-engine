@@ -1,0 +1,72 @@
+[package]
+name = "physis-cli"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "The physis CLI: observe, query, context, diff, architecture. Token-bounded by default."
+
+[lib]
+name = "physis_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "physis"
+path = "src/main.rs"
+
+[dependencies]
+libc = { workspace = true }
+physis-connectors = { workspace = true }
+physis-control = { workspace = true }
+physis-kernel = { workspace = true }
+physis-store = { workspace = true }
+physis-discover = { workspace = true }
+physis-query = { workspace = true }
+physis-steer = { workspace = true }
+physis-runtime = { workspace = true }
+physis-projection = { workspace = true }
+physis-search = { workspace = true }
+physis-agent = { workspace = true }
+physis-mcp = { workspace = true }
+physis-task = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+physis-registry = { workspace = true }
+physis-config = { workspace = true }
+physis-cognition = { workspace = true }
+physis-interview = { workspace = true }
+physis-exec = { workspace = true }
+physis-ontology = { workspace = true }
+sha2 = { workspace = true }
+flate2 = { workspace = true }
+relate = { workspace = true }
+ureq = { version = "2", default-features = false, features = ["tls"] }
+physis-act = { workspace = true }
+physis-interface = { workspace = true }
+
+[features]
+default = ["semantic", "llm"]
+# Link the physis-core quarry organ; enables `physis embed` + `physis agent embed`.
+quarry = ["physis-agent/quarry"]
+# Live semantic embedders (ollama / OpenAI-compatible), ON BY DEFAULT. When a
+# semantic embedder is reachable, memory recall auto-selects it; disable with
+# `--no-default-features --features <others>` for a socket-free offline build,
+# or `PHYSIS_EMBEDDER=rp` to force the lexical baseline at runtime.
+semantic = ["physis-projection/embed-http"]
+# LLM-backed interview paths (semantic retrieval leg + semantic quiz grading),
+# ON BY DEFAULT since 2026-11-07. Compiling the feature opens no socket; a model
+# call happens only when a verb asks for one. Provider resolution is documented
+# in crates/physis-interview/src/llm.rs (PHYSIS_LLM_PROVIDER presets for
+# openai/anthropic/gemini/deepseek/openrouter/grok/glm/qwen/nvidia/baseten/
+# lambda/nebius/vllm/lmstudio/ollama/opencode/commandcode; legacy
+# PHYSIS_OPENAI_URL/KEY still works).
+llm = ["physis-interview/llm", "physis-mcp/llm"]
+# External OWL 2 RL materialization (`physis ontology-reason`) and closure
+# inside the fold (`physis-query/owl`). Off by default: the in-house typed layer
+# runs the fold checks without a reasoner.
+owl = ["physis-ontology/owl", "physis-query/owl"]
+
+[dev-dependencies]
+tempfile = { workspace = true }

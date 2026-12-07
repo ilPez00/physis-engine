@@ -1,0 +1,87 @@
+# build artifacts (root + nested in standalone crates/adapters)
+target/
+target
+**/target/
+*.rlib
+*.rmeta
+.physis-next/
+.physis-act/
+*.log
+.DS_Store
+/worktrees/
+.worktrees/
+# checkout-root producer output: the release tarball and its checksums are
+# regenerated per build by scripts/commercial-release.sh (it writes "$DIST").
+# The product's own dist/ is a build output too, and tracking it is what let
+# commercial/physis-context-mcp/dist/SHA256SUMS.txt go stale: nothing wrote it,
+# so it kept listing digests for a tarball and a binary that no longer existed
+# and matched nothing that was actually shipped. Untracked 2026-10-05; the
+# release script owns every checksum manifest.
+/dist/
+/commercial/physis-context-mcp/dist/
+# pub-181/ and pub-181b/ are the 1.8.1 public-tree staging attempts: a
+# tarball plus its extraction, regenerated per release. The release that
+# used them completed through dist/physis-computer-repo (pushed to
+# ilPez00/physis-computer); build outputs do not belong in history.
+/pub-*/
+# a local mirror of sibling repos and agent histories. Committing it once put
+# 13.8 GiB of opencode SQLite into history (e19e874), which is why this line
+# cannot be pushed to GitHub. Keep it out, and keep ignoring it.
+/.physis-bundle/
+# this line's private build output, so a gate result never depends on a cache
+# another agent warmed.
+/target/opencode-loop/
+# a sled index a test or tool run drops in the working tree. 512 KiB of binary
+# database that no gate needs — same accident class as the SQLite mirror above.
+/.physis/index.sled/
+# a signed entitlement payload. `physis-context license install` writes it into
+# the checkout root, and a paid or gift license must never reach history.
+/.physis/license.json
+# a tool's scratch profile of the operator's working preferences, written into
+# whatever checkout it runs in. Not project content.
+/.commandcode/
+trajectories_external/
+research/liquid/__pycache__/
+__pycache__/
+# screen recordings and extracted frames from a demo capture (32 MB of mp4 on
+# 2026-10-05). The durable record is docs/commercial/DEMO_2026-10-05.md; the
+# video is a working artifact and belongs on omo/feather, not in history. Same
+# accident class as the SQLite mirror above.
+/Videos/
+# a raw HUD width-sweep dump captured at the checkout root on 2026-10-23
+# (`cargo test -p physis-hud --test sweep_audit > sweep_output.txt`): 1,358
+# lines of rendered frames read once by hand and cited by no doc, test or
+# script. Test output, same accident class as the entries above.
+/sweep_output.txt
+
+# Local tool state and generated media (not source)
+.ori/
+launch/
+
+# Agent working state, not project artifacts. `.kilo` is a tool workspace (it
+# ships its own .gitignore for its package files and leaves a plan file
+# behind); `.experiment` holds one-off probe output. Neither belongs in
+# history, and leaving them untracked made every `git status` look dirty for
+# work that had already been committed.
+/.kilo/
+/.experiment/
+
+# Per-worktree Cargo build dirs. `target/` and `**/target/` above do not match
+# `.merge-target/`, `.autonomy-focus-target/` and friends, so those were
+# committed and grew to 17.7 GB across history until the 2026-11-12 rewrite
+# removed them. `capture`-style writes and `CARGO_TARGET_DIR` overrides create
+# these by accident; keep the whole class out of history from now on.
+.*-target/
+.cycle.lock
+# The day-loop driver's single-flight lock and crash record (scripts/day-loop.py).
+# Ephemeral by definition: a committed lock would refuse the next run.
+.day-loop.lock
+# the per-card run locks (scripts/dev-card.py). One file per card, so they
+# accumulate: untracked lock files are swept into `git add -A` commits.
+.dev-card.*.lock
+# the queue's own mutation lock (scripts/add-card.py)
+.queue.lock
+.day-loop-owner.json
+research/loops/experiments/queue.tsv.tmp
+# a receipt caught mid-write by a killed driver (the write is atomic now)
+*.log.tmp

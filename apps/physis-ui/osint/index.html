@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physis — OSINT domain</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%271%27 width=%2714%27 height=%2714%27 rx=%273%27 fill=%27%2322C55E%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Fira+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-bg: #020617; --color-surface: #0F172A; --color-surface-2: #1E293B;
+    --color-border: #334155; --color-fg: #F8FAFC; --color-muted: #94A3B8;
+    --color-accent: #22C55E; --color-accent-2: #38BDF8; --color-destructive: #EF4444;
+    --color-ring: #22C55E;
+    --font-sans: "Fira Sans", system-ui, sans-serif; --font-mono: "Fira Code", ui-monospace, monospace;
+    --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-6:24px; --space-8:32px;
+    --radius:6px; --dur:180ms;
+  }
+  * { box-sizing: border-box; } html, body { margin: 0; }
+  body { font-family: var(--font-sans); background: var(--color-bg); color: var(--color-fg); font-size: 16px; line-height: 1.5; padding: var(--space-4); min-height: 100vh; }
+  h1 { font-family: var(--font-mono); color: var(--color-accent); margin: 0 0 var(--space-2); font-size: 1.5rem; }
+  h2 { font-size: 1rem; color: var(--color-muted); margin: var(--space-4) 0 var(--space-2); font-weight: 500; }
+  p { margin: 0 0 var(--space-3); color: var(--color-muted); }
+  code { font-family: var(--font-mono); font-size: 0.875rem; color: var(--color-accent-2); }
+  .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-bottom: var(--space-3); }
+  label { display: inline-flex; flex-direction: column; gap: var(--space-1); font-size: 0.8125rem; color: var(--color-muted); }
+  input, select { font-family: var(--font-mono); background: var(--color-surface); color: var(--color-fg); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); min-height: 44px; transition: border-color var(--dur), box-shadow var(--dur); }
+  input:focus, select:focus { outline: none; border-color: var(--color-ring); box-shadow: 0 0 0 2px var(--color-ring); }
+  button { font-family: var(--font-sans); font-weight: 600; background: var(--color-accent); color: var(--color-bg); border: none; border-radius: var(--radius); padding: var(--space-2) var(--space-4); min-height: 44px; min-width: 44px; cursor: pointer; transition: filter var(--dur), transform var(--dur); }
+  button:hover { filter: brightness(1.1); } button:active { transform: translateY(1px); }
+  button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+  button.secondary { background: var(--color-surface-2); color: var(--color-fg); border: 1px solid var(--color-border); }
+  .empty { color: var(--color-muted); font-style: italic; text-align: center; }
+  #status { font-family: var(--font-mono); font-size: 0.8125rem; margin: var(--space-2) 0; min-height: 1.2em; }
+  #status.err { color: var(--color-destructive); }
+  table { border-collapse: collapse; width: 100%; margin-top: var(--space-3); font-size: 0.875rem; }
+  th, td { border: 1px solid var(--color-border); padding: var(--space-2) var(--space-3); text-align: left; }
+  th { background: var(--color-surface); color: var(--color-muted); font-weight: 500; }
+  tbody tr:hover { background: var(--color-surface); }
+  pre { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--space-3); font-family: var(--font-mono); font-size: 0.8125rem; overflow: auto; max-height: 40vh; white-space: pre-wrap; word-break: break-word; }
+  @media (max-width: 640px) { .row { flex-direction: column; align-items: stretch; } input { width: 100%; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+<script src="/ui/shared/nav.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Physis — OSINT</h1>
+  <p>Recorded OSINT evidence: flight, vessel, satellite, quake, fire, camera, airport and port. No live feed is started here. Missing observations mean unavailable data, not a quiet world.</p>
+  <div class="row">
+    <label>Engine URL<input id="url" placeholder="same origin" autocomplete="off" aria-label="Engine URL"></label>
+    <label>Engine token (this tab only)<input id="token" type="password" autocomplete="off"></label>
+    <label>Clearance<select id="clr" aria-label="Clearance"><option selected>public</option><option>internal</option><option>restricted</option><option>secret</option></select></label>
+    <button type="button" id="btnRefresh" onclick="busy('btnRefresh', refresh)" aria-label="Refresh connection">Refresh</button>
+    <button type="button" id="btnCompile" onclick="busy('btnCompile', compile)" aria-label="Compile context packet">Compile packet</button>
+    <label>Query<input id="q" value="flight" aria-label="Query"></label>
+  </div>
+  <div id="status" role="status" aria-live="polite">not connected</div>
+  <h2>Selected objects</h2>
+  <table id="tbl"><thead><tr><th>ID</th><th>Kind</th><th>Label</th></tr></thead><tbody><tr><td colspan="3" class="empty">Not loaded. Compile a packet to inspect recorded OSINT evidence; no live feed is started here.</td></tr></tbody></table>
+  <h2>Packet</h2>
+  <pre id="out" aria-label="Compiled packet JSON"></pre>
+</main>
+<script>
+async function rpc(method, params) {
+  const url = (document.getElementById('url').value.trim() || location.origin).replace(/\/(?:mcp\/?)?$/, '') + '/mcp';
+  const token = document.getElementById('token').value.trim();
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const id = Math.random();
+  let r;
+  try { r = await fetch(url, { method: 'POST', headers, signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({ jsonrpc: '2.0', id, method, params }) }); }
+  catch (_) { throw new Error('Engine unreachable: check URL, network/CORS and mixed-content policy.'); }
+  if (!r.ok) throw new Error('Engine HTTP ' + r.status + (r.status === 401 || r.status === 403 ? ': check engine token/clearance.' : ''));
+  const j = (await r.text()).trim().split('\n').map(line => JSON.parse(line)).find(m => m.id === id);
+  if (!j) throw new Error('Engine returned no matching JSON-RPC response.');
+  if (j.error) throw new Error(j.error.message || 'JSON-RPC error ' + j.error.code);
+  if (j.result?.isError || j.result?.structuredContent?.error) throw new Error(j.result.structuredContent?.error || j.result.content?.[0]?.text || 'Tool unavailable');
+  return j;
+}
+async function refresh() {
+  const st = document.getElementById('status');
+  try {
+    const h = await rpc('tools/list', {});
+    const n = h.result?.tools?.length ?? 0;
+    st.textContent = 'connected: ' + n + ' advertised tools; domain data not yet loaded';
+    st.className = '';
+  } catch (e) { st.textContent = 'error: ' + e; st.className = 'err'; }
+}
+async function compile() {
+  const q = document.getElementById('q').value.trim();
+  const clr = document.getElementById('clr').value;
+  const r = await rpc('tools/call', { name: 'physis.context_stats', arguments: { query: q, budget: 800, clearance: clr } });
+  document.getElementById('out').textContent = JSON.stringify(r, null, 2);
+  const j = r.result?.structuredContent;
+  if (!Array.isArray(j?.candidates)) throw new Error('Context receipt unavailable: engine returned no candidates array.');
+      const kinds = new Set(['flight', 'vessel', 'satellite', 'quake', 'fire', 'camera', 'airport', 'port']);
+      const rows = j.candidates.filter(c => c.selected && kinds.has(c.kind));
+      const tb = document.querySelector('#tbl tbody');
+      tb.innerHTML = rows.length
+        ? rows.map(c =>
+            `<tr><td>${escapeHtml(c.id)}</td><td>${escapeHtml(c.kind)}</td><td>${escapeHtml(c.label)}</td></tr>`
+          ).join('')
+        : '<tr><td colspan="3" class="empty">No OSINT evidence selected in this bounded packet. Ingest domain observations or refine the query; no live feed is configured here.</td></tr>';
+  document.getElementById('status').textContent = rows.length + ' OSINT evidence objects selected; packet may also contain non-domain context';
+  document.getElementById('status').className = '';
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+refresh();
+
+// Busy guard: disable + ellipsis while a request runs.
+async function busy(btnId, fn) {
+  const b = document.getElementById(btnId);
+  const old = b.textContent;
+  b.disabled = true;
+  b.textContent = '\u2026';
+  try { await fn(); } finally { b.disabled = false; b.textContent = old; }
+}
+// Enter in the query field compiles; unhandled errors surface in #status.
+document.getElementById('q').addEventListener('keydown', e => { if (e.key === 'Enter') compile(); });
+window.addEventListener('unhandledrejection', e => {
+  const st = document.getElementById('status');
+  st.textContent = 'error: ' + (e.reason?.message || e.reason);
+  st.className = 'err';
+});
+</script>
+</body>
+</html>

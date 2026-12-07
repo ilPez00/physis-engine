@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>physis — computer</title>
+<style>
+:root { color-scheme: dark; }
+body { font-family: ui-sans-serif, system-ui, sans-serif; margin: 0 auto; max-width: 54rem;
+       padding: 1.5rem; background: #111418; color: #d8dce0; line-height: 1.45; }
+h1 { font-size: 1.35rem; margin: 0 0 .2rem; } h1 code { font-weight: normal; color: #8aa18c; }
+h2 { font-size: 1.02rem; margin: 1.6rem 0 .4rem; color: #9fd08a; }
+p { margin: .4rem 0; }
+code, pre { font-family: ui-monospace, "Cascadia Mono", monospace; }
+code { color: #a3e29f; }
+fieldset { border: 1px solid #2a3138; border-radius: .5rem; margin: 0 0 1rem; padding: .6rem .9rem; }
+legend { color: #9fd08a; }
+button { background: #1b2129; color: #d8dce0; border: 1px solid #3a4550; border-radius: .35rem;
+         padding: .3rem .7rem; margin: .2rem .3rem .2rem 0; cursor: pointer; width: auto; }
+button:hover { border-color: #9fd08a; }
+input, textarea { background: #0c0f13; border: 1px solid #3a4550; color: #d8dce0;
+                  border-radius: .3rem; padding: .3rem .5rem; }
+input#tool { width: 14rem; } textarea#args { width: 98%; min-height: 3.2rem;
+                  font-family: ui-monospace, monospace; }
+pre#out { background: #0c0f13; border: 1px solid #2a3138; border-radius: .5rem; padding: .8rem;
+          white-space: pre-wrap; word-break: break-word; min-height: 3rem; max-height: 50vh; overflow: auto; }
+.state { color: #999; font-size: .85rem; }
+.err { color: #e59b5c; }
+</style>
+</head>
+<body>
+<h1>physis ${VERSION} — computer <code>${ROOT}</code></h1>
+<p>A typed world model of this directory, built by observation — not description. Worked here,
+in the browser, on this machine only: no accounts, no network, no model on the decision path.
+Every call returns <strong>receipts</strong>: why each object made the cut.</p>
+
+<fieldset><legend>Try, one click each</legend>
+  <button data-tool="physis.capabilities">capabilities — what this engine can do</button>
+  <button data-tool="physis.guide">guide — explain every operation</button>
+  <button data-tool="physis.describe">describe — the tool catalogue</button>
+  <button data-tool="physis.health">health — engine vitals</button>
+  <button data-tool="physis.corpus">corpus — 157 primitives it can interview you on</button>
+</fieldset>
+
+<fieldset><legend>Question it</legend>
+  <input id="tool" placeholder="physis.search" list="toolnames">
+  <input id="args" placeholder='{ "query": "who calls test?" }'>
+  <datalist id="toolnames"></datalist>
+  <button id="call">call</button>
+  <button id="clear">clear</button>
+  <p class="state">A tool name (autocomplete once the catalogue loads) and a JSON object of arguments.</p>
+</fieldset>
+
+<pre id="out">Pick a button above. Answers appear here exactly as the engine returns them.</pre>
+
+<h2>What just happened?</h2>
+<p><code>physis.observe</code> read the directory into an append-only observation log: files,
+symbols, relations, each with <em>provenance</em>. The engine answers with evidence, never
+faith. <code>physis.search</code> / <code>physis.explore</code> find symbols and their
+caller/dependency edges; <code>physis.diff</code> shows what changed between two states;
+<code>physis.decide</code> plans an action instead of describing one — and you can watch it
+<strong>abstain</strong> (confidence 0.000) when it has no history to justify a choice.
+Refusing to guess is the design, not a bug. Freshness is a receipt: change files, call
+<code>physis.observe</code> again.</p>
+
+<h2>The full machine</h2>
+<p>This page is the cheapest read surface. The engine is richer elsewhere on your machine:
+<code>physis demo</code> — 30-second tour (observe → plan → act → re-observe);
+
+<code>physis computer</code> — the same walk on your own directory;
+<code>physis-hud</code> — full TUI: graph, notebook, editor, cognition;
+<code>physis quiz kubernetes</code> — 157-primitive corpus interviews, offline.
+All offline, all local, all receipts.</p>
+
+<script>
+"use strict";
+const out = document.getElementById("out");
+
+function show(text, cls) { out.className = cls || ""; out.textContent = text; }
+function extract(result) {
+  if (!result) return "tool returned nothing";
+  if (result.isError) return (result.content || []).map(c => c.text || "").join("\n") || "tool error";
+  const texts = (result.content || []).filter(c => c.type === "text").map(c => c.text);
+  return texts.join("\n\n") || JSON.stringify(result, null, 2);
+}
+async function rpc(name, args) {
+  const body = { jsonrpc: "2.0", id: Date.now(), method: "tools/call",
+                 params: { name, arguments: args || {} } };
+  const res = await fetch("/", { method: "POST", body: JSON.stringify(body) });
+  const msg = await res.json();
+  return extract(msg.result);
+}
+async function run(name, args) {
+  show("calling " + name + "…");
+  try { show(await rpc(name, args)); }
+  catch (e) { show(name + ": " + e, "err"); }
+}
+document.querySelectorAll("button[data-tool]").forEach(b => {
+  b.onclick = () => run(b.dataset.tool, JSON.parse(b.dataset.args || "{}"));
+});
+document.getElementById("call").onclick = () => {
+  const name = document.getElementById("tool").value.trim();
+  let args = {};
+  const raw = document.getElementById("args").value.trim();
+  if (raw) { try { args = JSON.parse(raw); } catch (e) { return show("bad JSON: " + e, "err"); } }
+  if (name) run(name, args);
+};
+document.getElementById("clear").onclick = () =>
+  show("cleared. nothing sent anywhere; nothing observed anew.", "");
+async function loadTools() {
+  const body = { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} };
+  try {
+    const res = await fetch("/", { method: "POST", body: JSON.stringify(body) });
+    const msg = await res.json();
+    const names = (msg.result.tools || []).map(t => t.name);
+    const dl = document.getElementById("toolnames");
+    dl.innerHTML = names.map(n => "<option value='" + n + "'>").join("");
+    show("catalogue loaded: " + names.length + " tools");
+  } catch (e) { /* catalogue load failure is not fatal; freeform input still works */ }
+}
+loadTools();
+</script>
+</body>
+</html>

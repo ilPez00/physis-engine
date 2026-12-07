@@ -1,0 +1,17 @@
+[package]
+name = "physis-platform"
+version.workspace = true
+edition = "2021"
+license = "Apache-2.0"
+description = "Palantir-like data platform layer for physis-next: multi-tenancy, central catalog, RBAC. Additive; does not touch the single-operator engine."
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }
+physis-kernel = { workspace = true }
+tempfile = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+physis-kernel = { workspace = true }

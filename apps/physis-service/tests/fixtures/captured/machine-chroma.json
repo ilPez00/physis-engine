@@ -1,0 +1,18 @@
+{
+  "input": {
+    "colors": [
+      {
+        "b": 0,
+        "g": 0,
+        "r": 255
+      }
+    ],
+    "min_chroma": 0.3,
+    "tol": 0.2
+  },
+  "output": {
+    "clashes": [],
+    "harmonies": [],
+    "relations": []
+  }
+}
