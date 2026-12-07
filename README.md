@@ -1,5 +1,7 @@
 # physis-next
 
+> **Benchmark scoreboard** (pre-registered, mechanically scored, failures published): [physis-evidence/benchmark/scoreboard.html](https://github.com/ilPez00/physis-evidence/blob/main/benchmark/scoreboard.html)
+
 **Compute against the world.** Physis builds one typed world model of your
 codebase — Rust symbols, call edges and imports (plus file/symbol/source for TS/JS/Python), observed with provenance.
 The code world is the proxy for the real world: the same observation → world →
