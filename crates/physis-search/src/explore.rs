@@ -160,7 +160,7 @@ fn checked(line: &str, name: &str) -> bool {
 /// changed without being re-observed, so the line it points at is re-checked
 /// against the actual source text before it is quoted as a declaration.
 fn symbol_line(snap: &Snapshot, id: &str, rel: &str, text: &str) -> Option<usize> {
-    let symbol = id.strip_prefix("symbol:")?;
+    let symbol = snap.original_id(id).strip_prefix("symbol:")?;
     let (path, name) = symbol.rsplit_once("::")?;
     if path != rel {
         return None;
@@ -418,7 +418,7 @@ fn observed_bodies(snap: &Snapshot) -> std::collections::BTreeMap<String, String
     let mut out = std::collections::BTreeMap::new();
     for o in &snap.observations {
         if o.source.0 == "fs" {
-            if let Some(rel) = o.subject.strip_prefix("file:") {
+            if let Some(rel) = snap.original_id(&o.subject).strip_prefix("file:") {
                 out.insert(rel.to_string(), o.body.clone());
             }
         }
@@ -699,19 +699,23 @@ pub fn explore(
                 break;
             }
             let rel = if c.kind == "file" {
-                c.id.strip_prefix("file:").map(str::to_string)
+                snap.original_id(&c.id)
+                    .strip_prefix("file:")
+                    .map(str::to_string)
             } else if c.kind == "symbol" {
                 // symbol:<path>::<name> -> owning file; crate::x logical ids
                 // have no repo file and contribute no source.
-                c.id.strip_prefix("symbol:").and_then(|rest| {
-                    rest.rsplit_once("::").and_then(|(head, _)| {
-                        if head.contains('/') || head.ends_with(".rs") {
-                            Some(head.to_string())
-                        } else {
-                            None
-                        }
+                snap.original_id(&c.id)
+                    .strip_prefix("symbol:")
+                    .and_then(|rest| {
+                        rest.rsplit_once("::").and_then(|(head, _)| {
+                            if head.contains('/') || head.ends_with(".rs") {
+                                Some(head.to_string())
+                            } else {
+                                None
+                            }
+                        })
                     })
-                })
             } else {
                 None
             };
@@ -787,8 +791,11 @@ pub fn explore(
                             let rust = rel.ends_with(".rs");
                             let rust_end_line = rust
                                 .then(|| {
-                                    let name =
-                                        anchor_id.strip_prefix("symbol:")?.rsplit_once("::")?.1;
+                                    let name = snap
+                                        .original_id(anchor_id)
+                                        .strip_prefix("symbol:")?
+                                        .rsplit_once("::")?
+                                        .1;
                                     physis_discover::rust_function_end_line(
                                         &full,
                                         name,

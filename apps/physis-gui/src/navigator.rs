@@ -47,11 +47,14 @@ impl NavigatorTree {
         let mut file_rels: Vec<String> = Vec::new();
         let mut syms_by_file: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
         for id in rt.snap.entities.keys() {
-            if let Some(rel) = id.strip_prefix("file:") {
+            // Classify by the ORIGINAL id: under opaque renaming the
+            // keys are handles and the tree would build empty.
+            let orig = rt.snap.original_id(id);
+            if let Some(rel) = orig.strip_prefix("file:") {
                 file_rels.push(rel.to_string());
-            } else if let Some(rest) = id
+            } else if let Some(rest) = orig
                 .strip_prefix("symbol:")
-                .or_else(|| id.strip_prefix("test:"))
+                .or_else(|| orig.strip_prefix("test:"))
             {
                 if let Some((rel, name)) = rest.rsplit_once("::") {
                     syms_by_file

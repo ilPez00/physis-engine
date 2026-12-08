@@ -138,8 +138,9 @@ fn is_result_path(id: &str) -> bool {
 /// kind, and a run's own output ranks below both. Lower grade is an ordering,
 /// not a filter — the fact stays retrievable, it just never displaces the
 /// facts it annotates.
-fn evidence_grade(kind: &str, id: &str) -> u8 {
-    if is_result_path(id) {
+fn evidence_grade(snap: &Snapshot, kind: &str, id: &str) -> u8 {
+    // Resolve handles first: result-path grading parses denotations.
+    if is_result_path(snap.original_id(id)) {
         2
     } else if kind == "document" {
         1
@@ -990,11 +991,11 @@ pub fn compile_context_impl(
     // receipt) never outranks either. Stable within a grade by fused rank.
     candidates.sort_by(|a, b| {
         let ka = (
-            evidence_grade(&a.kind, &a.id),
+            evidence_grade(snap, &a.kind, &a.id),
             a.fused_rank.unwrap_or(usize::MAX),
         );
         let kb = (
-            evidence_grade(&b.kind, &b.id),
+            evidence_grade(snap, &b.kind, &b.id),
             b.fused_rank.unwrap_or(usize::MAX),
         );
         ka.cmp(&kb)
@@ -1272,15 +1273,18 @@ pub fn compile_context_impl(
         for hit in &bm_ranked {
             if let Some(e) = snap.entities.get(&hit.entity_id) {
                 if e.kind == "file" {
-                    file_score.insert(e.id.0.clone(), hit.score as f32);
+                    // Keyed by original id: score_of resolves handles
+                    // the same way (named mode: identity both sides).
+                    file_score.insert(snap.original_id(&e.id.0).to_string(), hit.score as f32);
                 }
             }
         }
         let score_of = |c: &ContextCandidate| -> f32 {
-            let file = if let Some(rest) = c.id.strip_prefix("symbol:") {
+            let orig = snap.original_id(&c.id);
+            let file = if let Some(rest) = orig.strip_prefix("symbol:") {
                 rest.split_once("::").map(|(p, _)| format!("file:{p}"))
-            } else if c.id.starts_with("file:") {
-                Some(c.id.clone())
+            } else if orig.starts_with("file:") {
+                Some(orig.to_string())
             } else {
                 None
             };
@@ -1717,6 +1721,8 @@ mod tests {
             worktree_dirty: None,
             root: None,
             class_ranks: std::collections::BTreeMap::new(),
+            opaque_paths: BTreeMap::new(),
+            opaque_ids: Default::default(),
             aliases: BTreeMap::new(),
             package_dirs: BTreeMap::new(),
             retracted: Vec::new(),

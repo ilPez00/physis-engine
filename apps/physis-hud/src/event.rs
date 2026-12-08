@@ -209,8 +209,11 @@ fn dispatch_command(hud: &mut Hud) -> bool {
                         "edit" => {
                             // `:edit` opens the focused object's source.
                             match hud.focus.current.as_ref().map(|e| e.0.clone()) {
-                                Some(id) if id.starts_with("file:") => {
-                                    match physis_editor::Editor::open(&hud.root, &id) {
+                                Some(id) if hud.rt.snap.original_id(&id).starts_with("file:") => {
+                                    // Editor::open parses `file:<rel>`; under
+                                    // opaque renaming hand it the original.
+                                    let oid = hud.rt.snap.original_id(&id).to_string();
+                                    match physis_editor::Editor::open(&hud.root, &oid) {
                                         Ok(ed) => {
                                             hud.editor = ed;
                                             hud.tab = 17;

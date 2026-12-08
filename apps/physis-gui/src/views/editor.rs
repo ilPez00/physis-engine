@@ -42,16 +42,22 @@ pub(crate) fn write_path(scope: Option<&physis_editor::EditScope>) -> &'static s
 
 /// BTreeMap keys keep the picker ordered by path then name, with no second index.
 fn symbol_candidates(snap: &physis_query::Snapshot, focus: Option<&str>) -> Vec<String> {
-    let rel = focus.and_then(|id| {
-        id.strip_prefix("file:").or_else(|| {
-            id.strip_prefix("symbol:")
+    let orig_focus = focus.map(|id| snap.original_id(id));
+    let rel = orig_focus.and_then(|orig| {
+        orig.strip_prefix("file:").or_else(|| {
+            orig.strip_prefix("symbol:")
                 .and_then(|s| s.rsplit_once("::").map(|(path, _)| path))
         })
     });
     let prefix = rel.map(|path| format!("symbol:{path}::"));
     snap.entities
         .keys()
-        .filter(|id| id.starts_with("symbol:") && prefix.as_ref().is_none_or(|p| id.starts_with(p)))
+        .filter(|id| {
+            // Match on originals (handles carry no `symbol:` prefix);
+            // return current ids.
+            let oid = snap.original_id(id);
+            oid.starts_with("symbol:") && prefix.as_ref().is_none_or(|p| oid.starts_with(p))
+        })
         .cloned()
         .collect()
 }

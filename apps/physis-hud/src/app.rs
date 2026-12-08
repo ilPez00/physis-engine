@@ -890,7 +890,10 @@ impl Hud {
         // of an empty directory still records adapters and the root dir,
         // so observation counts alone never mean "empty".
         let has_content = snap.entities.keys().any(|id| {
-            id.starts_with("file:") || id.starts_with("document:") || id.starts_with("symbol:")
+            let orig = snap.original_id(id);
+            orig.starts_with("file:")
+                || orig.starts_with("document:")
+                || orig.starts_with("symbol:")
         });
         if !has_content {
             lines.push("FIRST RUN — this world has nothing from your project yet.".into());
@@ -1529,7 +1532,7 @@ impl Hud {
         };
         let files: Vec<String> = scale_children_of(&self.rt.snap, crate_dir)
             .into_iter()
-            .filter(|id| id.starts_with("file:"))
+            .filter(|id| self.rt.snap.original_id(id).starts_with("file:"))
             .collect();
         match files.len() {
             0 => "zoom file: no files in this crate (unexpected)".into(),
@@ -2597,12 +2600,14 @@ fn graph_cut(s: &str, max: usize) -> String {
     out
 }
 
-fn id_kind(id: &str) -> &str {
-    id.split_once(':').map(|p| p.0).unwrap_or(id)
+fn id_kind<'a>(id: &'a str, snap: &'a physis_query::Snapshot) -> &'a str {
+    let orig = snap.original_id(id);
+    orig.split_once(':').map(|p| p.0).unwrap_or(orig)
 }
 
-fn id_crate(id: &str) -> String {
-    let path = id.strip_prefix("file:").unwrap_or(id);
+fn id_crate(id: &str, snap: &physis_query::Snapshot) -> String {
+    let orig = snap.original_id(id);
+    let path = orig.strip_prefix("file:").unwrap_or(orig);
     let mut parts = path.split('/');
     let head = parts.next().unwrap_or("");
     if head == "crates" || head == "apps" {
@@ -2743,7 +2748,7 @@ pub(crate) fn graph_view(h: &Hud, mode: &str) -> String {
             let mut counts: std::collections::BTreeMap<&str, usize> =
                 std::collections::BTreeMap::new();
             for id in snap.entities.keys() {
-                *counts.entry(id_kind(id.as_str())).or_default() += 1;
+                *counts.entry(id_kind(id.as_str(), snap)).or_default() += 1;
             }
             let mut out = format!(
                 "◈ physis-next — graph view: kinds\n\nentities={} relations={} observations={}\n\nKIND             COUNT\n",
@@ -2811,13 +2816,13 @@ pub(crate) fn graph_view(h: &Hud, mode: &str) -> String {
             let mut files: std::collections::BTreeMap<String, usize> =
                 std::collections::BTreeMap::new();
             for id in snap.entities.keys() {
-                *files.entry(id_crate(id.as_str())).or_default() += 1;
+                *files.entry(id_crate(id.as_str(), snap)).or_default() += 1;
             }
             let mut pairs: std::collections::BTreeMap<(String, String), usize> =
                 std::collections::BTreeMap::new();
             for e in &snap.edges {
-                let a = id_crate(e.source.0.as_str());
-                let b = id_crate(e.target.0.as_str());
+                let a = id_crate(e.source.0.as_str(), snap);
+                let b = id_crate(e.target.0.as_str(), snap);
                 if a != b {
                     *pairs.entry((a, b)).or_default() += 1;
                 }
@@ -3446,12 +3451,24 @@ pub(crate) fn ref_fingerprint(hud: &Hud, id: &str) -> Option<String> {
         let mut fingerprint = format!("{}:{}:{}", e.kind, last, e.label);
         // Definition evidence may stay unchanged when only the body changes.
         // Include the owning file's recorded evidence, never live disk bytes.
-        if let Some(path) = id
+        if let Some(path) = hud
+            .rt
+            .snap
+            .original_id(id)
             .strip_prefix("symbol:")
-            .or_else(|| id.strip_prefix("test:"))
+            .or_else(|| hud.rt.snap.original_id(id).strip_prefix("test:"))
             .and_then(|key| key.split_once("::").map(|(path, _)| path))
         {
-            if let Some(file) = hud.rt.snap.entities.get(&format!("file:{path}")) {
+            // Owning file by original id (its live key may be a handle).
+            let file_id = format!("file:{path}");
+            let file_key = hud
+                .rt
+                .snap
+                .entities
+                .keys()
+                .find(|k| hud.rt.snap.original_id(k) == file_id)
+                .cloned();
+            if let Some(file) = file_key.and_then(|k| hud.rt.snap.entities.get(&k)) {
                 let seq = file.evidence.iter().max().copied().unwrap_or(0);
                 fingerprint.push_str(&format!(";file:{path}:{seq}"));
             }

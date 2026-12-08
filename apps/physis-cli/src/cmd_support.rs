@@ -66,16 +66,8 @@ pub fn cmd_support(
 /// Appends one observation (source `assumption-set`, subject
 /// `assumption-set:<name>`, `members` prop as CSV); re-declaring a
 /// name supersedes the member list (latest row wins in the fold).
-pub fn cmd_assume(
-    name: String,
-    members: String,
-    path: PathBuf,
-    env: &dyn Env,
-) -> Result<()> {
-    anyhow::ensure!(
-        !name.trim().is_empty(),
-        "assumption set name is required"
-    );
+pub fn cmd_assume(name: String, members: String, path: PathBuf, env: &dyn Env) -> Result<()> {
+    anyhow::ensure!(!name.trim().is_empty(), "assumption set name is required");
     anyhow::ensure!(
         !name.chars().any(char::is_whitespace),
         "assumption set name must not contain whitespace"
@@ -86,7 +78,9 @@ pub fn cmd_assume(
         if tok.is_empty() {
             continue;
         }
-        let seq: u64 = tok.parse().with_context(|| format!("invalid member seq '{tok}'"))?;
+        let seq: u64 = tok
+            .parse()
+            .with_context(|| format!("invalid member seq '{tok}'"))?;
         if !seqs.contains(&seq) {
             seqs.push(seq);
         }

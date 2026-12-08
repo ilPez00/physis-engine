@@ -1036,7 +1036,9 @@ impl GuiApp {
             crate::shell::Area::Activity => self.activity_view = self.tab,
         }
         self.tab = match (area, current == area) {
-            (crate::shell::Area::Workspace, true) => Tab::Paper,
+            // Re-clicking the active Workspace area returns to the
+            // graph home, not a blank document page.
+            (crate::shell::Area::Workspace, true) => Tab::World,
             (crate::shell::Area::Activity, true) => Tab::History,
             (crate::shell::Area::Workspace, false) => self.workspace_view,
             (crate::shell::Area::Activity, false) => self.activity_view,
@@ -1188,13 +1190,13 @@ impl GuiApp {
             .tab
             .as_deref()
             .and_then(Tab::from_name)
-            .unwrap_or(Tab::Paper);
+            .unwrap_or(Tab::World);
         self.workspace_view = layout
             .workspace_view
             .as_deref()
             .and_then(Tab::from_name)
             .filter(|t| t.area() == crate::shell::Area::Workspace)
-            .unwrap_or(Tab::Paper);
+            .unwrap_or(Tab::World);
         self.activity_view = layout
             .activity_view
             .as_deref()
@@ -1384,11 +1386,14 @@ impl GuiApp {
             // --field still win above.
             Tab::World
         } else {
+            // First-run default is the world graph: a blank document
+            // tab hides the loaded graph (the workbench rule above).
+            // Explicit --paper and a persisted layout tab still win.
             layout
                 .tab
                 .as_deref()
                 .and_then(Tab::from_name)
-                .unwrap_or(Tab::Paper)
+                .unwrap_or(Tab::World)
         };
         let focus_mode = layout.focus_mode.unwrap_or(false);
         let mut recent_dirs = layout.recent_dirs.unwrap_or_default();
@@ -1458,7 +1463,7 @@ impl GuiApp {
                 .as_deref()
                 .and_then(Tab::from_name)
                 .filter(|t| t.area() == crate::shell::Area::Workspace)
-                .unwrap_or(Tab::Paper),
+                .unwrap_or(Tab::World),
             activity_view: layout
                 .activity_view
                 .as_deref()
@@ -4071,6 +4076,20 @@ impl GuiApp {
         self.status = text.into();
     }
 
+    /// Ambient indicator suffix while a renamed (opaque) world is
+    /// loaded: the operator always sees handles are in effect.
+    /// Empty in named mode (byte-identical status line).
+    pub(crate) fn opaque_suffix(snap: &physis_query::Snapshot) -> String {
+        if snap.opaque_ids.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " · Ω opaque handles active ({} renamed)",
+                snap.opaque_ids.len()
+            )
+        }
+    }
+
     /// Drop a spawn by index.
     pub(crate) fn unspawn(&mut self, index: usize) {
         if index < self.spawned.len() {
@@ -4726,7 +4745,8 @@ impl eframe::App for GuiApp {
         }
         egui::Panel::bottom("status").show(ui, |ui| {
             ui.horizontal(|ui| {
-                ui.small(&self.status);
+                let suffix = Self::opaque_suffix(&self.view_snap());
+                ui.small(format!("{}{}", self.status, suffix));
                 if self.paper_view.busy() {
                     ui.spinner();
                 }
@@ -5741,7 +5761,8 @@ mod tests {
         app.activate_area(crate::shell::Area::Workspace);
         assert_eq!(app.tab, Tab::Field);
         app.activate_area(crate::shell::Area::Workspace);
-        assert_eq!(app.tab, Tab::Paper);
+        // No previous workspace document: the graph, not a blank page.
+        assert_eq!(app.tab, Tab::World);
         drop(app);
         let _ = std::fs::remove_dir_all(root);
     }
@@ -6563,6 +6584,57 @@ mod tests {
         let _ = std::fs::remove_dir_all(root);
     }
 
+    #[test]
+    fn every_tab_renders_text_on_the_identity_fixture() {
+        // Regression guard for the blank-first-run class (#591): every
+        // tab must render real text (measured 45..=2112 chars on this
+        // fixture, 2026-12-08) — never an empty pane. Keep this list in
+        // sync with `enum Tab`.
+        let all = [
+            Tab::World,
+            Tab::Objects,
+            Tab::Theatre,
+            Tab::Domains,
+            Tab::Overview,
+            Tab::Search,
+            Tab::Context,
+            Tab::Diff,
+            Tab::Proposals,
+            Tab::Tasks,
+            Tab::History,
+            Tab::Architecture,
+            Tab::Invariants,
+            Tab::Checks,
+            Tab::Memory,
+            Tab::Relations,
+            Tab::Live,
+            Tab::Ontologies,
+            Tab::Tools,
+            Tab::Help,
+            Tab::Modules,
+            Tab::Settings,
+            Tab::Notebook,
+            Tab::Scale,
+            Tab::Editor,
+            Tab::Interview,
+            Tab::Architect,
+            Tab::Cognition,
+            Tab::Field,
+            Tab::Lens,
+        ];
+        assert_eq!(all.len(), 30);
+        for tab in all {
+            let (mut app, _root) = canvas_identity_fixture("tab-smoke");
+            app.tab = tab;
+            let text = render_current_tab_text(&mut app);
+            assert!(
+                text.trim().len() >= 25,
+                "{tab:?} rendered {} chars — blank pane: {text:?}",
+                text.trim().len()
+            );
+        }
+    }
+
     fn canvas_identity_fixture(name: &str) -> (GuiApp, std::path::PathBuf) {
         let (mut app, root) = shell_app(name);
         let mut snapshot = physis_query::Snapshot::default();
@@ -6681,7 +6753,37 @@ mod tests {
         assert_eq!(app.canvas.focus.as_deref(), Some(id.as_str()));
         assert_eq!(app.workspace.selected_ids(), vec![id]);
         crate::shell::reveal(&mut app, None);
-        assert_eq!(app.tab, Tab::Paper);
+        assert_eq!(app.tab, Tab::World);
+        drop(app);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    /// The Cognition tab renders the packages section through the
+    /// production dispatch: contract line in-surface, totals, rows.
+    #[test]
+    fn cognition_tab_renders_packages_contract_and_totals() {
+        let (mut app, root) = canvas_identity_fixture("cog-packages-render");
+        let rt = app.rt.as_mut().unwrap();
+        let mut snapshot = (*rt.snap).clone();
+        for (seq, tag) in [(1u64, "alpha@1.0.0"), (2, "alpha@1.0.0"), (3, "beta@2.0")] {
+            let mut obs = physis_kernel::Observation::new("test", format!("swing:{seq}"));
+            obs.seq = seq;
+            obs.props.insert("package".to_string(), tag.to_string());
+            snapshot.observations.push(obs);
+        }
+        rt.snap = std::sync::Arc::new(snapshot);
+        app.tab = Tab::Cognition;
+        let text = render_current_tab_text(&mut app);
+        assert!(text.contains("Cognitive packages"), "heading:\n{text}");
+        assert!(
+            text.contains("never promoted to evidence"),
+            "contract line:\n{text}"
+        );
+        assert!(
+            text.contains("2 package(s), 3 items imported"),
+            "totals:\n{text}"
+        );
+        assert!(text.contains("alpha@1.0.0"), "row:\n{text}");
         drop(app);
         let _ = std::fs::remove_dir_all(root);
     }
@@ -7010,7 +7112,7 @@ mod tests {
             ("--paper", Tab::Paper, false, false),
             ("--field", Tab::Field, false, false),
             ("--field-world", Tab::World, false, true),
-            ("--overlay", Tab::Paper, true, false),
+            ("--overlay", Tab::World, true, false),
         ] {
             let root =
                 std::env::temp_dir().join(format!("physis-launch-{}-{flag}", std::process::id()));
@@ -7646,5 +7748,15 @@ mod tests {
         assert!(!full_path.exists(), "file removed after undo");
 
         let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    #[test]
+    fn opaque_suffix_only_when_renamed() {
+        let mut snap = physis_query::Snapshot::default();
+        assert_eq!(GuiApp::opaque_suffix(&snap), "");
+        snap.opaque_ids
+            .insert("Ω-aaa".to_string(), "symbol:a.rs::f".to_string());
+        let s = GuiApp::opaque_suffix(&snap);
+        assert!(s.contains("Ω opaque handles active (1 renamed)"), "{s}");
     }
 }

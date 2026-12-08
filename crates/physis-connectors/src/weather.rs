@@ -23,6 +23,7 @@ pub const DEFAULT_URL: &str =
 
 /// The declared prop keys. Exactly these, no more, no less.
 pub const PROP_KEYS: &[&str] = &[
+    "label",
     "temperature_2m",
     "wind_speed_10m",
     "units_temperature",
@@ -123,7 +124,25 @@ pub fn to_row(
     obs.at = at;
     obs.seq = next_seq;
     obs.produced_by = Some(produced_by.to_string());
+    // A human-readable label prop: the fold turns it into the entity's
+    // label, and the semantic search lane sweeps labels — without it the
+    // entity's label is the bare coordinate key ("37.5000,15.0000") and
+    // no weather question can find the reading (measured on the world
+    // demo 2026-12-08).
     obs.props = [
+        (
+            "label",
+            format!(
+                "weather at {:.4},{:.4}: {} {} , {} {} , observed {}",
+                reading.source_latitude,
+                reading.source_longitude,
+                reading.temperature_2m,
+                reading.units_temperature,
+                reading.wind_speed_10m,
+                reading.units_wind,
+                reading.observed_at
+            ),
+        ),
         ("temperature_2m", format!("{}", reading.temperature_2m)),
         ("wind_speed_10m", format!("{}", reading.wind_speed_10m)),
         ("units_temperature", reading.units_temperature.clone()),
@@ -152,6 +171,16 @@ mod tests {
         assert_eq!(r.temperature_2m, 9.1);
         assert_eq!(r.units_temperature, "°C");
         assert_eq!(r.observed_at, "2026-11-15T08:30");
+    }
+
+    #[test]
+    fn the_row_carries_a_readable_label_prop() {
+        let r = parse_current(FIXTURE).unwrap();
+        let row = to_row(&r, 45.449, 10.9749, 0, Utc::now(), "test");
+        let label = row.props.get("label").expect("label prop");
+        assert!(label.contains("9.1 °C"), "{label}");
+        assert!(label.contains("6.2 km/h"), "{label}");
+        assert!(label.contains("observed 2026-11-15T08:30"), "{label}");
     }
 
     #[test]

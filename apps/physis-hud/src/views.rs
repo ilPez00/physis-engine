@@ -1446,7 +1446,7 @@ fn render_semantic(hud: &Hud, area: Rect, f: &mut Frame) {
         Some(id) => {
             // A symbol is usually read to learn what it does; anything else is
             // read to learn what it is part of. The pane states the role it used.
-            let role = if id.0.starts_with("symbol:") {
+            let role = if hud.rt.snap.original_id(&id.0).starts_with("symbol:") {
                 "behaviour"
             } else {
                 "structure"

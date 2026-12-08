@@ -105,7 +105,7 @@ pub fn render_compiled(cc: &physis_search::CompiledContext) -> String {
     out
 }
 
-pub fn render_paths(cc: &physis_search::CompiledContext) -> String {
+pub fn render_paths(cc: &physis_search::CompiledContext, snap: &physis_query::Snapshot) -> String {
     let s = &cc.stats;
     let mut out = String::new();
     out.push_str(&format!(
@@ -123,16 +123,23 @@ pub fn render_paths(cc: &physis_search::CompiledContext) -> String {
     }
     for c in &sel {
         let path = match c.kind.as_str() {
-            "file" => Some(c.id.strip_prefix("file:").unwrap_or(&c.id).to_string()),
+            "file" => snap
+                .opaque_path_of(&c.id)
+                .map(str::to_string)
+                .or_else(|| Some(c.id.strip_prefix("file:").unwrap_or(&c.id).to_string())),
             "symbol" => {
-                // Resolve to the owning repo file; `crate::…` logical ids
-                // have no real path, so they are omitted — this is "paths
-                // only", and omitting them is what the rendering hypothesis
-                // tests (no crate-shaped text to transcribe on file questions).
-                let after = c.id.strip_prefix("symbol:").unwrap_or(&c.id);
-                match after.rsplit_once("::") {
-                    Some((head, _)) if head.contains('/') => Some(head.to_string()),
-                    _ => None,
+                if let Some(p) = snap.opaque_path_of(&c.id) {
+                    Some(p.to_string())
+                } else {
+                    // Resolve to the owning repo file; `crate::…` logical ids
+                    // have no real path, so they are omitted — this is "paths
+                    // only", and omitting them is what the rendering hypothesis
+                    // tests (no crate-shaped text to transcribe on file questions).
+                    let after = c.id.strip_prefix("symbol:").unwrap_or(&c.id);
+                    match after.rsplit_once("::") {
+                        Some((head, _)) if head.contains('/') => Some(head.to_string()),
+                        _ => None,
+                    }
                 }
             }
             _ => None,
@@ -566,7 +573,7 @@ mod tests {
             assembled_tokens: 0,
         };
 
-        let text = render_paths(&cc);
+        let text = render_paths(&cc, &physis_query::Snapshot::default());
         assert!(text.contains("crates/example/src/lib.rs"));
         assert!(!text.contains("crate::"));
         assert!(!text.contains("elsewhere.rs"));

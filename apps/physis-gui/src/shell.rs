@@ -451,7 +451,9 @@ pub(crate) fn reveal(app: &mut GuiApp, id: Option<String>) {
         app.canvas.focus = Some(id);
         app.tab = Tab::World;
     } else {
-        app.tab = Tab::Paper;
+        // Clearing the reveal returns to the workspace home view
+        // (the graph by default), never a blank document page.
+        app.tab = app.workspace_view;
     }
 }
 

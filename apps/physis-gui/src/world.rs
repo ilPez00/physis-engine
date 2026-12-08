@@ -69,7 +69,12 @@ pub(crate) fn symbol_ids(snap: &Snapshot, rel: &str) -> Vec<String> {
     let mut ids: Vec<String> = snap
         .entities
         .values()
-        .filter(|e| e.id.0.starts_with(&symbol_prefix) || e.id.0.starts_with(&test_prefix))
+        .filter(|e| {
+            // Match on the ORIGINAL id (handles carry no prefix);
+            // return the current (possibly handle) ids.
+            let orig = snap.original_id(&e.id.0);
+            orig.starts_with(&symbol_prefix) || orig.starts_with(&test_prefix)
+        })
         .map(|e| e.id.0.clone())
         .collect();
     ids.sort();
@@ -88,7 +93,8 @@ pub(crate) fn file_context(rt: &Runtime, id: &str) -> FileContext {
         ),
         None => format!("{id} — MISSING from snapshot"),
     };
-    let rel = id.strip_prefix("file:").unwrap_or(id);
+    let orig = snap.original_id(id);
+    let rel = orig.strip_prefix("file:").unwrap_or(orig);
     let mut symbols: Vec<String> = symbol_ids(snap, rel)
         .into_iter()
         .filter_map(|eid| {
@@ -501,6 +507,34 @@ mod tests {
         assert!(
             !ids.iter().any(|i| i.contains("other.rs")),
             "other.rs must not leak: {ids:?}"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn symbol_ids_survive_opaque_renaming() {
+        let dir = std::env::temp_dir().join(format!(
+            "physis-gui-world-symid-opaque-{}",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("src/lib.rs"), "pub fn a() {}\npub fn b() {}\n").unwrap();
+        std::fs::write(dir.join("src/other.rs"), "pub fn c() {}\n").unwrap();
+        let (rt, _) = Runtime::observe(&dir, &DiscoverConfig::default()).unwrap();
+        let mut snap = (*rt.snap).clone();
+        snap.apply_opaque("");
+        let ids = symbol_ids(&snap, "src/lib.rs");
+        let mut originals: Vec<&str> = ids.iter().map(|i| snap.original_id(i)).collect();
+        originals.sort();
+        assert_eq!(
+            originals,
+            vec!["symbol:src/lib.rs::a", "symbol:src/lib.rs::b"],
+            "opaque symbol_ids returns the live handles of the same originals"
+        );
+        assert!(
+            ids.iter().all(|i| i.starts_with("Ω-")),
+            "returned ids are handles under opaque mode: {ids:?}"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }

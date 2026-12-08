@@ -161,13 +161,16 @@ impl SymbolIndex {
     pub fn build(snap: &Snapshot) -> Self {
         let mut index = Self::default();
         for (id, entity) in &snap.entities {
-            if let Some(file) = id.strip_prefix("file:") {
+            // Parse denotations via originals: under opaque renaming
+            // live ids are handles with no path/name structure.
+            let orig = snap.original_id(id);
+            if let Some(file) = orig.strip_prefix("file:") {
                 for seq in &entity.evidence {
                     bump(&mut index.file_evidence_max, file, *seq);
                 }
                 continue;
             }
-            let Some(rest) = id.strip_prefix("symbol:") else {
+            let Some(rest) = orig.strip_prefix("symbol:") else {
                 continue;
             };
             let Some((file, name)) = rest.rsplit_once("::") else {
@@ -197,14 +200,15 @@ impl SymbolIndex {
                 continue;
             }
             let target = &edge.target.0;
+            let target_orig = snap.original_id(target);
             // `targets_name` matches a canonical id on its last `::` segment and
             // a bare name on itself; keying by that same segment makes a query
             // for the name find exactly the edges the scan would.
-            let key = target
+            let key = target_orig
                 .strip_prefix("symbol:")
                 .and_then(|rest| rest.rsplit_once("::"))
                 .map(|(_, name)| name)
-                .unwrap_or(target.as_str())
+                .unwrap_or(target_orig)
                 .to_string();
             for seq in &edge.provenance {
                 bump(&mut index.calls_evidence_max, &key, *seq);
@@ -229,9 +233,19 @@ impl SymbolIndex {
                 return SymbolResolution::Unknown;
             };
             let id = format!("symbol:{rest}");
-            if !snap.entities.contains_key(&id) {
+            // Canonical arm resolves through originals (handles key
+            // the map under renaming); exact key wins when present.
+            let live = if snap.entities.contains_key(&id) {
+                Some(id.clone())
+            } else {
+                snap.entities
+                    .keys()
+                    .find(|k| snap.original_id(k) == id.as_str())
+                    .cloned()
+            };
+            let Some(id) = live else {
                 return SymbolResolution::Unknown;
-            }
+            };
             if snap.ambiguous_symbols.contains(&id) {
                 return SymbolResolution::Ambiguous(vec![file.to_string()]);
             }
@@ -356,9 +370,18 @@ pub fn symbol_resolution(snap: &Snapshot, symbol: &str) -> SymbolResolution {
             return SymbolResolution::Unknown;
         };
         let id = format!("symbol:{rest}");
-        if !snap.entities.contains_key(&id) {
+        // Canonical arm resolves through originals under renaming.
+        let live = if snap.entities.contains_key(&id) {
+            Some(id.clone())
+        } else {
+            snap.entities
+                .keys()
+                .find(|k| snap.original_id(k) == id.as_str())
+                .cloned()
+        };
+        let Some(id) = live else {
             return SymbolResolution::Unknown;
-        }
+        };
         if snap.ambiguous_symbols.contains(&id) {
             return SymbolResolution::Ambiguous(vec![file.to_string()]);
         }
@@ -385,7 +408,7 @@ fn defining_files(snap: &Snapshot, name: &str) -> (BTreeSet<String>, bool) {
     let mut files = BTreeSet::new();
     let mut merged = false;
     for id in snap.entities.keys() {
-        let Some(rest) = id.strip_prefix("symbol:") else {
+        let Some(rest) = snap.original_id(id).strip_prefix("symbol:") else {
             continue;
         };
         let Some((file, defined)) = rest.rsplit_once("::") else {
@@ -431,7 +454,8 @@ pub fn callers_of(snap: &Snapshot, symbol: &str) -> Vec<String> {
             continue;
         }
         let target = &edge.target.0;
-        if !targets_name(target, name) || snap.ambiguous_symbols.contains(target) {
+        if !targets_name(snap.original_id(target), name) || snap.ambiguous_symbols.contains(target)
+        {
             continue;
         }
         callers.insert(edge.source.0.clone());
@@ -510,14 +534,16 @@ pub fn subject_revision(snap: &Snapshot, symbol: &str) -> Option<u64> {
         }
     }
     for (id, entity) in &snap.entities {
-        if id.starts_with(&symbol_prefix) {
+        if snap.original_id(id).starts_with(&symbol_prefix) {
             for seq in &entity.evidence {
                 bump(*seq);
             }
         }
     }
     for edge in &snap.edges {
-        if edge.predicate != RelationType::Calls || !targets_name(&edge.target.0, name) {
+        if edge.predicate != RelationType::Calls
+            || !targets_name(snap.original_id(&edge.target.0), name)
+        {
             continue;
         }
         for seq in &edge.provenance {
@@ -546,4 +572,61 @@ fn targets_name(target: &str, name: &str) -> bool {
             .strip_prefix("symbol:")
             .and_then(|rest| rest.rsplit_once("::"))
             .is_some_and(|(_, defined)| defined == name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use physis_kernel::{EntityId, Relation, RelationType, TemporalValidity};
+    use physis_query::Entity;
+
+    fn fixture() -> Snapshot {
+        let mut snap = Snapshot::default();
+        for (kind, key) in [("file", "src/a.py"), ("symbol", "src/a.py::helper")] {
+            let id = EntityId::new(kind, key);
+            snap.entities.insert(
+                id.0.clone(),
+                Entity {
+                    id,
+                    kind: kind.into(),
+                    label: key.into(),
+                    evidence: vec![1],
+                },
+            );
+        }
+        snap.edges.push(Relation {
+            source: EntityId::new("symbol", "src/a.py::helper"),
+            predicate: RelationType::Calls,
+            target: EntityId::new("symbol", "src/a.py::helper"),
+            confidence: 0.9,
+            provenance: vec![1],
+            derivation: None,
+            temporal: TemporalValidity::permanent(),
+        });
+        snap
+    }
+
+    /// Symbol resolution + index answers are identical named vs
+    /// renamed: the reflex world parses denotations via originals.
+    #[test]
+    fn reflex_resolution_invariant_under_opaque_renaming() {
+        let named = fixture();
+        let mut renamed = fixture();
+        renamed.apply_opaque("");
+        for snap in [&named, &renamed] {
+            assert_eq!(
+                symbol_resolution(snap, "helper"),
+                SymbolResolution::Unique("src/a.py".into())
+            );
+            assert_eq!(
+                symbol_resolution(snap, "symbol:src/a.py::helper"),
+                SymbolResolution::Unique("src/a.py".into())
+            );
+            let index = SymbolIndex::build(snap);
+            assert_eq!(
+                index.resolution(snap, "helper"),
+                SymbolResolution::Unique("src/a.py".into())
+            );
+        }
+    }
 }

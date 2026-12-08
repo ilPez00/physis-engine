@@ -541,8 +541,8 @@ probe retries instead of failing fast on a warming server.
 ## 9. Remote access
 
 ```bash
-physis-web my-machine            # tunnel + browser (engine auto-started)
-physis-remote my-machine         # X11 egui window (needs sshd X11Forwarding)
+physis-web pansa            # tunnel + browser (engine auto-started)
+physis-remote pansa         # X11 egui window (needs sshd X11Forwarding)
 ```
 
 Details: `docs/REMOTE_GUI.md`.

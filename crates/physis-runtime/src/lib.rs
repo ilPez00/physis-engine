@@ -543,6 +543,8 @@ fn snapshot_for(
                 root: Some(tree.to_path_buf()),
                 aliases,
                 package_dirs: parts.package_dirs,
+                opaque_paths: std::collections::BTreeMap::new(),
+                opaque_ids: Default::default(),
                 contradictions: parts.contradictions,
                 retracted,
                 class_ranks,
@@ -603,6 +605,18 @@ fn snapshot_for(
                 snap: Arc::clone(&snap),
             },
         );
+    }
+    // Opaque derivation (PHYSIS_OPAQUE): rename ids in the loaded
+    // snapshot; the cache above keeps real ids. "1" = canonical salt
+    // ""; any other non-off value is a literal salt (derangement).
+    match std::env::var("PHYSIS_OPAQUE") {
+        Ok(v) if !v.is_empty() && v != "0" && v != "off" => {
+            let salt = if v == "1" { String::new() } else { v };
+            let mut owned = snap;
+            Arc::make_mut(&mut owned).apply_opaque(&salt);
+            return owned;
+        }
+        _ => {}
     }
     snap
 }

@@ -153,7 +153,9 @@ fn premise_state(
                 if p == seq {
                     continue;
                 }
-                if let PremiseState::Moved(why) = premise_state(snap, by_seq, p, members, set_name, root_seq, memo, visiting) {
+                if let PremiseState::Moved(why) =
+                    premise_state(snap, by_seq, p, members, set_name, root_seq, memo, visiting)
+                {
                     moved = Some(format!("transitive via premise seq {p}: {why}"));
                     break;
                 }
@@ -197,11 +199,7 @@ pub fn support_report(snap: &Snapshot, subject: &str) -> SupportReport {
 /// only when its seq is a member (the claim's own seq is exempt —
 /// self-support is not membership). An undeclared set name reports
 /// UNVERIFIABLE with `set_known = false`, never a silent unscoped pass.
-pub fn support_report_scoped(
-    snap: &Snapshot,
-    subject: &str,
-    set: Option<&str>,
-) -> SupportReport {
+pub fn support_report_scoped(snap: &Snapshot, subject: &str, set: Option<&str>) -> SupportReport {
     let (members, set_known) = match set {
         None => (None, true),
         Some(name) => match assumption_set_members(snap, name) {
@@ -413,8 +411,13 @@ mod tests {
     }
 
     fn set_row(seq: u64, name: &str, members: &str) -> Observation {
-        row(seq, &format!("assumption-set:{name}"), "assumption set", None)
-            .prop("members", members.to_string())
+        row(
+            seq,
+            &format!("assumption-set:{name}"),
+            "assumption set",
+            None,
+        )
+        .prop("members", members.to_string())
     }
 
     fn chain_snap() -> Snapshot {
@@ -436,14 +439,12 @@ mod tests {
         assert_eq!(report.verdict, SupportVerdict::Honest);
         assert!(report.set_known);
         assert_eq!(report.assumption_set.as_deref(), Some("demo"));
-        assert!(
-            report
-                .current
-                .expect("current")
-                .premises
-                .iter()
-                .all(|p| !p.outside_set)
-        );
+        assert!(report
+            .current
+            .expect("current")
+            .premises
+            .iter()
+            .all(|p| !p.outside_set));
     }
 
     #[test]
@@ -454,11 +455,7 @@ mod tests {
         assert_eq!(third.verdict, SupportVerdict::Stale);
         let sight = &third.current.expect("current").premises[0];
         assert!(sight.moved && sight.outside_set, "{sight:?}");
-        assert!(
-            sight.reason.contains("assumption set"),
-            "{}",
-            sight.reason
-        );
+        assert!(sight.reason.contains("assumption set"), "{}", sight.reason);
         let second = support_report_scoped(&s, "rel:chain:2", Some("demo"));
         assert_eq!(second.verdict, SupportVerdict::Honest);
     }

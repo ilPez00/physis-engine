@@ -80,7 +80,15 @@ pub fn to_rows(
             obs.at = at;
             obs.seq = next_seq.saturating_add(i as u64);
             obs.produced_by = Some(produced_by.to_string());
+            // Human-readable label prop for the fold: without it the
+            // entity's label is the bare pair ("EUR:USD") and no rate
+            // question can find it semantically (measured, world demo
+            // 2026-12-08).
             obs.props = [
+                (
+                    "label",
+                    format!("{}/{} = {} ({})", r.base, r.quote, r.rate, r.date),
+                ),
                 ("date", r.date.clone()),
                 ("rate", format!("{}", r.rate)),
                 ("base", r.base.clone()),

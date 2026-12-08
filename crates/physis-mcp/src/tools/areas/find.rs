@@ -966,17 +966,40 @@ pub(crate) fn dispatch(
             ToolOutcome::ok(value, text)
         }
 
+        "physis.opaque.mint" => match opaque_mint(
+            &rt.snap,
+            &s(args, "entity"),
+            args.get("salt").and_then(|v| v.as_str()).unwrap_or(""),
+        ) {
+            Ok(v) => ToolOutcome::ok(v.clone(), format!("handle {v}")),
+            Err(e) => ToolOutcome::err(e),
+        },
+        "physis.opaque.resolve" => match opaque_resolve(&rt.snap, &s(args, "handle")) {
+            Ok(v) => ToolOutcome::ok(v.clone(), format!("resolved {v}")),
+            Err(e) => ToolOutcome::err(e),
+        },
+        "physis.opaque.inspect" => match opaque_inspect(&rt.snap, &s(args, "id")) {
+            Ok(v) => ToolOutcome::ok(v.clone(), format!("inspected {v}")),
+            Err(e) => ToolOutcome::err(e),
+        },
+
         "physis.read" => {
             // Accept either a workspace-relative path or a canonical
             // `file:<rel>` id. Agents naturally carry the id they got from
             // `physis.object.list`, and forcing a manual prefix-strip was a
             // silent, confusing failure.
             let raw_path = s(args, "path");
-            let rel = raw_path
-                .strip_prefix("file:")
-                .unwrap_or(&raw_path)
-                .trim_start_matches("./")
-                .to_string();
+            let rel = rt
+                .snap
+                .opaque_path_of(&raw_path)
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    raw_path
+                        .strip_prefix("file:")
+                        .unwrap_or(&raw_path)
+                        .trim_start_matches("./")
+                        .to_string()
+                });
             // A line window: without it an agent reaching the back of a large
             // file had to re-read the head and discard ~90% every time.
             let offset = args
@@ -1592,6 +1615,86 @@ pub(crate) fn handles(name: &str) -> bool {
     )
 }
 
+/// Resolve a denotation or live id to the live entity key (exact,
+/// else the entity whose original it is — boundary resolution,
+/// same rule as claim endpoints).
+fn live_id_for(snap: &physis_query::Snapshot, needle: &str) -> Option<String> {
+    if snap.entities.contains_key(needle) {
+        return Some(needle.to_string());
+    }
+    snap.entities
+        .keys()
+        .find(|k| snap.original_id(k) == needle)
+        .cloned()
+}
+
+/// `physis.opaque.mint`: derive the handle for a held entity.
+/// Unknown entities refuse — minting must not invent denotations.
+pub(crate) fn opaque_mint(
+    snap: &physis_query::Snapshot,
+    entity: &str,
+    salt: &str,
+) -> Result<Value, String> {
+    let live = live_id_for(snap, entity)
+        .ok_or_else(|| format!("unknown entity (not held by this world): {entity}"))?;
+    let handle = physis_kernel::opaque::handle_of(snap.original_id(&live), salt);
+    Ok(json!({ "handle": handle, "entity": live, "salt": salt }))
+}
+
+/// `physis.opaque.resolve`: handle → original id. Side-map first,
+/// then canonical scan; collisions refuse rather than guess.
+pub(crate) fn opaque_resolve(snap: &physis_query::Snapshot, handle: &str) -> Result<Value, String> {
+    if let Some(orig) = snap.opaque_ids.get(handle) {
+        return Ok(json!({ "handle": handle, "id": orig }));
+    }
+    let mut originals: Vec<&str> = Vec::new();
+    for k in snap.entities.keys() {
+        let orig = snap.original_id(k);
+        if physis_kernel::opaque::handle_of(orig, "") == handle && !originals.contains(&orig) {
+            originals.push(orig);
+        }
+    }
+    match originals.len() {
+        0 => Err(format!("unknown handle: {handle}")),
+        1 => Ok(json!({ "handle": handle, "id": originals[0] })),
+        _ => Err(format!(
+            "ambiguous handle {handle}: {} entities collide",
+            originals.len()
+        )),
+    }
+}
+
+/// `physis.opaque.inspect`: kind + predicate counts + seq range.
+/// Structure only: the JSON carries the live id the caller already
+/// supplied (or its handle), never a denotation for handle inputs.
+pub(crate) fn opaque_inspect(snap: &physis_query::Snapshot, id: &str) -> Result<Value, String> {
+    let live = live_id_for(snap, id)
+        .ok_or_else(|| format!("unknown id (not held by this world): {id}"))?;
+    let ent = &snap.entities[&live];
+    let mut out: std::collections::BTreeMap<&str, usize> = Default::default();
+    let mut inn: std::collections::BTreeMap<&str, usize> = Default::default();
+    for e in &snap.edges {
+        if e.source.0 == live {
+            *out.entry(e.predicate.as_str()).or_default() += 1;
+        }
+        if e.target.0 == live {
+            *inn.entry(e.predicate.as_str()).or_default() += 1;
+        }
+    }
+    let mut seq_min: Option<u64> = None;
+    let mut seq_max: Option<u64> = None;
+    for o in &snap.observations {
+        if o.subject == live {
+            seq_min = Some(seq_min.map_or(o.seq, |m| m.min(o.seq)));
+            seq_max = Some(seq_max.map_or(o.seq, |m| m.max(o.seq)));
+        }
+    }
+    Ok(json!({
+        "id": live, "kind": ent.kind, "out": out, "in": inn,
+        "seq_min": seq_min, "seq_max": seq_max,
+    }))
+}
+
 /// BFS over derived snapshot edges from `subject`: the fastest honest answer
 /// to "if this breaks, what is downstream". Deterministic (scan + BTreeSet).
 pub fn new_nodes(
@@ -1687,5 +1790,56 @@ mod new_nodes_tests {
     fn empty_snapshot_yields_empty_chain() {
         let snap = physis_query::Snapshot::default();
         assert!(new_nodes(&snap, 3, "nope:x").is_empty());
+    }
+
+    fn opaque_fixture() -> physis_query::Snapshot {
+        use physis_kernel::EntityId;
+        use physis_query::Entity;
+        let mut snap = physis_query::Snapshot::default();
+        for (kind, path) in [("symbol", "src/a.py::run"), ("symbol", "src/b.py::helper")] {
+            let id = EntityId::new(kind, path);
+            snap.entities.insert(
+                id.0.clone(),
+                Entity {
+                    id,
+                    kind: kind.into(),
+                    label: path.into(),
+                    evidence: Vec::new(),
+                },
+            );
+        }
+        snap.edges.push(physis_kernel::Relation {
+            source: EntityId::new("symbol", "src/a.py::run"),
+            predicate: physis_kernel::RelationType::Calls,
+            target: EntityId::new("symbol", "src/b.py::helper"),
+            confidence: 1.0,
+            provenance: vec![1],
+            derivation: None,
+            temporal: physis_kernel::TemporalValidity::permanent(),
+        });
+        snap.apply_opaque("");
+        snap
+    }
+
+    #[test]
+    fn opaque_mint_resolve_inspect_roundtrip_under_renaming() {
+        let snap = opaque_fixture();
+        // Mint by canonical denotation resolves to the live handle.
+        let minted = opaque_mint(&snap, "symbol:src/b.py::helper", "").unwrap();
+        let handle = minted["handle"].as_str().unwrap().to_string();
+        assert!(handle.starts_with("Ω-"), "{minted}");
+        // Resolve maps back to the original denotation.
+        let resolved = opaque_resolve(&snap, &handle).unwrap();
+        assert_eq!(resolved["id"], "symbol:src/b.py::helper");
+        // Inspect by handle: structure only, no denotation leaks.
+        let inspected = opaque_inspect(&snap, &handle).unwrap();
+        let text = serde_json::to_string(&inspected).unwrap();
+        assert!(!text.contains("helper"), "inspect leaked name: {text}");
+        assert_eq!(inspected["kind"], "symbol");
+        assert_eq!(inspected["in"]["CALLS"], 1);
+        // Unknowns refuse.
+        assert!(opaque_mint(&snap, "symbol:nope.py::x", "").is_err());
+        assert!(opaque_resolve(&snap, "Ω-000000000000").is_err());
+        assert!(opaque_inspect(&snap, "Ω-000000000000").is_err());
     }
 }

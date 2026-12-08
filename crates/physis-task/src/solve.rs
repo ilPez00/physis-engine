@@ -1037,7 +1037,15 @@ fn build_editor_prompt(
         p.push_str(&serde_json::to_string_pretty(packet).unwrap_or_default());
         p.push_str("\n\n");
     }
-    if let Some(rel) = target.strip_prefix("file:") {
+    // FILE block resolution: a `file:` target names its path directly;
+    // anything else (symbol target, opaque handle) falls back to the
+    // path resolved at task construction. Named `file:` prompts are
+    // byte-identical to before.
+    let rel_owned = target
+        .strip_prefix("file:")
+        .map(str::to_string)
+        .or_else(|| task.target_path.clone());
+    if let Some(rel) = rel_owned.as_deref() {
         let path = task.path.join(rel);
         if let Ok(text) = std::fs::read_to_string(&path) {
             let (body, truncated) = bounded_file(&text);
@@ -1853,6 +1861,7 @@ mod tests {
             declared_checks: Vec::new(),
             checks_declared: true,
             created_seq: None,
+            target_path: None,
         }
     }
 
@@ -2131,7 +2140,8 @@ mod tests {
             declared_checks: Vec::new(),
             checks_declared: true,
             created_seq: None,
-        };
+                    target_path: None,
+};
 
         let (_, _, history) = editor_loop(&constraint, &task, 30).unwrap();
         assert_eq!(history.len(), 3, "three failed attempts");
@@ -2189,6 +2199,30 @@ mod tests {
         );
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn editor_prompt_resolves_file_block_through_target_path() {
+        // Under opaque renaming the constraint target is a handle that
+        // names nothing on disk; the path resolved at task construction
+        // restores the FILE block. Without it the block stays honestly
+        // absent — no path is invented.
+        let dir = std::env::temp_dir().join(format!("edprompt-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("src")).unwrap();
+        std::fs::write(dir.join("src/a.py"), "def helper():\n    return 1\n").unwrap();
+        let mut task = prompt_task();
+        task.path = dir.clone();
+        task.target_path = Some("src/a.py".into());
+        let mut constraint = prompt_constraint();
+        constraint.target = "Ω-aefacfea9bde".into();
+        let prompt = build_editor_prompt(&constraint, &task, 1, None, &[]);
+        assert!(prompt.contains("FILE src/a.py"), "{prompt}");
+        assert!(prompt.contains("return 1"), "{prompt}");
+        let mut bare = prompt_task();
+        bare.path = dir.clone();
+        let prompt2 = build_editor_prompt(&constraint, &bare, 1, None, &[]);
+        assert!(!prompt2.contains("FILE src/a.py"), "{prompt2}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

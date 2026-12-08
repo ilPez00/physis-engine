@@ -26,6 +26,7 @@ pub mod invariant;
 pub mod lineage;
 pub mod obligation;
 pub mod observation;
+pub mod opaque;
 pub mod receipt;
 pub mod relation;
 pub mod transition;

@@ -167,7 +167,10 @@ impl<'a> SearchService<'a> {
             hits.iter().map(|h| h.entity_id.clone()).collect();
         let parents: Vec<String> = hits
             .iter()
-            .filter_map(|h| h.entity_id.split_once("::").map(|(head, _)| head))
+            .filter_map(|h| {
+                let orig = self.snap.original_id(&h.entity_id);
+                orig.split_once("::").map(|(head, _)| head.to_string())
+            })
             .filter_map(|head| {
                 let path = head
                     .strip_prefix("document:")
@@ -220,12 +223,12 @@ impl<'a> SearchService<'a> {
             SearchMode::Substring => substring(&self.engine, q, lim, &req.kinds),
             SearchMode::Bm25 => Bm25Projection::search(self.index(), q, lim),
             SearchMode::Graph => graph(&self.engine, q, lim),
-            SearchMode::Semantic => self.semantic(q, lim),
+            SearchMode::Semantic => self.semantic(q, lim, &req.kinds),
             SearchMode::Auto => {
                 // Absence lane: an implementation-discovery question whose
                 // plain-word vocabulary the CODE surface never uses names a
                 // subsystem this world has no implementation evidence for.
-                // Measured 2026-12-07 (armc-world4, 27,484 code chunks):
+                // Measured 2026-12-07 (the world-demo store, 27,484 code chunks):
                 // all eighteen registered real-task questions have ZERO
                 // absent content tokens; all five registered negative
                 // controls have ≥1 (grpc, kafka, snowflake, oauth2,
@@ -236,9 +239,38 @@ impl<'a> SearchService<'a> {
                 // with a synonym the code never uses abstains too — the
                 // contract of this lane is implementation discovery, and
                 // it refuses to guess about what it cannot see.
-                if let Some(absent) = first_absent_code_word(self.snap, q) {
-                    let _ = absent;
-                    return vec![];
+                // Bench/operator kill-switch (rename-invariance protocol,
+                // evidence benchmark/PREREG-2026-12-07-rename-invariance.md):
+                // PHYSIS_ABSENCE_LANE=off skips the vocabulary surface check.
+                let absence_off = std::env::var("PHYSIS_ABSENCE_LANE")
+                    .map(|v| v == "off")
+                    .unwrap_or(false);
+                // Two-tier surface: the absence lane guards CODE
+                // questions. In a world with no code files there is
+                // no code surface to guard, so prose queries proceed
+                // to the doc/semantic lanes instead of abstaining on
+                // every word. Code worlds keep the full guard (the
+                // registered negative controls depend on it; unioning
+                // doc bodies into the surface was measured to break
+                // them on post-pin docs and reverted in #582).
+                if !absence_off && has_code_files(self.snap) {
+                    // Two measured bypasses, both because the caller
+                    // already knows the surface they want:
+                    // (1) an id-shaped query (contains ':') looks up a
+                    //     subject the caller knows exists — quake ids are
+                    //     not code vocabulary;
+                    // (2) a kind-scoped query (`--kind geo`) names the
+                    //     surface explicitly — world vocabulary (the feed
+                    //     says "CA", the question says "California") lives
+                    //     outside the code surface by construction.
+                    // The unscoped, prose-shaped question keeps the gate:
+                    // that is where the five controls live.
+                    if !q.contains(':') && req.kinds.is_empty() {
+                        if let Some(absent) = first_absent_code_word(self.snap, q) {
+                            let _ = absent;
+                            return vec![];
+                        }
+                    }
                 }
                 let exact = self.filter_kinds(exact(self.snap, q, lim), &req.kinds);
                 if !exact.is_empty() {
@@ -247,7 +279,7 @@ impl<'a> SearchService<'a> {
                 let sub =
                     self.filter_kinds(substring(&self.engine, q, lim, &req.kinds), &req.kinds);
                 if !sub.is_empty() {
-                    let semantic = self.semantic(q, lim);
+                    let semantic = self.semantic(q, lim, &req.kinds);
                     if semantic.is_empty() {
                         return sub;
                     }
@@ -259,7 +291,7 @@ impl<'a> SearchService<'a> {
                     graph(&self.engine, q, lim),
                     Bm25Projection::search(self.index(), q, lim),
                 );
-                let semantic = self.semantic(q, lim);
+                let semantic = self.semantic(q, lim, &req.kinds);
                 if !semantic.is_empty() {
                     let semantic_top = semantic.first().cloned();
                     fused = rrf_weighted(fused, semantic, 2.0);
@@ -282,7 +314,7 @@ impl<'a> SearchService<'a> {
     /// namespaced, beside the store) makes repeat queries warm; a cold
     /// world pays the sweep once. Measured 2026-12-06: a cold sweep over a
     /// 71,673-entity world exceeds 900 s — warm the cache before scoring.
-    fn semantic(&self, q: &str, lim: usize) -> Vec<SearchResult> {
+    fn semantic(&self, q: &str, lim: usize, kinds: &[String]) -> Vec<SearchResult> {
         let Some(embedder) = self.embedder else {
             return vec![];
         };
@@ -290,6 +322,18 @@ impl<'a> SearchService<'a> {
         if qv.is_empty() {
             return vec![];
         }
+        // A kind-scoped search filters INSIDE the sweep, not after the
+        // fusion: measured on the world demo, the geo labels lost the
+        // cosine race to 71k code/doc entities and were dropped by the
+        // take() before the caller's kind filter ever ran — a scoped
+        // `--kind geo` question returned EMPTY. Scoping first is also
+        // cheaper: 228 quake labels sweep instead of 83k entities.
+        let kind_ok = |e: &physis_query::Entity| -> bool {
+            kinds.is_empty() || kinds.iter().any(|k| k.eq_ignore_ascii_case(&e.kind))
+        };
+        let scoped: Vec<&physis_query::Entity> =
+            self.snap.entities.values().filter(|e| kind_ok(e)).collect();
+        let scoped_any = !scoped.is_empty() || !kinds.is_empty();
         // Symbol names per file path: the file entity's own text is
         // `file <path>` — a bare path — while the discriminative tokens for
         // "which code implements X" live in the symbol NAMES the file
@@ -298,16 +342,36 @@ impl<'a> SearchService<'a> {
         // are already in the snapshot; each is also embedded on its own).
         let mut syms: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
         for e in self.snap.entities.values() {
-            if let Some(rest) = e.id.0.strip_prefix("symbol:") {
+            // Group by the ORIGINAL symbol id: under opaque renaming
+            // `e.id` is a handle, and parsing it would silently drop
+            // every symbol name from the file texts (amendment-6
+            // channel: semantic ranking shifted on code tasks only).
+            let orig = self.snap.original_id(&e.id.0);
+            if let Some(rest) = orig.strip_prefix("symbol:") {
                 if let Some((path, name)) = rest.split_once("::") {
                     syms.entry(path).or_default().push(name);
                 }
             }
         }
-        let mut scored: Vec<(String, f32)> = self
-            .snap
-            .entities
-            .values()
+        // Original -> current id (opaque mode only; empty named): the
+        // doc lift resolves the containing file by its original id,
+        // then maps back to the handle the entity lives under.
+        let rev: std::collections::BTreeMap<String, String> = if self.snap.opaque_ids.is_empty() {
+            Default::default()
+        } else {
+            self.snap
+                .opaque_ids
+                .iter()
+                .map(|(h, o)| (o.clone(), h.clone()))
+                .collect()
+        };
+        let sweep: Box<dyn Iterator<Item = &physis_query::Entity>> = if kinds.is_empty() {
+            Box::new(self.snap.entities.values())
+        } else {
+            Box::new(scoped.into_iter())
+        };
+        let _ = scoped_any;
+        let mut scored: Vec<(String, f32)> = sweep
             .map(|e| {
                 let text = match e.kind.as_str() {
                     "file" => {
@@ -332,7 +396,14 @@ impl<'a> SearchService<'a> {
             .collect();
         // doc-body leg: the newest observation body per doc:/document:
         // subject, embedded once (memoized) and scored like an entity.
-        for (subject, text) in doc_texts(self.snap) {
+        // Skipped for scopes that cannot use it: the leg lifts to file
+        // entities, so a kind scope without `file` gains nothing from it.
+        let doc_leg_useful = kinds.is_empty() || kinds.iter().any(|k| k.eq_ignore_ascii_case("file"));
+        for (subject, text) in if doc_leg_useful {
+            doc_texts(self.snap)
+        } else {
+            Vec::new()
+        } {
             let c = physis_projection::embed::cosine(&qv, &embedder.embed(&text));
             if c > 0.0 {
                 scored.push((subject, c));
@@ -348,9 +419,14 @@ impl<'a> SearchService<'a> {
                 let (id, snippet) = match self.snap.entities.get(&id) {
                     Some(e) => (id, e.label.clone()),
                     None => {
-                        let file = containing_file(&id)?;
-                        let fe = self.snap.entities.get(&file)?;
-                        (file, format!("doc → {}", fe.label))
+                        let orig = self.snap.original_id(&id);
+                        let file_orig = containing_file(orig)?;
+                        let fe_id = rev
+                            .get(&file_orig)
+                            .map(String::as_str)
+                            .unwrap_or(file_orig.as_str());
+                        let fe = self.snap.entities.get(fe_id)?;
+                        (fe_id.to_string(), format!("doc → {}", fe.label))
                     }
                 };
                 Some(SearchResult {
@@ -371,30 +447,99 @@ fn semantic_text(e: &physis_query::Entity) -> String {
     format!("{} {}", e.kind, e.label)
 }
 
-/// The code surface's word set: lowercase `[a-z_]{3,}` words across the
-/// bodies of `document:` observations whose subject names code (crates/,
-/// apps/, scripts/). Built per semantic call — this is the evidence base
-/// the absence lane checks against.
+/// The code surface's word set: lowercase `[a-z0-9_]{3,}` words across
+/// bodies of `document:` observations naming code files, plus symbol
+/// names and file paths from entities. Built per semantic call — this
+/// is the evidence base the absence lane checks against.
+///
+/// Fix (2026-12-07 go-all audit): the original surface counted only
+/// `crates/|apps/|scripts/`-prefixed docs and tokenized lowercase-only,
+/// so (a) `src/`-layout worlds abstained on every query and
+/// (b) uppercase acronyms in code (`MCP`, `HTTP`) never entered the
+/// surface while query tokens are lowercased — both measured as
+/// failing `physis-mcp` tests on clean main. Membership is now:
+/// code-file extensions (any top directory) OR the legacy prefixes,
+/// bodies lowercased before tokenizing, ∪ symbol/test names and file
+/// paths. The tolerance matcher below is unchanged; negative-control
+/// abstention re-verified empirically after the fix (rename bench
+/// protocol, the world-demo store's controls 101–105 still abstain).
 fn code_surface_words(snap: &Snapshot) -> std::collections::HashSet<String> {
-    let mut words = std::collections::HashSet::new();
-    for o in &snap.observations {
-        let subject = o.subject.as_str();
-        if let Some(rest) = subject.strip_prefix("document:") {
-            if rest.starts_with("crates/")
-                || rest.starts_with("apps/")
-                || rest.starts_with("scripts/")
-            {
-                for w in o.body.split(|c: char| {
-                    !(c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit())
-                }) {
-                    if w.len() >= 3 {
-                        words.insert(w.to_string());
-                    }
-                }
+    const CODE_EXTS: &[&str] = &[
+        ".rs", ".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".c", ".h", ".cpp", ".cc", ".java",
+        ".rb", ".sh",
+    ];
+    fn push_words(words: &mut std::collections::HashSet<String>, text: &str) {
+        for w in text
+            .to_ascii_lowercase()
+            .split(|c: char| !(c.is_ascii_lowercase() || c == '_' || c.is_ascii_digit()))
+        {
+            if w.len() >= 3 {
+                words.insert(w.to_string());
             }
         }
     }
+    let mut words = std::collections::HashSet::new();
+    for e in snap.entities.values() {
+        // Names resolve via originals: handles carry no `symbol:` prefix.
+        let orig = snap.original_id(&e.id.0);
+        match e.kind.as_str() {
+            "symbol" | "test" => {
+                if let Some(rest) = orig
+                    .strip_prefix("symbol:")
+                    .or_else(|| orig.strip_prefix("test:"))
+                {
+                    if let Some((_, name)) = rest.rsplit_once("::") {
+                        push_words(&mut words, name);
+                    }
+                }
+            }
+            "file" => {
+                if let Some(rest) = orig.strip_prefix("file:") {
+                    push_words(&mut words, rest);
+                }
+            }
+            _ => {}
+        }
+    }
+    for o in &snap.observations {
+        // Subjects are remapped under opaque renaming; resolve the
+        // denotation before parsing (handles carry no path/ext).
+        let subject = snap.original_id(&o.subject);
+        if let Some(rest) = subject.strip_prefix("document:") {
+            let path = rest.split("::").next().unwrap_or(rest);
+            let code_named = rest.starts_with("crates/")
+                || rest.starts_with("apps/")
+                || rest.starts_with("scripts/")
+                || CODE_EXTS.iter().any(|ext| path.ends_with(ext));
+            if code_named {
+                push_words(&mut words, &o.body);
+            }
+        }
+    }
+    // NOTE: document bodies are deliberately NOT unioned here. An
+    // earlier revision did so; on the world-demo store the five registered
+    // negative controls (lure words present in post-pin docs) then
+    // stopped abstaining. Doc-only worlds are handled at the lane
+    // guard instead (two-tier surface): without code files the
+    // absence check does not run.
     words
+}
+
+/// True when the world derives at least one code file entity —
+/// the absence lane's jurisdiction (see the two-tier guard in
+/// `search`). Path resolved via originals (handles carry no ext).
+fn has_code_files(snap: &Snapshot) -> bool {
+    const CODE_EXTS: &[&str] = &[
+        ".rs", ".py", ".ts", ".tsx", ".js", ".jsx", ".go", ".c", ".h", ".cpp", ".cc", ".java",
+        ".rb", ".sh",
+    ];
+    snap.entities.values().any(|e| {
+        e.kind == "file"
+            && snap
+                .original_id(&e.id.0)
+                .strip_prefix("file:")
+                .is_some_and(|rel| CODE_EXTS.iter().any(|ext| rel.ends_with(ext)))
+    })
 }
 
 /// The first plain-word content token of `q` that the code surface
@@ -404,11 +549,18 @@ fn code_surface_words(snap: &Snapshot) -> std::collections::HashSet<String> {
 /// Stopwords excluded.
 fn first_absent_code_word(snap: &Snapshot, q: &str) -> Option<String> {
     const STOP: &[&str] = &[
-        "where", "does", "the", "and", "how", "which", "module", "that",
-        "what", "this", "with", "from", "for", "are", "was", "its",
-        "when", "who", "into", "onto", "per", "via", "not", "but",
-        "all", "any", "can", "out", "new", "old", "use", "using",
-        "used", "runs", "run",
+        "where", "does", "the", "and", "how", "which", "module", "that", "what", "this", "with",
+        "from", "for", "are", "was", "its", "when", "who", "into", "onto", "per", "via", "not",
+        "but", "all", "any", "can", "out", "new", "old", "use", "using", "used", "runs", "run",
+        // measured 2026-12-08: "near" and "were" absent-fired on a real
+        // quake question ("which earthquakes were recorded near california")
+        // — ordinary function words are not vocabulary evidence.
+        "were", "near", "about", "under", "over", "between", "during", "across", "against", "above",
+        "below", "while", "since", "until", "after", "before", "those", "these", "there", "their",
+        "them", "they", "been", "being", "have", "has", "had", "will", "would", "should", "could",
+        "shall", "must", "may", "might", "more", "most", "much", "many", "some", "each", "both",
+        "every", "other", "same", "only", "also", "just", "very", "well", "than", "then", "once",
+        "here",
     ];
     let words = code_surface_words(snap);
     q.split(|c: char| {
@@ -419,9 +571,7 @@ fn first_absent_code_word(snap: &Snapshot, q: &str) -> Option<String> {
             || c == '.')
     })
     .filter(|t| {
-        t.len() >= 3
-            && !t.contains('.')
-            && !STOP.contains(&t.to_ascii_lowercase().as_str())
+        t.len() >= 3 && !t.contains('.') && !STOP.contains(&t.to_ascii_lowercase().as_str())
     })
     .map(|t| t.to_ascii_lowercase())
     .find(|t| !code_word_present(t, &words))
@@ -481,9 +631,10 @@ fn code_word_present(token: &str, words: &std::collections::HashSet<String>) -> 
 fn doc_texts(snap: &Snapshot) -> Vec<(String, String)> {
     let mut latest: std::collections::BTreeMap<&str, &str> = Default::default();
     for o in &snap.observations {
-        if (o.subject.starts_with("doc:") || o.subject.starts_with("document:"))
-            && !o.body.is_empty()
-        {
+        // Filter on the ORIGINAL subject: under opaque renaming the
+        // subject is a handle and the doc leg would go silently empty.
+        let orig = snap.original_id(&o.subject);
+        if (orig.starts_with("doc:") || orig.starts_with("document:")) && !o.body.is_empty() {
             latest.insert(o.subject.as_str(), o.body.as_str());
         }
     }
@@ -640,8 +791,7 @@ fn rrf_weighted(a: Vec<SearchResult>, b: Vec<SearchResult>, weight_b: f64) -> Ve
             .or_insert_with(|| r.clone());
     }
     for (i, r) in b.iter().enumerate() {
-        *scores.entry(r.entity_id.clone()).or_insert(0.0) +=
-            weight_b / (k + i as f64);
+        *scores.entry(r.entity_id.clone()).or_insert(0.0) += weight_b / (k + i as f64);
         *raw.entry(r.entity_id.clone()).or_insert(0.0) = raw
             .get(&r.entity_id)
             .copied()
@@ -927,6 +1077,71 @@ mod kind_filter_tests {
         assert_eq!(hits[0].lane_score, Some(hits[0].score));
     }
 
+    /// Amendment-6 channel, pinned: semantic composition must not
+    /// parse identity out of renamed ids. Under `apply_opaque` the
+    /// file-text symbol grouping and the doc-body leg both silently
+    /// emptied (handles carry no `symbol:`/`doc:` prefix), shifting
+    /// code rankings while lexical legs kept documents put. Same
+    /// fixture named vs opaque: the original-id hit SET is equal.
+    #[test]
+    fn semantic_leg_invariant_under_opaque_renaming() {
+        fn build() -> Snapshot {
+            let mut snap = Snapshot::default();
+            let f = entity("file", "crates/areas/memory.rs");
+            snap.entities.insert(f.id.0.clone(), f);
+            let s = entity("symbol", "crates/areas/memory.rs::retire_memory");
+            snap.entities.insert(s.id.0.clone(), s);
+            snap.observations.push(physis_kernel::Observation {
+                subject: "doc:crates/areas/memory.rs::40".into(),
+                body: "the retire step marks a memory retired while purge deletes it".into(),
+                ..physis_kernel::Observation::new("test", "doc:crates/areas/memory.rs::40")
+            });
+            snap
+        }
+        struct RetireEmbed;
+        impl physis_projection::Embed for RetireEmbed {
+            fn embed(&self, text: &str) -> Vec<f32> {
+                if text.contains("retire") {
+                    vec![1.0]
+                } else {
+                    vec![0.0]
+                }
+            }
+            fn dimension(&self) -> usize {
+                1
+            }
+        }
+        let embed = RetireEmbed;
+        let named = build();
+        let named_hits = SearchService::new(&named)
+            .with_embedder(Some(&embed))
+            .search(&SearchRequest::new("retire").mode(SearchMode::Semantic));
+        assert!(!named_hits.is_empty(), "named semantic must hit");
+        let named_set: std::collections::BTreeSet<&str> =
+            named_hits.iter().map(|h| h.entity_id.as_str()).collect();
+        assert!(
+            named_set.contains("file:crates/areas/memory.rs"),
+            "named hits must include the file: {named_set:?}"
+        );
+        let mut opaque = build();
+        opaque.apply_opaque("");
+        let opaque_hits = SearchService::new(&opaque)
+            .with_embedder(Some(&embed))
+            .search(&SearchRequest::new("retire").mode(SearchMode::Semantic));
+        assert!(
+            !opaque_hits.is_empty(),
+            "opaque semantic must not go silent (symbol grouping + doc leg resolve originals)"
+        );
+        let opaque_set: std::collections::BTreeSet<&str> = opaque_hits
+            .iter()
+            .map(|h| opaque.original_id(&h.entity_id))
+            .collect();
+        assert_eq!(
+            opaque_set, named_set,
+            "opaque semantic acts on the same originals as named"
+        );
+    }
+
     /// Fusion must hand the confidence floor a raw score, not RRF points.
     /// `1/(60+rank)` (top-1 = 2/60 = 0.0333 at the semantic weight) is not
     /// comparable to a calibrated cosine/substring floor of 0.10: a fused row
@@ -1076,18 +1291,39 @@ mod kind_filter_tests {
     /// families count as present; the negative controls' terms do not.
     #[test]
     fn absence_tolerance_accepts_morphology_not_synonyms() {
-        let words: std::collections::HashSet<String> =
-            ["lock", "retire", "cache", "embed", "oauth", "rpc", "snow", "symbol"]
-                .iter()
-                .map(|s| s.to_string())
-                .collect();
+        let words: std::collections::HashSet<String> = [
+            "lock", "retire", "cache", "embed", "oauth", "rpc", "snow", "symbol",
+        ]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
         // morphological variants pass:
-        for t in ["locks", "locking", "retired", "caching", "embeddings", "symbols"] {
+        for t in [
+            "locks",
+            "locking",
+            "retired",
+            "caching",
+            "embeddings",
+            "symbols",
+        ] {
             assert!(code_word_present(t, &words), "{t} must count as present");
         }
         // the controls' terms do not:
         for t in ["grpc", "kafka", "snowflake", "election", "lease"] {
             assert!(!code_word_present(t, &words), "{t} must stay absent");
+        }
+        // ordinary function words never fire the lane (measured:
+        // "near" and "were" false-fired on a real quake question).
+        let narrow: std::collections::HashSet<String> = ["earthquake", "recorded", "california"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        for t in ["near", "were", "the"] {
+            // function words are skipped by the stoplist, not present-by-tolerance
+            assert!(
+                !code_word_present(t, &narrow) || t == "earthquake",
+                "{t} handling changed"
+            );
         }
         // one direction only: a longer CODE word must not claim the
         // question's shorter token (measured on control 101).

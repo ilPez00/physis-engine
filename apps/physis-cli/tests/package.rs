@@ -208,3 +208,114 @@ fn package_export_unknown_name_refuses() {
     );
     assert!(!ok, "unknown package export must refuse: {out}");
 }
+
+#[test]
+fn package_list_and_show_inspect() {
+    let dir = fixture();
+    let seq = admitted_seq(&dir);
+
+    // Empty world: list succeeds and shows nothing.
+    let (ok, out) = physis(&dir, &["package", "list", "--path", ".", "--json"]);
+    assert!(ok, "empty list failed: {out}");
+    assert!(!out.contains("paper-triage"), "not imported yet: {out}");
+
+    let file = manifest(&dir, &seq, None);
+    let (ok, out) = physis(
+        &dir,
+        &["package", "import", file.to_str().unwrap(), "--path", "."],
+    );
+    assert!(ok, "import failed: {out}");
+
+    // List names the package at its latest version with counts.
+    let (ok, out) = physis(&dir, &["package", "list", "--path", ".", "--json"]);
+    assert!(ok, "list failed: {out}");
+    assert!(out.contains("paper-triage"), "{out}");
+    assert!(out.contains("1.2.0"), "{out}");
+
+    // Show echoes the manifest (usage flags included).
+    let (ok, out) = physis(&dir, &["package", "show", "paper-triage", "--path", "."]);
+    assert!(ok, "show failed: {out}");
+    let v: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(v["name"], "paper-triage");
+    assert_eq!(v["package_version"], "1.2.0");
+    assert_eq!(v["declarations"][0]["usage"]["factual_inference"], false);
+
+    // Unknown package refuses.
+    let (ok, out) = physis(&dir, &["package", "show", "nope", "--path", "."]);
+    assert!(!ok, "unknown show must refuse: {out}");
+}
+
+fn caps_manifest(
+    dir: &Path,
+    file: &str,
+    name: &str,
+    provides: &[&str],
+    requires: &[&str],
+) -> PathBuf {
+    let arr = |xs: &[&str]| -> String {
+        xs.iter()
+            .map(|x| format!("\"{x}\""))
+            .collect::<Vec<_>>()
+            .join(",")
+    };
+    let text = format!(
+        "{{\"format\":\"physis-cognitive-package\",\"version\":1,\"name\":\"{name}\",\"package_version\":\"1.0.0\",\"provides\":[{}],\"requires\":[{}]}}",
+        arr(provides),
+        arr(requires)
+    );
+    let path = dir.join(file);
+    fs::write(&path, text).unwrap();
+    path
+}
+
+#[test]
+fn package_caps_resolution_refusal_and_listing() {
+    let dir = fixture();
+    // Provider first.
+    let alpha = caps_manifest(&dir, "alpha.json", "alpha", &["swing"], &[]);
+    let (ok, out) = physis(
+        &dir,
+        &["package", "import", alpha.to_str().unwrap(), "--path", "."],
+    );
+    assert!(ok, "provider import failed: {out}");
+    // Consumer resolves against the held provider.
+    let beta = caps_manifest(&dir, "beta.json", "beta", &["balance"], &["swing"]);
+    let (ok, out) = physis(
+        &dir,
+        &["package", "import", beta.to_str().unwrap(), "--path", "."],
+    );
+    assert!(ok, "consumer import failed: {out}");
+    // Unsatisfiable requirement refuses atomically.
+    let gamma = caps_manifest(&dir, "gamma.json", "gamma", &[], &["missing-cap"]);
+    let (ok, out) = physis(
+        &dir,
+        &["package", "import", gamma.to_str().unwrap(), "--path", "."],
+    );
+    assert!(!ok, "unresolved import must refuse: {out}");
+    assert!(out.contains("missing-cap"), "refusal names the cap: {out}");
+    // Caps listing: both providers, nothing unresolved, gamma absent.
+    let (ok, out) = physis(&dir, &["package", "caps", "--path", "."]);
+    assert!(ok, "caps failed: {out}");
+    assert!(
+        out.contains("cap swing: provided by alpha@1.0.0"),
+        "caps: {out}"
+    );
+    assert!(
+        out.contains("cap balance: provided by beta@1.0.0"),
+        "caps: {out}"
+    );
+    assert!(
+        out.contains("2 provided, 0 unresolved"),
+        "caps summary: {out}"
+    );
+    assert!(
+        !out.contains("gamma"),
+        "refused package held nothing: {out}"
+    );
+    // Manifest round-trips its caps through show.
+    let (ok, out) = physis(&dir, &["package", "show", "beta", "--path", "."]);
+    assert!(ok, "show failed: {out}");
+    let v: serde_json::Value = serde_json::from_str(out.trim()).unwrap();
+    assert_eq!(v["provides"][0], "balance");
+    assert_eq!(v["requires"][0], "swing");
+}

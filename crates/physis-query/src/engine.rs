@@ -77,6 +77,21 @@ pub struct Snapshot {
     /// ids the log named, while most of the world is *derived* from them
     /// (`symbol:<path>::<name>`, `test:…`, `document:…`).
     pub class_ranks: BTreeMap<String, u8>,
+    /// Opaque-mode side map (`apply_opaque`): handle id → source
+    /// path, populated only when ids were renamed. Body resolution
+    /// (`file_body`, packet assembly) reads paths through here
+    /// because a handle no longer parses as `<kind>:<path>`.
+    /// Empty in named mode. Labels are deliberately NOT renamed:
+    /// they carry corpus text (document prose, symbol names) —
+    /// opacity hides identity, not evidence.
+    pub opaque_paths: BTreeMap<String, String>,
+    /// Handle -> original id for every id renamed by `apply_opaque`
+    /// (entities, edge endpoints, observation subjects, aliases).
+    /// In-memory only, like `opaque_paths`; the on-disk cache keeps
+    /// real ids. `original_id` is the single resolver so identity-
+    /// parsing surfaces (semantic composition, GUI trees) behave
+    /// identically in named and opaque modes.
+    pub opaque_ids: BTreeMap<String, String>,
 }
 
 impl Snapshot {
@@ -88,6 +103,130 @@ impl Snapshot {
     /// name. Without this a symbol inside a classified file read as
     /// unclassified — the same defect as the `document:` copy, found the same
     /// way.
+    /// Derivation-time opaque renaming (`PHYSIS_OPAQUE`): every world
+    /// id in the derived snapshot (entities, edges, observation
+    /// subjects, aliases, contradictions, class ranks) is replaced by
+    /// its salted handle. Bodies and props keep their text — they are
+    /// evidence, not identity. Applied at load, after the fold and
+    /// after any snapshot cache, so derivation can never rebuild a
+    /// real id behind the rename's back (rename bench amendment 4).
+    pub fn apply_opaque(&mut self, salt: &str) {
+        const KEEP: &[&str] = &["assumption-set:", "txn:", "question:", "lens:", "view:"];
+        let mut universe: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        for id in self.entities.keys() {
+            universe.insert(id.clone());
+        }
+        for e in &self.edges {
+            universe.insert(e.source.0.clone());
+            universe.insert(e.target.0.clone());
+        }
+        for id in &self.ambiguous_symbols {
+            universe.insert(id.clone());
+        }
+        for ids in self.aliases.values() {
+            for id in ids {
+                universe.insert(id.clone());
+            }
+        }
+        for c in &self.contradictions {
+            universe.insert(c.source.clone());
+            universe.insert(c.target.clone());
+        }
+        for id in self.class_ranks.keys() {
+            universe.insert(id.clone());
+        }
+        for obs in &self.observations {
+            let s = &obs.subject;
+            if let Some(rest) = s.strip_prefix("rel|") {
+                let parts: Vec<&str> = rest.splitn(3, '|').collect();
+                if parts.len() == 3 {
+                    universe.insert(parts[1].to_string());
+                    universe.insert(parts[2].to_string());
+                }
+            } else if s.contains(':') && !KEEP.iter().any(|p| s.starts_with(p)) {
+                universe.insert(s.clone());
+            }
+        }
+        let map: BTreeMap<String, String> = universe
+            .iter()
+            .map(|id| (id.clone(), physis_kernel::opaque::handle_of(id, salt)))
+            .collect();
+        self.opaque_ids = map
+            .iter()
+            .map(|(orig, handle)| (handle.clone(), orig.clone()))
+            .collect();
+        let remap = |id: &str| map.get(id).cloned().unwrap_or_else(|| id.to_string());
+        let old_entities = std::mem::take(&mut self.entities);
+        for (id, mut ent) in old_entities {
+            let h = remap(&id);
+            ent.id = EntityId(h.clone());
+            // Label intentionally preserved: it is corpus/evidence
+            // text (document prose, symbol display name), not identity.
+            if let Some(rest) = id.split_once(':') {
+                let path = rest.1.split("::").next().unwrap_or(rest.1);
+                self.opaque_paths.insert(h.clone(), path.to_string());
+            }
+            self.entities.insert(h, ent);
+        }
+        for e in &mut self.edges {
+            e.source = EntityId(remap(&e.source.0));
+            e.target = EntityId(remap(&e.target.0));
+        }
+        for obs in &mut self.observations {
+            if obs.subject.starts_with("rel|") {
+                let parts: Vec<&str> = obs.subject.splitn(4, '|').collect();
+                if parts.len() == 4 {
+                    obs.subject =
+                        format!("rel|{}|{}|{}", parts[1], remap(parts[2]), remap(parts[3]));
+                }
+            } else if let Some(h) = map.get(&obs.subject) {
+                obs.subject = h.clone();
+            }
+        }
+        self.ambiguous_symbols = self.ambiguous_symbols.iter().map(|id| remap(id)).collect();
+        for ids in self.aliases.values_mut() {
+            for id in ids.iter_mut() {
+                *id = remap(id);
+            }
+        }
+        for c in &mut self.contradictions {
+            c.source = remap(&c.source);
+            c.target = remap(&c.target);
+        }
+        let old_ranks = std::mem::take(&mut self.class_ranks);
+        for (id, rank) in old_ranks {
+            self.class_ranks.insert(remap(&id), rank);
+        }
+        for v in self.package_dirs.values_mut() {
+            *v = remap(v);
+        }
+    }
+
+    /// Relative source path for an entity id: parsed from the id in
+    /// named mode, or looked up in the opaque side map when the id
+    /// is a handle. `None` when neither applies.
+    pub fn path_of(&self, id: &str) -> Option<String> {
+        if let Some(path) = self.opaque_paths.get(id) {
+            return Some(path.clone());
+        }
+        let rest = id.split_once(':')?.1;
+        Some(rest.split("::").next().unwrap_or(rest).to_string())
+    }
+
+    /// Side-map lookup only (opaque mode): the source path a handle
+    /// was renamed from, `None` in named mode. Adoption sites use
+    /// this so named-mode behaviour stays byte-identical.
+    pub fn opaque_path_of(&self, id: &str) -> Option<&str> {
+        self.opaque_paths.get(id).map(String::as_str)
+    }
+
+    /// Original (pre-rename) id for a handle; the id itself in named
+    /// mode and for kept prefixes (`txn:`, `question:`, …) that
+    /// renaming never touches.
+    pub fn original_id<'a>(&'a self, id: &'a str) -> &'a str {
+        self.opaque_ids.get(id).map(String::as_str).unwrap_or(id)
+    }
+
     pub fn class_of(&self, id: &str) -> Option<u8> {
         if let Some(&class) = self.class_ranks.get(id) {
             return Some(class);
@@ -5302,7 +5441,17 @@ impl<'a> QueryEngine<'a> {
             return vec![needle.to_string()];
         }
         if needle.contains(':') {
-            return Vec::new();
+            // Boundary resolution (opaque mode): a canonical
+            // denotation resolves to the live id(s) whose original
+            // it is. Ambiguity is preserved (len > 1 abstains in
+            // `claim`). Named mode: identity, so this is empty here.
+            return self
+                .snap
+                .entities
+                .keys()
+                .filter(|k| self.snap.original_id(k) == needle)
+                .cloned()
+                .collect();
         }
         self.find(needle)
             .into_iter()
@@ -6952,6 +7101,50 @@ mod tests {
         let check = QueryEngine::new(&snap).claim("run", RelationType::Calls, "helper");
         assert_eq!(check.state, "no_evidence", "{check:?}");
         assert!(check.detail.contains("ambiguous"), "{check:?}");
+    }
+
+    /// Boundary resolution: under opaque renaming, a claim written
+    /// with canonical denotations resolves to the live handles and
+    /// verifies exactly as in named mode.
+    #[test]
+    fn claim_resolves_canonical_endpoints_under_opaque_renaming() {
+        let mut snap = Snapshot::default();
+        for (kind, path, label) in [
+            ("symbol", "crates/x/src/main.rs::run", "function run"),
+            (
+                "symbol",
+                "crates/x/src/log.rs::write_record",
+                "function write_record",
+            ),
+        ] {
+            let id = EntityId::new(kind, path);
+            snap.entities.insert(
+                id.0.clone(),
+                Entity {
+                    id,
+                    kind: kind.into(),
+                    label: label.into(),
+                    evidence: Vec::new(),
+                },
+            );
+        }
+        snap.edges.push(Relation {
+            source: EntityId::new("symbol", "crates/x/src/main.rs::run"),
+            predicate: RelationType::Calls,
+            target: EntityId::new("symbol", "crates/x/src/log.rs::write_record"),
+            confidence: 1.0,
+            provenance: vec![7],
+            derivation: None,
+            temporal: TemporalValidity::permanent(),
+        });
+        snap.apply_opaque("");
+        let check = QueryEngine::new(&snap).claim(
+            "symbol:crates/x/src/main.rs::run",
+            RelationType::Calls,
+            "symbol:crates/x/src/log.rs::write_record",
+        );
+        assert_eq!(check.state, "verified", "{check:?}");
+        assert!(check.rows.iter().all(|r| r.starts_with("Ω-")), "{check:?}");
     }
 
     #[test]

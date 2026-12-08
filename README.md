@@ -1,7 +1,5 @@
 # physis-next
 
-> **Benchmark scoreboard** (pre-registered, mechanically scored, failures published): [physis-evidence/benchmark/scoreboard.html](https://github.com/ilPez00/physis-evidence/blob/main/benchmark/scoreboard.html)
-
 **Compute against the world.** Physis builds one typed world model of your
 codebase — Rust symbols, call edges and imports (plus file/symbol/source for TS/JS/Python), observed with provenance.
 The code world is the proxy for the real world: the same observation → world →
@@ -21,13 +19,13 @@ possible runtime call. Context receipts explain selection under a hard heuristic
 content budget; that budget is not a count of complete model requests or a
 guarantee of lower API bills.
 
-Release version: **1.10.0** (`physis --version`). [Build, verify and install](RELEASE.md). Usage manual and sample workflows: [the manual](docs/MANUAL.md).
+Release version: **1.9.1** (`physis --version`). [Build, verify and install](RELEASE.md). Usage manual and sample workflows: [docs/MANUAL.md](docs/MANUAL.md).
 
 ## Current scope and verification
 
 - **Code investigation:** observed definitions, relations, provenance and bounded
   context help navigate a repository. Parser coverage, freshness and ambiguity
-  still matter; see the release notes and the [manual](docs/MANUAL.md).
+  still matter; see [current state](CURRENT.md) and the [manual](docs/MANUAL.md).
 - **Support tracking:** existing `TruthMaintenance` supports alternative
   justifications, loss-of-support propagation, cycle rejection and bounded
   explanations. Persisted runtime tracking recomputes affected source queries;

@@ -112,14 +112,18 @@ fn strict_load(root: &std::path::Path, id: &str) -> Result<Option<Notebook>, Str
 }
 
 /// Relative file path a cell id can point at, if any. `file:X` -> X;
-/// `symbol:P::N` / `test:P::N` -> the owning file P.
-fn target_rel(id: &str) -> Option<&str> {
+/// `symbol:P::N` / `test:P::N` -> the owning file P. Opaque handles
+/// resolve through the snapshot side map first.
+fn target_rel(snap: &physis_query::Snapshot, id: &str) -> Option<String> {
+    if let Some(rel) = snap.opaque_path_of(id) {
+        return Some(rel.to_string());
+    }
     if let Some(rel) = id.strip_prefix("file:") {
-        return Some(rel);
+        return Some(rel.to_string());
     }
     id.strip_prefix("symbol:")
         .or_else(|| id.strip_prefix("test:"))
-        .and_then(|key| key.split_once("::").map(|(path, _)| path))
+        .and_then(|key| key.split_once("::").map(|(path, _)| path.to_string()))
 }
 
 pub(crate) fn dispatch(
@@ -278,9 +282,9 @@ fn resume(rt: &Runtime, root: &std::path::Path, args: &Value) -> ToolOutcome {
                 if let Some(note_text) = note {
                     row["note"] = json!(note_text);
                 }
-                if let Some(rel) = target_rel(id) {
+                if let Some(rel) = target_rel(&rt.snap, id) {
                     if let Ok((_, bytes, truncated)) =
-                        crate::tools::read_confined(root, rel, MAX_BYTES_PER_FILE)
+                        crate::tools::read_confined(root, &rel, MAX_BYTES_PER_FILE)
                     {
                         body_text = String::from_utf8_lossy(&bytes).into_owned();
                         if truncated {

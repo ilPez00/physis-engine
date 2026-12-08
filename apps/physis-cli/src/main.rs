@@ -24,6 +24,7 @@ mod cmd_language;
 mod cmd_lean;
 mod cmd_llm;
 mod cmd_loop;
+mod cmd_opaque;
 mod cmd_package;
 mod cmd_primitive;
 mod cmd_program;
@@ -47,7 +48,11 @@ use cmd_chat::cmd_chat;
 use cmd_flow::{cmd_flow, FlowCmd};
 use cmd_invariant::{cmd_invariant, InvariantCmd};
 use cmd_llm::{cmd_llm, grade_answer, llm_status, LlmCmd};
-use cmd_package::{cmd_package_export, cmd_package_import, PackageCmd};
+use cmd_opaque::{cmd_opaque_inspect, cmd_opaque_mint, cmd_opaque_resolve, OpaqueCmd};
+use cmd_package::{
+    cmd_package_caps, cmd_package_export, cmd_package_import, cmd_package_list, cmd_package_show,
+    PackageCmd,
+};
 use cmd_primitive::{cmd_primitive, PrimitiveCmd};
 use cmd_program::{cmd_program, ProgramCmd};
 use cmd_session::{cmd_session, SessionCmd};
@@ -1025,6 +1030,15 @@ enum Cmd {
     Package {
         #[command(subcommand)]
         cmd: PackageCmd,
+        #[arg(long, default_value = ".", global = true)]
+        path: PathBuf,
+    },
+    /// Opaque handles over entities: mint/resolve/inspect
+    /// denotation-free ids (Semantic ABI spine). Inspect never
+    /// prints names or paths.
+    Opaque {
+        #[command(subcommand)]
+        cmd: OpaqueCmd,
         #[arg(long, default_value = ".", global = true)]
         path: PathBuf,
     },
@@ -5519,6 +5533,26 @@ fn main() -> anyhow::Result<()> {
             PackageCmd::Export { name, version, out } => {
                 cmd_package_export(name, version, out, path, cli.json, store_env)?;
             }
+            PackageCmd::List => {
+                cmd_package_list(path, cli.json, store_env)?;
+            }
+            PackageCmd::Show { name, version } => {
+                cmd_package_show(name, version, path, cli.json, store_env)?;
+            }
+            PackageCmd::Caps => {
+                cmd_package_caps(path, cli.json, store_env)?;
+            }
+        },
+        Cmd::Opaque { cmd, path } => match cmd {
+            OpaqueCmd::Mint { entity } => {
+                cmd_opaque_mint(entity, path, cli.json, store_env)?;
+            }
+            OpaqueCmd::Resolve { handle } => {
+                cmd_opaque_resolve(handle, path, cli.json, store_env)?;
+            }
+            OpaqueCmd::Inspect { handle } => {
+                cmd_opaque_inspect(handle, path, cli.json, store_env)?;
+            }
         },
         Cmd::Assume {
             name,
@@ -6399,7 +6433,7 @@ fn main() -> anyhow::Result<()> {
                 rank_top1,
             );
             let mut text = match render.as_str() {
-                "paths" => render_paths(&cc),
+                "paths" => render_paths(&cc, &rt.snap),
                 _ => render_compiled(&cc),
             };
             if let Some((name, terms, declarations)) = &lens_block {
@@ -6818,8 +6852,12 @@ fn main() -> anyhow::Result<()> {
             root,
             repository,
         } => {
-            let rel = path.strip_prefix("file:").unwrap_or(&path).to_string();
             let rt = physis_runtime::Runtime::load_with_env(&root, store_env)?;
+            let rel = rt
+                .snap
+                .opaque_path_of(&path)
+                .map(str::to_string)
+                .unwrap_or_else(|| path.strip_prefix("file:").unwrap_or(&path).to_string());
             let mut fact = physis_cli::dig_world_fact(&rt, &rel);
             // --at keeps only facts at or before the cut.
             if let Some(cut) = at {

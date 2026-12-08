@@ -57,7 +57,7 @@ members = [
 exclude = ["../physis_pro", "../physis-core", "../physis-global", "../physis-skill", "commercial/physis-context-mcp"]
 
 [workspace.package]
-version = "1.10.0"
+version = "1.11.0"
 edition = "2021"
 license = "Apache-2.0"
 repository = "https://github.com/ilPez00/physis-next"

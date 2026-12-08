@@ -59,6 +59,14 @@ pub struct Task {
     /// come from the canonical log rather than from anything the task asserts.
     #[serde(default)]
     pub created_seq: Option<u64>,
+    /// Repo-relative path of the target file, resolved at construction
+    /// through the snapshot (handles resolve via originals). The editor
+    /// prompt's FILE block needs a filesystem path; under opaque
+    /// renaming the target id names nothing on disk, so without this
+    /// the block was silently omitted. `None` when the target is not a
+    /// held file/symbol entity. Old dossiers load as `None`.
+    #[serde(default)]
+    pub target_path: Option<String>,
 }
 
 impl Task {
@@ -146,6 +154,18 @@ pub fn new_task_for(
     let context = engine.context(&target, budget);
     let affected: Vec<String> = engine.depends_on(&target).into_iter().take(10).collect();
     let tests: Vec<String> = engine.related_tests(&target).into_iter().take(10).collect();
+    // Editor-prompt FILE block resolution: only for a held target entity;
+    // handles resolve through originals, inferred prose targets stay None.
+    let target_path = if engine.snap.entities.contains_key(&target) {
+        let orig = engine.snap.original_id(&target);
+        orig.strip_prefix("file:").map(str::to_string).or_else(|| {
+            orig.strip_prefix("symbol:")
+                .and_then(|rest| rest.split_once("::"))
+                .map(|(head, _)| head.to_string())
+        })
+    } else {
+        None
+    };
     let task = Task {
         id: task_id,
         path: wt,
@@ -172,6 +192,7 @@ pub fn new_task_for(
         // delta (measured, 2026-10-04). So: observe the fresh worktree once, at
         // creation, and remember where that store stood.
         created_seq: worktree_baseline,
+        target_path,
     };
     let meta = serde_json::to_string_pretty(&task)?;
     std::fs::write(task.path.join("task.json"), meta)?;
@@ -675,6 +696,7 @@ fn task_with_expected(expected: Vec<String>) -> Task {
         declared_checks: vec![],
         checks_declared: !expected.is_empty(),
         created_seq: None,
+        target_path: None,
     }
 }
 
@@ -699,6 +721,7 @@ mod tests {
             );
         }
         Snapshot {
+            opaque_ids: Default::default(),
             entities,
             ..build_snapshot(&observations, None, None)
         }
@@ -1284,6 +1307,7 @@ mod nat03_regressions {
             declared_checks: vec!["test:a".into()],
             checks_declared: true,
             created_seq: None,
+            target_path: None,
         };
         std::fs::create_dir_all(&task.path).unwrap();
         let snap = snap_with(vec![], &["test:a"]);
@@ -1326,6 +1350,7 @@ mod nat03_regressions {
             declared_checks: vec!["test:a".into()],
             checks_declared: true,
             created_seq: Some(0),
+            target_path: None,
         };
         std::fs::create_dir_all(&task.path).unwrap();
         // The worktree says it has modifications, but nothing code-shaped was
@@ -1377,6 +1402,7 @@ mod nat03_regressions {
             declared_checks: vec!["test:a".into()],
             checks_declared: true,
             created_seq: Some(0),
+            target_path: None,
         };
         std::fs::create_dir_all(&task.path).unwrap();
         let mut dirty = physis_kernel::Observation::new("git", "worktree: M src/lib.rs").by("git");
@@ -1423,6 +1449,7 @@ mod nat03_regressions {
             declared_checks: vec!["test:a".into()],
             checks_declared: true,
             created_seq: Some(0),
+            target_path: None,
         };
         std::fs::create_dir_all(&task.path).unwrap();
         let snap = snap_with(vec![], &["test:a"]);
@@ -1466,6 +1493,7 @@ mod nat03_revision {
             declared_checks: vec!["test:a".into()],
             checks_declared: true,
             created_seq: Some(0),
+            target_path: None,
         };
         std::fs::create_dir_all(&task.path).unwrap();
         task

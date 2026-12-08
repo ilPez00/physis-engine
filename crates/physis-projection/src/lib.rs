@@ -143,9 +143,9 @@ impl Projection for Bm25Projection {
 /// read happens (label fallback) so results never depend on process CWD.
 fn file_body(snap: &Snapshot, ent: &physis_query::Entity) -> String {
     if ent.kind == "file" {
-        if let Some(rel) = ent.id.0.strip_prefix("file:") {
+        if let Some(rel) = snap.path_of(&ent.id.0) {
             if let Some(root) = &snap.root {
-                if let Ok(body) = std::fs::read_to_string(root.join(rel)) {
+                if let Ok(body) = std::fs::read_to_string(root.join(&rel)) {
                     return body;
                 }
             }
