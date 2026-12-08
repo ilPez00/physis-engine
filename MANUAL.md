@@ -106,8 +106,8 @@ an unlimited immutable audit trail or a complete ATMS.
 
 From the repository root, `bash scripts/demo-tms-support.sh` runs the reasoning
 suite and both runtime semantic integration targets. See the
-[regression fixture](../crates/physis-reasoning/tests/semantic_regressions.rs),
-[tracking tests](../crates/physis-runtime/tests/semantic_tracking.rs) and
+[regression fixture](crates/physis-reasoning/tests/semantic_regressions.rs),
+[tracking tests](crates/physis-runtime/tests/semantic_tracking.rs) and
 [receipt board](https://github.com/ilPez00/physis-evidence).
 Neither provenance nor a passing fixture establishes causal validity, regulatory
 compliance or physical safety.
