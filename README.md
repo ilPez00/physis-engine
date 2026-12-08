@@ -1,4 +1,4 @@
-# physis-next
+# Physis
 
 **Compute against the world.** Physis builds one typed world model of your
 codebase — Rust symbols, call edges and imports (plus file/symbol/source for TS/JS/Python), observed with provenance.
@@ -25,7 +25,7 @@ Release version: **1.9.1** (`physis --version`). [Build, verify and install](REL
 
 - **Code investigation:** observed definitions, relations, provenance and bounded
   context help navigate a repository. Parser coverage, freshness and ambiguity
-  still matter; see [current state](CURRENT.md) and the [manual](docs/MANUAL.md).
+  still matter; see current state and the [manual](docs/MANUAL.md).
 - **Support tracking:** existing `TruthMaintenance` supports alternative
   justifications, loss-of-support propagation, cycle rejection and bounded
   explanations. Persisted runtime tracking recomputes affected source queries;
@@ -35,7 +35,7 @@ Release version: **1.9.1** (`physis --version`). [Build, verify and install](REL
   and physical safety are application hypotheses, not certified integrations.
 - **Private integration, 2026-11-10:** cache temporary-file safety, bounded
   controller admission and TMS characterization landed in PR #41. The
-  [receipt board](research/loops/results/reference-harvest/README.md) distinguishes
+  [receipt board](https://github.com/ilPez00/physis-evidence) distinguishes
   source inspection, compiled negative controls, local gates and successful CI.
   No broader operator scheduler or request-only GUI feature was activated.
 
@@ -51,7 +51,7 @@ Other measured mechanisms and their limits:
   (4.1× cheaper input at that configuration's prices), not a universal saving or
   competitive comparison. The full record, including protocols that returned a
   **loss**, is
-  [`docs/TOKEN_SAVINGS.md`](docs/TOKEN_SAVINGS.md).
+  `docs/TOKEN_SAVINGS.md`.
 - **Reversible file actions** — the `physis act` workflow supports stage,
   preview, execute and undo; rollback refuses files changed outside the action.
   This does not make every write path reversible or confer execution authority.
@@ -264,6 +264,27 @@ directory; `--snapshot` renders a text frame for
 CI), or `./target/release/physis serve --stdio --path .` for the same runtime
 as an MCP server.
 
+## The world demo: the same loop over live data (2026-12-08)
+
+`demos/world-demo.sh` runs the loop against four live public feeds —
+USGS earthquakes, ECB exchange rates, CelesTrak satellites, Open-Meteo
+weather — with bounded fetches and honest receipts. Then:
+
+- a natural-language question answers from the ingested world
+  (`search "which earthquakes were recorded near california" --kind geo`
+  returns live USGS quakes; "what is the weather like right now" returns
+  the reading with its observation timestamp);
+- the latest measured value projects forward, labelled
+  `PREDICTED, unverified`;
+- a projection over a property no observation carries **abstains**
+  instead of guessing;
+- a feed that is down degrades honestly — the 2026-12-08 run completed
+  with two of four feeds returning HTTP 503, printing each and recording
+  only what was actually measured.
+
+Receipts v1–v5 (raw run output, including the degraded run) are in the
+[benchmark record](https://github.com/ilPez00/physis-evidence/tree/main/benchmark/launch).
+
 ## New in 1.8.6: the world as a page, and typed questions
 
 The CLI grew four ways to ask the same world a question, plus one backup
@@ -295,7 +316,7 @@ palette** (`/`) built from the binary's own verb table plus the tabs, a
 **harness row with stop**, and palette entries that actually run
 `export`/`wiki`/`review`/`cypher` through the sibling binary.
 The **Context** tab shows compiled text and inclusion/omission reasons; see
-[reading answers](docs/READING_ANSWERS.md#reviewing-compiled-context-in-the-gui)
+reading answers
 for its limits and the distinction from an agent handoff.
 
 ## System One: the model is a peripheral
@@ -344,7 +365,7 @@ the evidence a constraint is judged by. The rules:
 - **Delta score** = the final attempt's changed surface — `added + removed`
   lines. Lower is more minimal; zero when no attempt ran.
 
-End-to-end proof on physis-next itself (scripted editor, no model), ladder
+End-to-end proof on the engine's own repository (scripted editor, no model), ladder
 `static:fmt:cargo fmt --all -- --check` +
 `types:check:cargo check -p physis-task` (`docs/HANDOFF_2026-10-06.md`):
 
@@ -372,12 +393,12 @@ Fail-closed is the default: a v0.1 proof run produced `verdict: unverifiable` �
 
 ## The full loop
 
-The CLI and HUD walk-through is in [`docs/DEMO.md`](docs/DEMO.md). In short: observe → query → compile with receipts → preview the exact agent packet → delegate bounded → **post-action delta ingestion** → observe. `Runtime::ingest_delegate_result` is shared by CLI, HUD and MCP: it re-observes actual filesystem state, retains delegate output as evidence, materialises a queryable `delta:*` object, and links changed files to it. Canonical writes use the same world through `physis write`. Deletions are first-class: re-observe emits an `fs removed:<subject>` tombstone (with a `restored:` marker for an identical-content delete→recreate, which dedupe alone could not express), and the snapshot drops the file, its symbols and every edge touching them. Proven end to end by `tests/invariants/mutation_loop.rs`.
+The CLI and HUD walk-through is in `docs/DEMO.md`. In short: observe → query → compile with receipts → preview the exact agent packet → delegate bounded → **post-action delta ingestion** → observe. `Runtime::ingest_delegate_result` is shared by CLI, HUD and MCP: it re-observes actual filesystem state, retains delegate output as evidence, materialises a queryable `delta:*` object, and links changed files to it. Canonical writes use the same world through `physis write`. Deletions are first-class: re-observe emits an `fs removed:<subject>` tombstone (with a `restored:` marker for an identical-content delete→recreate, which dedupe alone could not express), and the snapshot drops the file, its symbols and every edge touching them. Proven end to end by `tests/invariants/mutation_loop.rs`.
 
 ## The honest machine: gate, memory, federate, protocol (2026-11-05/06)
 
 Seven lanes shipped in two working days, all commanded and receipted
-([full answer receipt](docs/recon/2026-11-05-seven-lanes.md)):
+(full answer receipt):
 
 - **`physis claim` / `physis gate`** — three states only: `verified`
   (edge with its observation seq, e.g. `(#7)`), `refuted` (explicit
@@ -397,14 +418,14 @@ Seven lanes shipped in two working days, all commanded and receipted
   plus local vllm/lmstudio/ollama; legacy `PHYSIS_OPENAI_URL`/`KEY` still
   works; a missing key or unknown provider is named, never silently ignored.
   Live-tested via OpenRouter (2 free models, both preset and legacy paths);
-  [provider matrix](docs/PROVIDERS.md).
+  provider matrix.
 - **`physis memory`** — remembered outcomes with `--verify` citation
   checks, `max_age_days` decay policy, and the **encoder on by default**:
   semantic ranking auto-selects when the embedder can answer, degrades to
   the labelled `random-projection` baseline otherwise and reports which
   ran (5 hand-labelled paraphrased queries: 3/5 top-3 vs 1/5 lexical —
 `bash scripts/bench-encoder.sh`, receipt
-[`card2-encoder.txt`](evidence/demo-cards-2026-11-06/card2-encoder.txt)).
+`card2-encoder.txt`).
 - **`physis federate`** — multi-root worlds with caller-tag isolation:
   0 cross-root CALLS on the two-repo benchmark, cold 31.5 s → warm 12.6 s.
 - **`physis protocol --json`** — machine-readable contract, `contract: 1`.
@@ -412,10 +433,10 @@ Seven lanes shipped in two working days, all commanded and receipted
   5/5 shapes), OWL Turtle now with `owl:versionInfo`.
 
 The three demo stuns (commands + measured outputs) are on record:
-[`docs/recon/2026-11-06-demo-cards.md`](docs/recon/2026-11-06-demo-cards.md).
+`docs/recon/2026-11-06-demo-cards.md`.
 Every surface above is also judged on its intended output in one command:
 `bash scripts/acceptance-session-2026-11-07.sh` (82 checks; receipt
-[`evidence/session-acceptance-2026-11-07/acceptance.txt`](evidence/session-acceptance-2026-11-07/acceptance.txt)).
+`evidence/session-acceptance-2026-11-07/acceptance.txt`).
 
 ## Why Physis — the moat
 
@@ -448,7 +469,7 @@ measured call resolution.
   2026-10-06, against uncapped grep) was **not re-run** — it remains the last
   whole-repository figure; the 0.944 is the frozen-corpus figure. The scopes
   differ and both are stated.
-- **Self-observation.** Physis observes physis-next with the same machinery it
+- **Self-observation.** Physis observes its own repository with the same machinery it
   uses on any repository: a clean worktree at `fbe619740` yields 2,710 files
   / 450 dirs / 353 Rust files → 13,474 entities, 43,551 relations, identical
   across two runs (2026-10-23); the demo fixture above is the quotable
@@ -522,11 +543,11 @@ The same engine now serves typed domain packs without forking the runtime:
   `GET /ui/industrial|osint|compliance|cyber|health` — disk-first (edit a page,
   refresh, no rebuild), embedded fallback, page views never load the world.
   See [`apps/physis-ui/README.md`](apps/physis-ui/README.md).
-- **Remote launch:** [`scripts/physis-remote`](scripts/physis-remote) (SSH X11,
-  egui window on a client) and [`scripts/physis-web`](scripts/physis-web)
+- **Remote launch:** `scripts/physis-remote` (SSH X11,
+  egui window on a client) and `scripts/physis-web`
   (engine auto-start + SSH tunnel + browser). Setup and limits:
-  [`docs/REMOTE_GUI.md`](docs/REMOTE_GUI.md). Feature test plan:
-  [`docs/TESTING_PLAN.md`](docs/TESTING_PLAN.md).
+  `docs/REMOTE_GUI.md`. Feature test plan:
+  `docs/TESTING_PLAN.md`.
 
 ## Status
 
@@ -534,8 +555,8 @@ The same engine now serves typed domain packs without forking the runtime:
 domain-language/type-binding integration are **not verified-complete**. Existing
 OWL-enabled ontology invariants fail **4 of 5** cases; SHACL export is invalid,
 and cache/cardinality/type-binding defects remain. HUD/GUI Checks are diagnostic
-surfaces, not certification. [Findings](docs/recon/2026-11-04-ontology-self-review.md)
-and [repair plan](docs/plans/2026-11-03-owl-typed-relations-bind.md).
+surfaces, not certification. Findings
+and repair plan.
 
 **WORKING NOW** — observe (hash-gated change detection), query, navigate, search, context packets with receipts, HUD (25 tabs), MCP server (157 tools defined and dispatched; `tools/list` advertises 155 on `full` / 124 `native` / 4 `core` — the 2 deprecated aliases `physis.find` / `physis.pack` stay callable but unadvertised), bounded delegation with shared post-action delta ingestion across CLI/HUD/MCP, canonical write path (`physis write`), structural diff, notebook ask, System One cognition (deterministic cascade, editable versioned primitives, decision-trace compilation), controlled English/Italian/formal language inspection with checked conditional inference (`physis language`, HUD `:language`), the server-side assistant (BYOK providers behind the engine, bounded context, citations, answers labelled not-evidence), the Globe lens, and `physis solve` with the verification ladder.
 
@@ -554,9 +575,9 @@ experiment (verdict B: IMPORTS precision 0.87 / recall 0.36 against the
 workspace-comparable manifest layer — `docs/recon/2026-09-28-scale-denominator.md`).
 
 **RESEARCH** — reasoning stack (hypotheses, evidence, contradiction), trajectory
-papers. Full matrix: [`docs/STATUS.md`](docs/STATUS.md) · What is half-wired:
-[`docs/HALF_WIRED.md`](docs/HALF_WIRED.md) · Roadmap: [`PLAN.md`](PLAN.md) ·
-Architecture: [`ARCHITECTURE.md`](ARCHITECTURE.md).
+papers. Full matrix: `docs/STATUS.md` · What is half-wired:
+`docs/HALF_WIRED.md` · Roadmap: `PLAN.md` ·
+Architecture: `ARCHITECTURE.md`.
 
 **Current gates** — dated receipts, re-run with each change. Research loop
 `bash scripts/research-loop.sh` → `== 54 checked: 54 pass, 0 FAIL, 0 unverifiable ==`
@@ -576,7 +597,7 @@ no new architecture, only new connections:
 
 | capability | parts already shipping | state |
 |---|---|---|
-| **physis-overlay** — the GUI rebuilt from scratch: hotkey overlay, natural-language commands (`jarvis`), semantic canvas (world graph grouped by concept), `PREVIEW → APPLY` consequence preview, receipts panel | `physis-runtime` + `physis-query` + `physis-act` + `physis-cognition` + `global-hotkey` + `eframe`; commands ride the tested CLI verbatim | designed [`docs/plans/2026-11-06-physis-overlay-gui-design.md`](docs/plans/2026-11-06-physis-overlay-gui-design.md), build plan approved, phases gated [`docs/plans/2026-11-06-physis-overlay-build-plan.md`](docs/plans/2026-11-06-physis-overlay-build-plan.md) |
+| **physis-overlay** — the GUI rebuilt from scratch: hotkey overlay, natural-language commands (`jarvis`), semantic canvas (world graph grouped by concept), `PREVIEW → APPLY` consequence preview, receipts panel | `physis-runtime` + `physis-query` + `physis-act` + `physis-cognition` + `global-hotkey` + `eframe`; commands ride the tested CLI verbatim | designed `docs/plans/2026-11-06-physis-overlay-gui-design.md`, build plan approved, phases gated `docs/plans/2026-11-06-physis-overlay-build-plan.md` |
 | **Domain adapters beyond Rust** — printers/controller fleets observed with the same machinery (a 3D-printer farm as a navigable world: `sync → demo → bench` harnesses already commit green) | `adapters/moonraker` + `physis-world` embed | prototype, harnesses in-tree |
 | **Verified-claims wallets** — an agent's statements as export/import-able claim files gated against the world (CI exit codes) | `physis.claim`/`gate` + `parse_claims` + provenance edges | shipped engine surface; wallet format next |
 | **Swarm orchestration with receipts** — bounded delegation, shared post-action delta ingestion, outcome memory across harnesses | `physis-agent` + `physis-task` + `physis-fleet` + `Runtime::ingest_delegate_result` | shipped core; multi-node loop NOT MEASURED |
@@ -596,13 +617,13 @@ caller and dependency evidence (Rust plus Cargo; symbols, files and source for
 TypeScript, JavaScript, Python), Linux x86_64, offline by design. **€49
 founding one-time for the first 25 licences, €79 after; one named developer,
 perpetual v1.x.** The licence is signed offline with Ed25519; the shipped
-binary only verifies (`crates/physis-license`). [Package scope](commercial/physis-context-mcp/README.md) ·
-[Licensing](docs/commercial/LICENSING.md) · [Listing](docs/commercial/LISTING.md) · [Value and claim gates](docs/commercial/VALUE_PROPOSITION.md) ·
-[Primitive library proposal](docs/commercial/PRIMITIVE_LIBRARY.md) ·
-[Landing copy](commercial/physis-context-mcp/LANDING.md) ·
-[Market evidence and ladder](docs/commercial/MARKET-2026-11-07.md) ·
-[Claims gate in CI](docs/commercial/CLAIMS-ACTION.md) ·
-[Reality-audit template](docs/commercial/AUDIT-TEMPLATE.md).
+binary only verifies (`crates/physis-license`). [Package scope](https://github.com/ilPez00/physis-evidence/releases/tag/v1.10.0-mcp) ·
+[Licensing](https://github.com/ilPez00/physis-evidence/releases/tag/v1.10.0-mcp) · Listing · Value and claim gates ·
+Primitive library proposal ·
+[Landing copy](https://github.com/ilPez00/physis-evidence/releases/tag/v1.10.0-mcp) ·
+Market evidence and ladder ·
+Claims gate in CI ·
+Reality-audit template.
 
 **Honest limits.** Linux x86_64 only. The offline embedder is lexical and labels itself `semantic: false` — a semantic embedder must pass disjoint-probe self-tests; a lexical hasher can never call itself semantic. Caller resolution is conservative (Rust): receiver types needing data-flow analysis (field-access chains, `match` bindings, generic instantiation, closure captures), macro-expanded and generated calls, and `dyn` receivers (no certain
 `CALLS` edge — the trait's method stays a labelled `MAY_CALL` candidate,
@@ -637,7 +658,7 @@ human approval.
 reducers: perceive a modality → reduce to primitives → emit kernel observations.
 Nineteen modules, one per domain, no IO and no models. The contract, the refusal
 each machine states, and the elaboration each one predicts are in
-[`docs/machines.md`](docs/machines.md).
+`docs/machines.md`.
 
 | domain | machines |
 |---|---|
