@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify one claim about your repo — free, with a receipt</title>
+<style>
+  :root{
+    --bg:#020617; --surface:#0A1120; --panel:#0E1729; --border:#1C2940; --line:#2C3D59;
+    --fg:#F5F8FC; --muted:#A2B0C4; --faint:#7C8CA4;
+    --accent:#22D3EE; --ok:#4ADE80; --warn:#FBBF24; --faintx:#7C8CA4;
+    --sans:"Fira Sans",system-ui,sans-serif; --mono:"Fira Code",ui-monospace,monospace;
+    color-scheme:dark;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--fg);font-family:var(--sans);font-size:15px;line-height:1.55;background:var(--bg)}
+  .wrap{max-width:860px;margin:0 auto;padding:40px 20px 80px}
+  .tag{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:.78rem;color:var(--muted);letter-spacing:.04em}
+  h1{font-size:1.9rem;line-height:1.25;margin:18px 0 10px}
+  h1 em{color:var(--accent);font-style:normal}
+  .sub{color:var(--muted);font-size:1.02rem;max-width:660px}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px;margin:24px 0}
+  h2{margin:0 0 8px;font-size:1.1rem}
+  .muted{color:var(--muted)} .mono{font-family:var(--mono);font-size:.85rem}
+  .ex{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px;overflow-x:auto;margin:10px 0;white-space:pre}
+  .v-verified{color:var(--ok);font-weight:700} .v-noev{color:var(--warn);font-weight:700} .v-unver{color:var(--faint);font-weight:700}
+  input,textarea{width:100%;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+  button{font:inherit;font-weight:600;background:var(--accent);color:#04151A;border:0;border-radius:8px;padding:11px 18px;cursor:pointer}
+  .fine{color:var(--faint);font-size:.82rem;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">physis · evidence engine · offline · no AI guessing</span>
+  <h1>One claim about your repo.<br><em>Verified free.</em> The receipt is yours.</h1>
+  <p class="sub">"This module is dead — nobody calls it." "This service is still used." "A depends on B."
+  Give me a <b>public repository</b> and <b>one sentence like these</b>. I verify it with Physis and send you a
+  receipt: verdict, evidence, sequence. Deterministic, offline, no model that "believes" things for you.</p>
+
+  <div class="card">
+    <h2>What a receipt looks like</h2>
+    <div class="ex mono">$ physis gate --claims claims.txt
+<span class="v-verified">VERIFIED</span>      export_pdf &lt;- invoice.rs:112  (Calls edge, seq 4 812)
+<span class="v-noev">NO_EVIDENCE</span>   legacy_xml_export &lt;- no caller observed (absence is a result, not an error)
+<span class="v-unver">UNVERIFIABLE</span>  "used by the frontend" — the log has no frontend: another source is needed, not a guess</div>
+    <p class="muted">Every line cites the observation behind it. Re-run it yourself and you get the same bytes.
+    When the tool says <b>no evidence</b>, that is what it says — it does not invent a finding.</p>
+  </div>
+
+  <div class="card">
+    <h2>How it works</h2>
+    <ol style="padding-left:22px">
+      <li>Fill the form below (public repo + your sentence).</li>
+      <li>I verify on a <b>local clone</b> — no fork, no upload, no cloud.</li>
+      <li>You get the receipt within 24h: verdict, evidence — and if you want, a sealed wallet that keeps the claim verifiable offline for months, with drift reported if the code changes.</li>
+    </ol>
+    <p class="muted">One free claim per person. If you then need the full map — dependencies, inconsistencies,
+    stranded commitments, priced options, one executed verified change — that is the
+    <a href="https://reality-audit.sandboxes.club" style="color:var(--accent)">Reality Audit</a>. But the free claim is the product in miniature, not a teaser.</p>
+  </div>
+
+  <div class="card">
+    <h2>Ask for your verification</h2>
+    <form id="f">
+      <input name="name" placeholder="Your name" required>
+      <input name="email" type="email" placeholder="Email for the receipt" required>
+      <input name="repo" placeholder="Public repo URL (github/gitlab)" required>
+      <textarea name="claim" rows="3" placeholder="The sentence to verify, e.g.: 'the checkout module is no longer called by anything'" required></textarea>
+      <textarea name="notes" rows="2" placeholder="(optional) stack, context, how you prefer the receipt"></textarea>
+      <button>Send — the verification is free</button>
+    </form>
+    <p id="ok" class="fine" hidden>Received. Reply within 24 hours with the receipt.</p>
+    <p class="fine">What you send lands in a private inbox only: a public repo, one sentence, your email. Nothing else.</p>
+  </div>
+
+  <p class="fine">Physis — the evidence engine · open-core, the log stays yours · Verona, IT · the first claim is free because a receipt demonstrates, it does not promise.</p>
+</div>
+<script>
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    await freepi.db.collection("claims").add(d);
+    e.target.hidden = true;
+    document.getElementById("ok").hidden = false;
+  });
+</script>
+</body>
+</html>
