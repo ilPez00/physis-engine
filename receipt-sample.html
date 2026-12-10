@@ -39,5 +39,13 @@
 <p>```</p>
 <li>--</li>
 <p>Produced by <code>physis report</code> from the claims file above against the stated world revision. A report is a record of verdicts at that revision, not a proof: re-run the gate to re-verify against the current world.</p>
+<div class="story"><strong>After the engine improved.</strong> The NO_EVIDENCE above stopped being an absence:
+the engine gained receiver resolution (packet P36 &mdash; a constructor-typed local's method call now
+resolves through a class&rarr;method census), and the hop <code>api.request &rarr; sessions.request</code>
+gates <strong>VERIFIED</strong> on a fresh world (edge #2274). The sealed wallet from this receipt was
+re-verified with the upgraded engine: <strong>verdicts held</strong> (drifted&nbsp;0 &mdash; the two VERIFIED
+lines still hold, and the transitive <code>get &rarr; sessions.request</code> hop is honestly still
+NO&nbsp;EVIDENCE: it is not a direct call), with <strong>receipts moved&nbsp;2</strong> reported rather than
+hidden. A receipt stays checkable across engine versions &mdash; that is the whole point of sealing.</div>
 <p class="back"><a href="index.html">&larr; back</a> · <a href="receipt-sample-rust.html">next: the Rust receipt (clap) &rarr;</a></p>
 </body></html>
